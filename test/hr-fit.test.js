@@ -498,7 +498,7 @@ describe('storing what a post accepts', () => {
     expect((route.match(/JSON\.stringify\(pos\.education_options \|\| \[\]\)/g) || []).length).toBe(2);
   });
   it('drops an option with no level rather than reading it as "anything goes"', () => {
-    const fn = route.slice(route.indexOf('const cleanOptions'), route.indexOf('const derivedLabel'));
+    const fn = route.slice(route.indexOf('const cleanGroup'), route.indexOf('const derivedLabel'));
     expect(fn).toMatch(/String\(o\.level \|\| ''\)\.trim\(\)/);
     expect(fn).toMatch(/\.filter\(a => a\.any\.length\)/);
   });

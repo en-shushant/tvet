@@ -84,15 +84,23 @@ export function acceptedOf(position) {
     : [];
 }
 
-/** One accepted qualification, as a notice would print it. */
+/**
+ * The groups an alternative needs, all of which must be met: `any` is the first, and each entry of `and` is a
+ * further group ("Bachelor in education" OR "any Bachelor AND NSTB Level 1" is two alternatives, the second with
+ * two groups). Within a group any one option is enough.
+ */
+export const groupsOf = (alt) => [alt?.any || [], ...(Array.isArray(alt?.and) ? alt.and : [])].filter(g => g.length);
 export const describeOption = (o) => o.ladder === 'vocational'
   ? `NSTB ${labelOfVocational(o.level)}`
   : `${labelOfGeneral(o.level)}${o.related ? ' in related subject' : ''}`;
 
 /** The whole requirement on one line: "Diploma / PCL … or NSTB Level 3 — OR — …". */
 export function describeAccepted(position) {
-  return acceptedOf(position).map(a => a.any.map(describeOption).join(' or ')
-    + (a.min_years ? ` + ${a.min_years} yrs` : '')).join(' — OR — ');
+  return acceptedOf(position).map(a => {
+    const gs = groupsOf(a);
+    return gs.map(g => { const t = g.map(describeOption).join(' or '); return gs.length > 1 && g.length > 1 ? `(${t})` : t; }).join(' and ')
+      + (a.min_years ? ` + ${a.min_years} yrs` : '');
+  }).join(' — OR — ');
 }
 
 /**
@@ -117,7 +125,8 @@ function holdingsFor(person, option, occupationId) {
 
 /** How one alternative stands for this person: whether any option is held, and the years since. */
 function checkAlternative(person, alt, position, nowBS) {
-  const held = alt.any.flatMap(o => holdingsFor(person, o, position.occupation_id));
+  const perGroup = groupsOf(alt).map(g => g.flatMap(o => holdingsFor(person, o, position.occupation_id)));
+  const held = perGroup.every(h => h.length) ? perGroup.flat() : [];
   const years = held.map(q => passedYearBS(q.passed_year, nowBS)).filter(Number.isInteger);
   const since = years.length ? nowBS - Math.min(...years) : null;
   const want = parseInt(alt.min_years ?? position.min_experience_years, 10);

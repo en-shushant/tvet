@@ -176,11 +176,14 @@ const BIDDER_FIRMS_SQL = `
  * "Pre-Diploma + 3 years". Kept only if well formed: an option with no level
  * would read as "anything goes".
  */
+const cleanGroup = (g) => (Array.isArray(g) ? g : [])
+  .filter(o => (o?.ladder === 'general' || o?.ladder === 'vocational') && String(o.level || '').trim())
+  .map(o => ({ ladder: o.ladder, level: String(o.level).trim(), related: o.related !== false }));
 const cleanOptions = (alts) => (Array.isArray(alts) ? alts : [])
   .map(a => ({
-    any: (Array.isArray(a?.any) ? a.any : [])
-      .filter(o => (o?.ladder === 'general' || o?.ladder === 'vocational') && String(o.level || '').trim())
-      .map(o => ({ ladder: o.ladder, level: String(o.level).trim(), related: o.related !== false })),
+    any: cleanGroup(a?.any),
+    // Further groups that must also be met ("any Bachelor AND NSTB Level 1").
+    and: (Array.isArray(a?.and) ? a.and : []).map(cleanGroup).filter(g => g.length),
     min_years: Number.isInteger(parseInt(a?.min_years, 10)) ? parseInt(a.min_years, 10) : null,
   }))
   .filter(a => a.any.length);

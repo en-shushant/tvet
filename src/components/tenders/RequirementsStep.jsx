@@ -322,6 +322,32 @@ function AcceptedEditor({ post, onChange }) {
   };
   const dropOption = (ai, oi) => setAlt(ai, { any: alts[ai].any.filter((_, n) => n !== oi) });
   const toggleRelated = (ai, oi) => setAlt(ai, { any: alts[ai].any.map((o, n) => n === oi ? { ...o, related: !o.related } : o) });
+  // Further groups in one alternative: every group must be met, any option within a group will do.
+  const andOf = (ai) => alts[ai].and || [];
+  const setAnd = (ai, next) => setAlt(ai, { and: next.filter(g => g.length) });
+  const addAnd = (ai, gi, value) => {
+    if (!value) return;
+    const [ladder, level] = value.split('|');
+    const opt = { ladder, level, related: false };
+    setAnd(ai, gi === andOf(ai).length ? [...andOf(ai), [opt]] : andOf(ai).map((g, n) => n === gi ? [...g, opt] : g));
+  };
+  const dropAnd = (ai, gi, oi) => setAnd(ai, andOf(ai).map((g, n) => n === gi ? g.filter((_, k) => k !== oi) : g));
+
+  const levelOptions = (<>
+    <optgroup label="General">
+      {GENERAL_LEVELS.map(l => <option key={l.value} value={`general|${l.value}`}>{l.label}</option>)}
+    </optgroup>
+    <optgroup label="NSTB skill test">
+      {VOCATIONAL_LEVELS.map(l => <option key={l.value} value={`vocational|${l.value}`}>NSTB {l.label}</option>)}
+    </optgroup>
+  </>);
+  const andPicker = (ai, gi) => (
+    <Select className="tw-in rq-add" value="" aria-label="Add a qualification that is also needed"
+      onChange={e => addAnd(ai, gi, e.target.value)}>
+      <option value="">{gi === andOf(ai).length ? '+ AND also needs…' : '+ or…'}</option>
+      {levelOptions}
+    </Select>
+  );
 
   const picker = (ai) => (
     <Select className="tw-in rq-add" value="" aria-label="Add an accepted qualification"
@@ -360,6 +386,23 @@ function AcceptedEditor({ post, onChange }) {
               ))}
               {picker(ai)}
             </div>
+            {andOf(ai).map((g, gi) => (
+              <div key={gi} className="rq-opts">
+                <span className="rq-join">AND</span>
+                {g.map((o, oi) => (
+                  <Fragment key={oi}>
+                    {oi > 0 && <span className="rq-join">or</span>}
+                    <span className={`rq-opt rq-${o.ladder}`}>
+                      {o.ladder === 'vocational' ? `NSTB ${labelOfVocational(o.level)}` : labelOfGeneral(o.level)}
+                      <button type="button" className="rq-x" aria-label="Remove" onClick={() => dropAnd(ai, gi, oi)}>
+                        <span className="material-icons-round" style={{ fontSize: 14 }}>close</span></button>
+                    </span>
+                  </Fragment>
+                ))}
+                {andPicker(ai, gi)}
+              </div>
+            ))}
+            {a.any.length > 0 && <div className="rq-opts">{andPicker(ai, andOf(ai).length)}</div>}
             <label className="rq-years">with
               <input className="tw-in num" type="number" min="0" value={a.min_years ?? ''} placeholder={post.min_experience_years || '—'}
                 aria-label="Minimum years for this alternative"
@@ -370,7 +413,7 @@ function AcceptedEditor({ post, onChange }) {
       ))}
       <div style={{ marginTop: alts.length ? 8 : 0 }}>{picker(alts.length)}</div>
       <p className="tw-hint" style={{ margin: '8px 0 0' }}>
-        Any one alternative qualifies. A higher level on the same ladder always counts, so
+        Any one alternative qualifies; inside one, “AND also needs” adds something that must be held as well. A higher level on the same ladder always counts, so
         “or equivalent” needs nothing extra.{hasTrade ? ' “Related subject” means a degree the rules count towards this trade, or an NSTB certificate in it.' : ''}
       </p>
     </div>
