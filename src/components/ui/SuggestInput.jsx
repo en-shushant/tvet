@@ -8,7 +8,8 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-export default function SuggestInput({ value, onChange, suggestions = [], className = '', placeholder, ...rest }) {
+export default function SuggestInput({ value, onChange, suggestions = [], className = '', placeholder,
+                                       groupLabel = 'From qualification rules', limit = 8, creatable = false, ...rest }) {
   const inputRef = useRef(null);
   const listRef = useRef(null);
   const listId = useId();
@@ -22,9 +23,13 @@ export default function SuggestInput({ value, onChange, suggestions = [], classN
     return suggestions
       .filter(s => { const k = s.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
       .filter(s => !q || (s.toLowerCase().includes(q) && s.toLowerCase() !== q))
-      .slice(0, 8);
-  }, [suggestions, value]);
-  const show = open && matches.length > 0;
+      .slice(0, limit);
+  }, [suggestions, value, limit]);
+  // Typing something that is not in the list offers to add it as a new entry.
+  const typed = String(value || '').trim();
+  const isNew = creatable && typed.length > 1 && !suggestions.some(s => s.trim().toLowerCase() === typed.toLowerCase());
+  const options = isNew ? [...matches, { create: typed }] : matches;
+  const show = open && options.length > 0;
 
   const place = () => {
     const r = inputRef.current?.getBoundingClientRect();
@@ -51,10 +56,10 @@ export default function SuggestInput({ value, onChange, suggestions = [], classN
 
   const pick = (s) => { onChange(s); setOpen(false); setActive(-1); };
   const onKeyDown = (e) => {
-    if (!show) { if (e.key === 'ArrowDown' && matches.length) { setOpen(true); setActive(0); e.preventDefault(); } return; }
-    if (e.key === 'ArrowDown') { e.preventDefault(); setActive(a => Math.min(matches.length - 1, a + 1)); }
+    if (!show) { if (e.key === 'ArrowDown' && options.length) { setOpen(true); setActive(0); e.preventDefault(); } return; }
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive(a => Math.min(options.length - 1, a + 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(a => Math.max(0, a - 1)); }
-    else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); pick(matches[active]); }
+    else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); const o = options[active]; pick(typeof o === 'string' ? o : o.create); }
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); }
     else if (e.key === 'Tab') setOpen(false);
   };
@@ -70,12 +75,18 @@ export default function SuggestInput({ value, onChange, suggestions = [], classN
         <div ref={listRef} id={listId} role="listbox" className="sel-list" popover="manual"
           onMouseDown={e => e.preventDefault()}
           style={{ left: pos.left, top: pos.top, minWidth: pos.width, maxHeight: 280 }}>
-          <div className="sel-group" role="presentation">From qualification rules</div>
-          {matches.map((s, i) => (
+          {matches.length > 0 && <div className="sel-group" role="presentation">{groupLabel}</div>}
+          {options.map((s, i) => typeof s === 'string' ? (
             <div key={s} id={`${listId}-${i}`} role="option" aria-selected={i === active}
               className={`sel-opt${i === active ? ' is-active' : ''}`}
               onMouseEnter={() => setActive(i)} onClick={() => pick(s)}>
               <span>{s}</span>
+            </div>
+          ) : (
+            <div key="__create" id={`${listId}-${i}`} role="option" aria-selected={i === active}
+              className={`sel-opt sel-create${i === active ? ' is-active' : ''}`}
+              onMouseEnter={() => setActive(i)} onClick={() => pick(s.create)}>
+              <span>Add “{s.create}” as a new entry</span>
             </div>
           ))}
         </div>,

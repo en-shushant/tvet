@@ -10,6 +10,8 @@ import Select from '../ui/Select.jsx';
 import NstbLookup from './NstbLookup.jsx';
 import NewTradeForm from './NewTradeForm.jsx';
 import SuggestInput from '../ui/SuggestInput.jsx';
+import { useInstitutions, withTyped } from './useInstitutions.js';
+import { getSession } from '../../utils/auth.js';
 import NepaliInput from '../ui/NepaliInput.jsx';
 
 /**
@@ -24,6 +26,7 @@ import NepaliInput from '../ui/NepaliInput.jsx';
  */
 export default function PersonEditor({ person, rules, occupations, onSave, onCancel }) {
   const isNew = !person?.id;
+  const institutions = useInstitutions(getSession()?.token);
   const [form, setForm] = useState(() => ({
     ...BLANK_PERSON, ...(person || {}),
     // A person loaded from the server may predate these, and every section maps
@@ -173,6 +176,14 @@ export default function PersonEditor({ person, rules, occupations, onSave, onCan
     { key: 'trades', label: 'Exceptions',
       sum: form.occupation_overrides.length ? `${form.occupation_overrides.length} set` : 'Only when the rules are wrong' },
   ];
+
+  // Institutes already on other records, plus any typed on this form's other rows (not the row being typed in,
+  // or what is being typed would count as already entered).
+  const isTrainingRow = (q) => q.stream === 'Vocational' || ['Skill Test', 'Training', 'TOT'].includes(q.kind);
+  const trainingNames = (self) => withTyped(institutions.training,
+    form.qualifications.filter((q, k) => k !== self && isTrainingRow(q)).map(q => q.institution));
+  const collegeNames = (self) => withTyped(institutions.college,
+    form.qualifications.filter((q, k) => k !== self && !isTrainingRow(q)).map(q => q.institution));
 
   return (
     <div className="fade-in">
@@ -361,8 +372,9 @@ export default function PersonEditor({ person, rules, occupations, onSave, onCan
                     </div>
                     <div className="pf-line pf-line-gen2">
                       <Field label="College / institute *">
-                        <input className="tw-in" value={q.institution || ''} aria-invalid={!String(q.institution || '').trim()}
-                          onChange={e => setRow('qualifications', i, 'institution', e.target.value)} />
+                        <SuggestInput className="tw-in" value={q.institution || ''} aria-invalid={!String(q.institution || '').trim()}
+                          suggestions={collegeNames(i)} groupLabel="Already entered" limit={60} creatable
+                          onChange={v => setRow('qualifications', i, 'institution', v)} />
                       </Field>
                       <Field label="Board / university">
                         <input className="tw-in" value={q.board || ''} placeholder="e.g. TU, CTEVT, NEB"
@@ -429,8 +441,9 @@ export default function PersonEditor({ person, rules, occupations, onSave, onCan
                         onChange={e => setRow('qualifications', i, 'board', e.target.value)} />
                     </Field>
                     <Field label="Training institute">
-                      <input className="tw-in" value={q.institution || ''} placeholder="Where they trained, if known"
-                        onChange={e => setRow('qualifications', i, 'institution', e.target.value)} />
+                      <SuggestInput className="tw-in" value={q.institution || ''} placeholder="Where they trained, if known"
+                        suggestions={trainingNames(i)} groupLabel="Already entered" limit={60} creatable
+                        onChange={v => setRow('qualifications', i, 'institution', v)} />
                     </Field>
                   </div>
                 </div>
@@ -525,16 +538,18 @@ export default function PersonEditor({ person, rules, occupations, onSave, onCan
                           <option value="Other">Other</option>
                         </Select>
                         {choice === 'Other' && (
-                          <input className="tw-in" style={{ marginTop: 6 }} value={q.institution || ''} autoFocus={!q.institution}
+                          <SuggestInput className="tw-in" style={{ marginTop: 6 }} value={q.institution || ''} autoFocus={!q.institution}
                             placeholder="Name of the institute" aria-invalid={missing}
-                            onChange={e => setRow('qualifications', i, 'institution', e.target.value)} />
+                            suggestions={trainingNames(i)} groupLabel="Already entered" limit={60} creatable
+                            onChange={v => setRow('qualifications', i, 'institution', v)} />
                         )}
                       </Field>
                     );
                   })() : (
                   <Field label="Given by">
-                    <input className="tw-in" value={q.institution || ''}
-                      onChange={e => setRow('qualifications', i, 'institution', e.target.value)} />
+                    <SuggestInput className="tw-in" value={q.institution || ''}
+                      suggestions={trainingNames(i)} groupLabel="Already entered" limit={60} creatable
+                      onChange={v => setRow('qualifications', i, 'institution', v)} />
                   </Field>
                   )}
                   <Field label="Certificate number">

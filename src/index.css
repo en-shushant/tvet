@@ -3670,3 +3670,5 @@ thead th { background: var(--brand-softer); color: var(--text2); border-bottom-c
 .rv-grid { display: block; column-count: 2; column-gap: 12px; }
 .rv-sec { break-inside: avoid; margin-bottom: 10px; display: block; }
 @media (max-width: 820px) { .rv-grid { column-count: 1; } }
+.sel-create { color: var(--brand); font-weight: 500; }
+.sel-create.is-active, .sel-create:hover { color: var(--brand-strong); }

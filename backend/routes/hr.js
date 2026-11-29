@@ -292,6 +292,34 @@ async function plugin(fastify, opts) {
    * these trades". `require_all` asks the stricter question instead: who covers
    * every one of them single-handed.
    */
+  /**
+   * The institutes already entered on records, so the next person's field can pick from them instead of
+   * retyping a name a little differently each time. `kind=training` is where people trained or took a skill
+   * test, a TOT or a short course (plus our own institutes); `kind=college` is where general education was done.
+   * Spellings that differ only in capitals or spacing are one entry; the most used come first.
+   */
+  fastify.get('/institutions', async (request) => {
+    const college = request.query.kind === 'college';
+    const where = college
+      ? "q.kind = 'Academic' AND COALESCE(q.stream, 'General') = 'General'"
+      : "(q.stream = 'Vocational' OR q.kind IN ('Skill Test', 'Training', 'TOT'))";
+    const { rows } = await pool.query(
+      `SELECT (array_agg(x.norm ORDER BY (x.norm <> lower(x.norm)) DESC, x.norm))[1] AS name, COUNT(*)::int AS n
+         FROM (SELECT regexp_replace(btrim(q.institution), '\\s+', ' ', 'g') AS norm
+                 FROM hr_qualifications q
+                WHERE ${where} AND btrim(COALESCE(q.institution, '')) <> '') x
+        GROUP BY lower(x.norm)
+        ORDER BY n DESC, name
+        LIMIT 400`);
+    const names = rows.map(r => r.name);
+    if (!college) {
+      const { rows: own } = await pool.query("SELECT name FROM institutes WHERE btrim(COALESCE(name, '')) <> '' ORDER BY name");
+      const have = new Set(names.map(n => n.toLowerCase()));
+      for (const r of own) if (!have.has(r.name.trim().toLowerCase())) names.push(r.name.trim());
+    }
+    return { names };
+  });
+
   fastify.get('/people', async (request) => {
     const { type, q, occupation_ids, require_all, include_inactive } = request.query;
     const wanted = String(occupation_ids || '').split(',')
