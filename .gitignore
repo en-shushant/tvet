@@ -23,3 +23,5 @@ nepal_locations_final.json
 vercel.json
 railway.toml
 dist/
+
+graphify-out/

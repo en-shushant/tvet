@@ -8,8 +8,11 @@ import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 process.env.IDLE_TIMEOUT_MINUTES = '15';
 const jwt = require('../backend/node_modules/jsonwebtoken');
-const { authenticate, markActive } = require('../backend/middleware/auth.js');
+const { authenticate, markActive, setUserLookup } = require('../backend/middleware/auth.js');
 const SECRET = process.env.JWT_SECRET || 'tvettrack_dev_secret_change_in_production';
+
+// The database is not part of this test: every user is simply active.
+setUserLookup(async () => ({ role: 'viewer', is_active: true }));
 
 const call = async (userId) => {
   const token = jwt.sign({ id: userId, role: 'viewer' }, SECRET, { expiresIn: '1h' });

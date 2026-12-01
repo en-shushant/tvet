@@ -1,7 +1,7 @@
 // routes/auth.js
 const bcrypt = require('bcrypt');
 const { pool } = require('../db/pool');
-const { signToken, authenticate, markActive } = require('../middleware/auth');
+const { JWT_SECRET, signToken, authenticate, markActive, forgetUser } = require('../middleware/auth');
 const oidc = require('../lib/oidc');
 const maintenance = require('../lib/maintenance');
 
@@ -71,7 +71,7 @@ async function verifyTurnstileToken(token, remoteip) {
 async function plugin(fastify, opts) {
   // Signs the short-lived SSO state cookie. Only /api/auth/oidc ever sees it.
   await fastify.register(require('@fastify/cookie'), {
-    secret: process.env.OIDC_COOKIE_SECRET || process.env.JWT_SECRET || 'tvettrack_dev_secret_change_in_production',
+    secret: process.env.OIDC_COOKIE_SECRET || JWT_SECRET,
   });
 
   fastify.post('/login', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (request, reply) => {
@@ -99,7 +99,7 @@ async function plugin(fastify, opts) {
 
   fastify.post('/refresh', { preHandler: authenticate }, async (request, reply) => {
     const { rows } = await pool.query(
-      'SELECT id, name, email, role, can_access_hr AS hr, can_access_tenders AS tenders FROM users WHERE id = $1', [request.user.id]
+      'SELECT id, name, email, role, can_access_hr AS hr, can_access_tenders AS tenders FROM users WHERE id = $1 AND is_active IS NOT FALSE', [request.user.id]
     );
     if (!rows.length) return reply.code(401).send({ error: 'User not found' });
     return { token: signToken(request.user.sso_sid ? { ...rows[0], sso_sid: request.user.sso_sid } : rows[0]) };
@@ -200,6 +200,7 @@ async function plugin(fastify, opts) {
     if (warning) console.warn(`${warning} (user ${user.id})`);
     if (role !== user.role) {
       ({ rows: [user] } = await pool.query('UPDATE users SET role = $1, updated_at = NOW() WHERE id = $2 RETURNING *', [role, user.id]));
+      forgetUser(user.id);
       console.log(`SSO set role of user ${user.id} to ${role} from IdP groups`);
     }
     await recordLogin(user.id, 'sso', request);

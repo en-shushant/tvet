@@ -1,7 +1,7 @@
 // routes/users.js — user management (admin only)
 const bcrypt = require('bcrypt');
 const { pool } = require('../db/pool');
-const { authenticate, requireAdmin, requireSuperAdmin } = require('../middleware/auth');
+const { authenticate, requireAdmin, requireSuperAdmin, forgetUser } = require('../middleware/auth');
 
 const ensureUserInstitutes = async () => {
   await pool.query(`CREATE TABLE IF NOT EXISTS user_institutes (
@@ -93,21 +93,23 @@ async function plugin(fastify, opts) {
     let q, params;
     if (password) {
       const hash = await bcrypt.hash(password, 10);
-      q = 'UPDATE users SET name=$1, email=COALESCE($2, email), role=$3, is_active=$4, password=$5, photo=$6, can_access_hr=$7, can_access_tenders=$9 WHERE id=$8 RETURNING id, name, email, role, is_active, can_access_hr, can_access_tenders, photo, created_at';
+      q = 'UPDATE users SET name=$1, email=COALESCE($2, email), role=COALESCE($3, role), is_active=COALESCE($4, is_active), password=$5, photo=$6, can_access_hr=$7, can_access_tenders=$9 WHERE id=$8 RETURNING id, name, email, role, is_active, can_access_hr, can_access_tenders, photo, created_at';
       params = [name, loginEmail, role, is_active, hash, photo||null, !!can_access_hr, request.params.id, !!can_access_tenders];
     } else {
-      q = 'UPDATE users SET name=$1, email=COALESCE($2, email), role=$3, is_active=$4, photo=$5, can_access_hr=$6, can_access_tenders=$8 WHERE id=$7 RETURNING id, name, email, role, is_active, can_access_hr, can_access_tenders, photo, created_at';
+      q = 'UPDATE users SET name=$1, email=COALESCE($2, email), role=COALESCE($3, role), is_active=COALESCE($4, is_active), photo=$5, can_access_hr=$6, can_access_tenders=$8 WHERE id=$7 RETURNING id, name, email, role, is_active, can_access_hr, can_access_tenders, photo, created_at';
       params = [name, loginEmail, role, is_active, photo||null, !!can_access_hr, request.params.id, !!can_access_tenders];
     }
     let rows;
     try { ({ rows } = await pool.query(q, params)); }
     catch (e) { if (e.code === '23505') return reply.code(409).send({ error: 'Another user already has that email.' }); throw e; }
     if (!rows.length) return reply.code(404).send({ error: 'Not found' });
+    forgetUser(request.params.id);
     return rows[0];
   });
 
   fastify.delete('/:id', { preHandler: requireSuperAdmin }, async (request, reply) => {
     await pool.query('DELETE FROM users WHERE id=$1', [request.params.id]);
+    forgetUser(request.params.id);
     return { deleted: true };
   });
 
