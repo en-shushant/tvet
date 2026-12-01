@@ -327,7 +327,6 @@ export default function PersonProfile({ person, token, canDelete, canVerify, onB
             <dl className="pp-dl">
               {[
                 ["Father's name", person.father_name],
-                ["Grandfather's name", person.grandfather_name],
                 ['Citizenship no.', person.citizenship_no && `${person.citizenship_no}${person.citizenship_district ? ` · ${person.citizenship_district}` : ''}`],
                 ['Date of birth', person.date_of_birth],
                 ['Gender', person.gender],
@@ -500,7 +499,6 @@ export default function PersonProfile({ person, token, canDelete, canVerify, onB
             <dl className="pp-dl">
               {[
                 ["Father's name", person.father_name],
-                ["Grandfather's name", person.grandfather_name],
                 ['Citizenship no.', person.citizenship_no && `${person.citizenship_no}${person.citizenship_district ? ` · ${person.citizenship_district}` : ''}`],
                 ['Date of birth', person.date_of_birth],
                 ['Gender', person.gender],

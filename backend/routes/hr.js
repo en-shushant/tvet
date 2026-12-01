@@ -47,16 +47,22 @@ const LEVEL_RANK = (col) => `CASE lower(coalesce(${col}, ''))
  * it was written, and nobody would know which rows were stale.
  */
 const ELIGIBILITY_CTE = `
+  -- Qualifications that can qualify someone to train: everything but SLC / SEE and +2 (see isBasicEducation).
+  eq AS (
+    SELECT * FROM hr_qualifications
+     WHERE NOT (coalesce(kind, 'Academic') = 'Academic' AND coalesce(stream, 'General') <> 'Vocational'
+                AND education_level IN ('SLC/SEE', '+2/HSEB'))
+  ),
   granted AS (
     SELECT q.person_id, o.id AS occupation_id
-      FROM hr_qualifications q
+      FROM eq q
       JOIN hr_qualification_rules r ON r.id = q.rule_id AND r.is_active
       JOIN occupations o ON o.is_active AND o.sector = r.sector
      WHERE r.grant_scope = 'sector'
        AND (coalesce(r.max_level,'') = '' OR ${LEVEL_RANK('o.level')} <= ${LEVEL_RANK('r.max_level')})
     UNION
     SELECT q.person_id, ro.occupation_id
-      FROM hr_qualifications q
+      FROM eq q
       JOIN hr_qualification_rules r ON r.id = q.rule_id AND r.is_active
       JOIN hr_rule_occupations ro ON ro.rule_id = r.id
       JOIN occupations o0 ON o0.id = ro.occupation_id
@@ -67,7 +73,7 @@ const ELIGIBILITY_CTE = `
     UNION
     -- Levels marked on a rule's trade: every occupation of that name at those levels.
     SELECT q.person_id, o2.id
-      FROM hr_qualifications q
+      FROM eq q
       JOIN hr_qualification_rules r ON r.id = q.rule_id AND r.is_active
       JOIN hr_rule_occupations ro ON ro.rule_id = r.id AND cardinality(ro.levels) > 0
       JOIN occupations o1 ON o1.id = ro.occupation_id
@@ -76,12 +82,12 @@ const ELIGIBILITY_CTE = `
      WHERE r.grant_scope = 'occupations'
     UNION
     SELECT q.person_id, q.occupation_id
-      FROM hr_qualifications q
+      FROM eq q
       JOIN hr_qualification_rules r ON r.id = q.rule_id AND r.is_active
      WHERE r.grant_scope = 'certificate_occupation' AND q.occupation_id IS NOT NULL
     UNION
     SELECT q.person_id, q.occupation_id
-      FROM hr_qualifications q
+      FROM eq q
      WHERE q.occupation_id IS NOT NULL
        AND (q.rule_id IS NULL OR q.stream = 'Vocational')
     UNION
@@ -91,7 +97,7 @@ const ELIGIBILITY_CTE = `
     -- (no rule, or "whatever the certificate says"); a Technician
     -- certificate is not a rung and grants only its own occupation, above.
     SELECT q.person_id, o2.id
-      FROM hr_qualifications q
+      FROM eq q
       LEFT JOIN hr_qualification_rules r ON r.id = q.rule_id
       JOIN occupations o1 ON o1.id = q.occupation_id
       JOIN occupations o2 ON o2.is_active AND lower(trim(o2.name)) = lower(trim(o1.name))
@@ -113,7 +119,7 @@ const ELIGIBILITY_CTE = `
   -- back to "one level above the class".
   main_granted AS (
     SELECT q.person_id, o2.id AS occupation_id
-      FROM hr_qualifications q
+      FROM eq q
       JOIN hr_qualification_rules r ON r.id = q.rule_id AND r.is_active
       JOIN hr_rule_occupations ro ON ro.rule_id = r.id AND cardinality(ro.main_levels) > 0
       JOIN occupations o1 ON o1.id = ro.occupation_id
@@ -125,7 +131,7 @@ const ELIGIBILITY_CTE = `
   -- no main-trainer levels listed means no main trainer for that trade.
   level_ruled AS (
     SELECT q.person_id, o2.id AS occupation_id
-      FROM hr_qualifications q
+      FROM eq q
       JOIN hr_qualification_rules r ON r.id = q.rule_id AND r.is_active
       JOIN hr_rule_occupations ro ON ro.rule_id = r.id AND cardinality(ro.levels) > 0
       JOIN occupations o1 ON o1.id = ro.occupation_id
@@ -139,6 +145,15 @@ const ELIGIBILITY_CTE = `
        SELECT 1 FROM hr_person_occupations x
         WHERE x.person_id = w.person_id AND x.occupation_id = w.occupation_id AND x.mode = 'remove')
   )`;
+
+/**
+ * SLC / SEE and +2 qualify nobody to train anything: someone with only these is support staff. The eligibility
+ * query above leaves such rows out (the `eq` set), so a rule attached to one earlier, or by hand, grants
+ * nothing. Nothing is deleted: the rows stay on the record, they just count for no trade.
+ */
+const BASIC_EDUCATION = ['SLC/SEE', '+2/HSEB'];
+const isBasicEducation = (q) => !!q && (q.kind || 'Academic') === 'Academic' && q.stream !== 'Vocational'
+  && BASIC_EDUCATION.includes(q.education_level);
 
 /** Columns a person row is written from, in the order the SQL below expects. */
 const PERSON_FIELDS = [
@@ -162,7 +177,7 @@ const personValues = (b) => PERSON_FIELDS.map(f =>
 const isReviewer = (request) => request.user.role === 'admin' || request.user.role === 'superadmin';
 
 /** What is missing from a qualification that must be complete, or null. */
-function qualificationProblem(quals) {
+function qualificationProblem(quals, personType) {
   // Same reading as streamOf() in src/constants/education.js.
   const stream = (q) => (q.stream === 'General' || q.stream === 'Vocational') ? q.stream
     : q.kind === 'Skill Test' ? 'Vocational'
@@ -173,6 +188,9 @@ function qualificationProblem(quals) {
     return 'A vocational certificate needs its trade (occupation).';
   }
   const general = list.filter(q => stream(q) === 'General');
+  if (personType !== 'Support Staff' && list.length && list.every(isBasicEducation)) {
+    return 'SLC and +2 alone cannot qualify someone to train. Make them support staff, or add a qualification that does.';
+  }
   if (general.some(q => !String(q.title || '').trim())) return 'Each general qualification needs its course / faculty.';
   if (general.some(q => !String(q.institution || '').trim())) return 'Each general qualification needs its college / institute.';
   return null;
@@ -437,6 +455,8 @@ async function plugin(fastify, opts) {
    */
   const AUTO_RULE_NOTE = 'Added from the trainer pool. Choose the trades (and levels) it qualifies someone to train.';
   const ruleFor = async (client, q) => {
+    // SLC / SEE and +2 qualify nobody to train, so they never take a rule, and typing their course makes none.
+    if (isBasicEducation(q)) return null;
     if (q.rule_id) return q.rule_id;
     const title = String(q.title || '').trim();
     const vocational = (q.kind || 'Academic') === 'Academic' && q.stream === 'Vocational';
@@ -525,7 +545,7 @@ async function plugin(fastify, opts) {
       && [q.start_date, q.end_date, q.start_date_ad, q.end_date_ad].some(d => String(d || '').trim())
       && !String(q.institution || '').trim());
     if (noGiver) return reply.code(400).send({ error: 'A TOT with dates needs who gave it (TITI, NAVT or another institute).' });
-    const qerr = qualificationProblem(request.body.qualifications || []);
+    const qerr = qualificationProblem(request.body.qualifications || [], request.body.person_type);
     if (qerr) return reply.code(400).send({ error: qerr });
     const verified = isReviewer(request);
     const client = await pool.connect();
@@ -562,7 +582,7 @@ async function plugin(fastify, opts) {
       && [q.start_date, q.end_date, q.start_date_ad, q.end_date_ad].some(d => String(d || '').trim())
       && !String(q.institution || '').trim());
     if (noGiver) return reply.code(400).send({ error: 'A TOT with dates needs who gave it (TITI, NAVT or another institute).' });
-    const qerr = qualificationProblem(request.body.qualifications || []);
+    const qerr = qualificationProblem(request.body.qualifications || [], request.body.person_type);
     if (qerr) return reply.code(400).send({ error: qerr });
     // A change is only as trustworthy as whoever last touched it: an editor's
     // edit puts even a previously-verified record back up for review.

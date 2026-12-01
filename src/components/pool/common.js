@@ -24,8 +24,43 @@ export const BLANK_PERSON = {
 const baseQual = { rule_id: '', title: '', institution: '', board: '', occupation_id: '', level: '',
   education_level: '', passed_year: '', duration_hours: '', division: '', certificate_no: '',
   remarks: '', specialisation: '', duration_text: '' };
+// An SLC is always the School Leaving Certificate, so the course is filled in rather than typed.
+export const SLC_TITLE = 'School Leaving Certificate';
 export const emptyGeneral = (education_level = '') =>
-  ({ ...baseQual, kind: 'Academic', stream: 'General', education_level });
+  ({ ...baseQual, kind: 'Academic', stream: 'General', education_level, title: education_level === 'SLC/SEE' ? SLC_TITLE : '' });
+/**
+ * SLC / SEE and +2 qualify nobody to train anything: someone with only these is support staff.
+ * (TSLC and JTA are technical qualifications and are not in this list.)
+ */
+export const BASIC_EDUCATION = ['SLC/SEE', '+2/HSEB'];
+export const isBasicEducation = (q) => !!q && (q.kind || 'Academic') === 'Academic' && q.stream !== 'Vocational'
+  && BASIC_EDUCATION.includes(q.education_level);
+
+// The 79 places a citizenship certificate can say it was issued in: the 77 districts of today, and
+// Nawalparasi and Rukum as older certificates name them, before each was divided in two.
+export const CITIZENSHIP_DISTRICTS = [
+  'Achham', 'Arghakhanchi', 'Baglung', 'Baitadi', 'Bajhang', 'Bajura', 'Banke', 'Bara', 'Bardiya', 'Bhaktapur', 'Bhojpur',
+  'Chitwan', 'Dadeldhura', 'Dailekh', 'Dang', 'Darchula', 'Dhading', 'Dhankuta', 'Dhanusha', 'Dolakha', 'Dolpa', 'Doti',
+  'East Rukum', 'Gorkha', 'Gulmi', 'Humla', 'Ilam', 'Jajarkot', 'Jhapa', 'Jumla', 'Kailali', 'Kalikot', 'Kanchanpur',
+  'Kapilvastu', 'Kaski', 'Kathmandu', 'Kavrepalanchok', 'Khotang', 'Lalitpur', 'Lamjung', 'Mahottari', 'Makwanpur', 'Manang',
+  'Morang', 'Mugu', 'Mustang', 'Myagdi', 'Nawalparasi', 'Nawalparasi (East)', 'Nawalparasi (West)', 'Nuwakot', 'Okhaldhunga',
+  'Palpa', 'Panchthar', 'Parbat', 'Parsa', 'Pyuthan', 'Ramechhap', 'Rasuwa', 'Rautahat', 'Rolpa', 'Rukum', 'Rupandehi',
+  'Salyan', 'Sankhuwasabha', 'Saptari', 'Sarlahi', 'Sindhuli', 'Sindhupalchok', 'Siraha', 'Solukhumbu', 'Sunsari', 'Surkhet',
+  'Syangja', 'Tanahun', 'Taplejung', 'Terhathum', 'Udayapur', 'West Rukum',
+];
+// Spellings already in the records, mapped to the name in the list above.
+const DISTRICT_ALIASES = {
+  makawanpur: 'Makwanpur', kavre: 'Kavrepalanchok', sindupalchok: 'Sindhupalchok', syanjga: 'Syangja', udhayapur: 'Udayapur',
+  tanahu: 'Tanahun', tanahau: 'Tanahun', lamjgung: 'Lamjung', terathum: 'Terhathum', nunwakot: 'Nuwakot',
+  arghakhachhi: 'Arghakhanchi', 'nawalparasi`': 'Nawalparasi',
+};
+/** A district as written in an old record → the listed name, or what was written if it is not one we know. */
+export function canonicalDistrict(v) {
+  const t = String(v || '').trim();
+  if (!t) return '';
+  const key = t.toLowerCase();
+  return CITIZENSHIP_DISTRICTS.find(d => d.toLowerCase() === key) || DISTRICT_ALIASES[key] || t;
+}
 // The testing board is almost always the NSTB, so it is filled in rather than asked.
 export const emptyVocational = (level = '') =>
   ({ ...baseQual, kind: 'Academic', stream: 'Vocational', level, board: 'NSTB' });
@@ -75,6 +110,37 @@ export function maskBsDate(raw) {
   if (d.length <= 4) return d;
   if (d.length <= 6) return `${d.slice(0, 4)}/${d.slice(4)}`;
   return `${d.slice(0, 4)}/${d.slice(4, 6)}/${d.slice(6)}`;
+}
+
+/**
+ * Typing an English (A.D.) date as YYYY-MM-DD. Digits alone are enough: 20240205 becomes 2024-02-05 as it is
+ * typed. If separators are typed (2024-2-5, 2024/2/5) the text is left as written until normaliseAdDate
+ * pads it on leaving the field, so a day is never rewritten under the cursor.
+ */
+export function maskAdDate(raw) {
+  const v = String(raw || '').trim();
+  if (/[-/.]/.test(v)) return v.replace(/[/.]/g, '-').replace(/[^\d-]/g, '').slice(0, 10);
+  const d = v.replace(/\D/g, '').slice(0, 8);
+  if (d.length <= 4) return d;
+  if (d.length <= 6) return `${d.slice(0, 4)}-${d.slice(4)}`;
+  return `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`;
+}
+
+/** "2024-2-5" → "2024-02-05" (year first only; anything else is returned as it is). */
+export function normaliseAdDate(v) {
+  const parts = String(v || '').split('-');
+  if (parts.length === 3 && parts[0].length === 4 && parts.every(p => /^\d+$/.test(p)) && parts[1].length <= 2 && parts[2].length <= 2) {
+    return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+  }
+  return v;
+}
+
+/** A real calendar day: 2024-02-30 is not one, though Date.parse is lenient about it. */
+export function isRealAdDate(v) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v || ''))) return false;
+  const [y, m, d] = v.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
 }
 
 /** Whether a BS date string is complete and plausible: YYYY/MM/DD, month 1–12, day 1–32. */
@@ -183,7 +249,9 @@ export function topVocational(person) {
  * rather than printing a blank course line.
  */
 export function normaliseQual(q, occupations = []) {
-  const out = { ...q, rule_id: q.rule_id || null, occupation_id: q.occupation_id || null,
+  // A half-typed English date never reaches the server: it would be refused as a date.
+  if (q.kind === 'TOT') q = { ...q, start_date_ad: isRealAdDate(q.start_date_ad) ? q.start_date_ad : '', end_date_ad: isRealAdDate(q.end_date_ad) ? q.end_date_ad : '' };
+  const out = { ...q, rule_id: isBasicEducation(q) ? null : (q.rule_id || null), occupation_id: q.occupation_id || null,
     duration_hours: q.duration_hours || null };
   const section = sectionOf(q);
   if (section === 'general') {

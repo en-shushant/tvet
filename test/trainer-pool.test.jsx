@@ -263,16 +263,28 @@ describe('entering someone', () => {
 
   it('opens as a page, not a dialog over the roster', async () => {
     await mount();
-    await click(findBtn('+ Add person'));
+    await click(findBtn('+ Add trainer'));
     expect(container.textContent).toContain('Add to the pool');
     expect(container.querySelector('[role=dialog]')).toBeNull();
     // The roster is gone while the record is typed.
     expect(container.textContent).not.toContain('Ramesh Adhikari');
   });
 
+  it('has a button for each kind, and the role is already chosen when the form opens', async () => {
+    await mount();
+    expect(findBtn('+ Add person')).toBeUndefined();
+    const roleOf = () => [...container.querySelectorAll('[aria-label="Role in the pool"] button')]
+      .find(b => b.getAttribute('aria-pressed') === 'true')?.textContent.trim();
+    await click(findBtn('+ Add support staff'));
+    expect(roleOf()).toBe('Support Staff');
+    await click(findBtn('Cancel'));
+    await click(findBtn('+ Add trainer'));
+    expect(roleOf()).toBe('Trainer');
+  });
+
   it('offers general education by default, with the school-and-university ladder', async () => {
     await mount();
-    await click(findBtn('+ Add person'));
+    await click(findBtn('+ Add trainer'));
     const text = container.textContent;
     for (const l of ['+ SLC / SEE', '+ TSLC', '+ JTA', '+ Diploma / PCL', '+ Bachelor', '+ Master', '+ MPhil', '+ PhD']) {
       expect(text, l).toContain(l);
@@ -282,7 +294,7 @@ describe('entering someone', () => {
 
   it('switches to NSTB levels when the toggle says vocational', async () => {
     await mount();
-    await click(findBtn('+ Add person'));
+    await click(findBtn('+ Add trainer'));
     const toggle = [...container.querySelectorAll('[aria-label="Which kind of education"] button')]
       .find(b => b.textContent.startsWith('Vocational'));
     await click(toggle);
@@ -297,7 +309,7 @@ describe('entering someone', () => {
 
   it('asks a vocational row for its trade, not a degree’s course', async () => {
     await mount();
-    await click(findBtn('+ Add person'));
+    await click(findBtn('+ Add trainer'));
     await click([...container.querySelectorAll('[aria-label="Which kind of education"] button')]
       .find(b => b.textContent.startsWith('Vocational')));
     await click(findBtn('+ Level 2'));
@@ -307,7 +319,7 @@ describe('entering someone', () => {
 
   it('refuses to save without a name, and says so', async () => {
     await mount();
-    await click(findBtn('+ Add person'));
+    await click(findBtn('+ Add trainer'));
     await click(findBtn('Save to the pool'));
     expect(container.textContent).toContain('A full name is required.');
     expect(requests.some(r => r.method === 'POST' && r.url.includes('/hr/people'))).toBe(false);

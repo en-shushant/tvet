@@ -5,7 +5,7 @@ import { GENERAL_LEVELS, VOCATIONAL_LEVELS, levelOfQualification,
          labelOfGeneral } from '../../constants/education.js';
 import { PERSON_TYPES, TRAINING_KINDS, FLUENCY, BLANK_PERSON, emptyGeneral, emptyVocational,
          emptyTraining, emptyExp, emptyLang, sectionOf, DEFAULT_LANGUAGES, TOT_TITLE, TOT_PROVIDERS, totProviderOf, totHasDates, maxEvents,
-         maskBsDate, isBsDate, bsDaysBetween, adDaysBetween, adToBsDate, bsToAdDate } from './common.js';
+         isBasicEducation, CITIZENSHIP_DISTRICTS, canonicalDistrict, maskBsDate, maskAdDate, normaliseAdDate, isRealAdDate, isBsDate, bsDaysBetween, adDaysBetween, adToBsDate, bsToAdDate } from './common.js';
 import Select from '../ui/Select.jsx';
 import NstbLookup from './NstbLookup.jsx';
 import NewTradeForm from './NewTradeForm.jsx';
@@ -24,11 +24,14 @@ import NepaliInput from '../ui/NepaliInput.jsx';
  * degree asks only what a degree needs and an NSTB certificate only what that
  * needs.
  */
-export default function PersonEditor({ person, rules, occupations, onSave, onCancel }) {
+export default function PersonEditor({ person, newType, rules, occupations, onSave, onCancel }) {
   const isNew = !person?.id;
   const institutions = useInstitutions(getSession()?.token);
   const [form, setForm] = useState(() => ({
     ...BLANK_PERSON, ...(person || {}),
+    citizenship_district: canonicalDistrict(person?.citizenship_district),
+    // "Add trainer" / "Add support staff" arrive with the role already chosen.
+    ...(!person && PERSON_TYPES.includes(newType) ? { person_type: newType } : {}),
     // A person loaded from the server may predate these, and every section maps
     // over them unconditionally.
     // Nepali and English are on every CV here; anything else is added.
@@ -58,6 +61,12 @@ export default function PersonEditor({ person, rules, occupations, onSave, onCan
   const setRow = (key, i, k, v) =>
     setForm(f => ({ ...f, [key]: f[key].map((r, idx) => idx === i ? { ...r, [k]: v } : r) }));
   const addRow = (key, row) => setForm(f => ({ ...f, [key]: [...f[key], row] }));
+  // A TOT is nearly always TITI or NAVT: one click adds it with the giver chosen, and the cursor lands on its start date.
+  const addTot = (given) => {
+    const at = form.qualifications.length;
+    addRow('qualifications', { ...emptyTraining('TOT'), ...given });
+    setTimeout(() => document.getElementById(`tot-start-${at}`)?.focus(), 0);
+  };
   const delRow = (key, i) => setForm(f => ({ ...f, [key]: f[key].filter((_, idx) => idx !== i) }));
   // Degrees and trainings are named after qualification rules: typing a name
   // that matches one links it; a new name becomes a rule when the person is saved.
@@ -87,7 +96,7 @@ export default function PersonEditor({ person, rules, occupations, onSave, onCan
     // The other calendar is recomputed on every change, and blank while the
     // typed one is incomplete — so the two never disagree.
     return cal === 'ad'
-      ? { ...q, [`${which}_date_ad`]: v, [`${which}_date`]: adToBsDate(v) }
+      ? { ...q, [`${which}_date_ad`]: v, [`${which}_date`]: isRealAdDate(v) ? adToBsDate(v) : '' }
       : { ...q, [`${which}_date`]: v, [`${which}_date_ad`]: bsToAdDate(v) };
   }) }));
 
@@ -124,8 +133,13 @@ export default function PersonEditor({ person, rules, occupations, onSave, onCan
     }
     const badTot = form.qualifications.find(q => q.kind === 'TOT'
       && ((q.start_date && !isBsDate(q.start_date)) || (q.end_date && !isBsDate(q.end_date))
-        || (isBsDate(q.start_date) && isBsDate(q.end_date) && q.end_date < q.start_date)));
-    if (badTot) out.push({ at: 'training', msg: 'A TOT’s dates need to be complete (2076/04/01), and it cannot end before it starts.' });
+        || (q.start_date_ad && !isRealAdDate(q.start_date_ad)) || (q.end_date_ad && !isRealAdDate(q.end_date_ad))
+        || (isBsDate(q.start_date) && isBsDate(q.end_date) && q.end_date < q.start_date)
+        || (isRealAdDate(q.start_date_ad) && isRealAdDate(q.end_date_ad) && q.end_date_ad < q.start_date_ad)));
+    if (badTot) out.push({ at: 'training', msg: 'A TOT’s dates need to be complete (write them as 2024-02-05), and it cannot end before it starts.' });
+    if (form.person_type === 'Trainer' && form.qualifications.length && form.qualifications.every(isBasicEducation)) {
+      out.push({ at: 'education', msg: 'SLC and +2 alone cannot qualify someone to train. Make them support staff, or add a qualification that does.' });
+    }
     const noGiver = form.qualifications.find(q => q.kind === 'TOT' && totHasDates(q) && !String(q.institution || '').trim());
     if (noGiver) out.push({ at: 'training', msg: 'A TOT with dates needs who gave it — choose TITI, NAVT or Other.' });
     const tooMany = form.experience.find(e => { const cap = maxEvents(e); return cap != null && parseInt(e.events_count, 10) > cap; });
@@ -271,9 +285,6 @@ export default function PersonEditor({ person, rules, occupations, onSave, onCan
               <Field label="Father's name">
                 <input className="tw-in" value={form.father_name || ''} onChange={e => set('father_name', e.target.value)} />
               </Field>
-              <Field label="Grandfather's name">
-                <input className="tw-in" value={form.grandfather_name || ''} onChange={e => set('grandfather_name', e.target.value)} />
-              </Field>
               <Field label="Gender">
                 <Select className="tw-in" value={form.gender || ''} onChange={e => set('gender', e.target.value)}>
                   <option value="">Not recorded</option>
@@ -284,7 +295,14 @@ export default function PersonEditor({ person, rules, occupations, onSave, onCan
                 <input className="tw-in" value={form.citizenship_no || ''} onChange={e => set('citizenship_no', e.target.value)} />
               </Field>
               <Field label="Issued in district">
-                <input className="tw-in" value={form.citizenship_district || ''} onChange={e => set('citizenship_district', e.target.value)} />
+                {/* The 79 places on a citizenship certificate; type the first letters to jump. A value an old
+                    record holds that is not in the list stays selectable, so nothing is lost on save. */}
+                <Select className="tw-in" value={form.citizenship_district || ''} onChange={e => set('citizenship_district', e.target.value)}>
+                  <option value="">Choose…</option>
+                  {form.citizenship_district && !CITIZENSHIP_DISTRICTS.includes(form.citizenship_district)
+                    && <option value={form.citizenship_district}>{form.citizenship_district} (not in the list)</option>}
+                  {CITIZENSHIP_DISTRICTS.map(d => <option key={d} value={d}>{d}</option>)}
+                </Select>
               </Field>
               <Field label="Date of birth (BS)">
                 <input className="tw-in" value={form.date_of_birth || ''} placeholder="2058/09/11" inputMode="numeric"
@@ -380,6 +398,11 @@ export default function PersonEditor({ person, rules, occupations, onSave, onCan
                         <input className="tw-in" value={q.board || ''} placeholder="e.g. TU, CTEVT, NEB"
                           onChange={e => setRow('qualifications', i, 'board', e.target.value)} />
                       </Field>
+                      {isBasicEducation(q) ? (
+                        <Field label="Qualifies them to train" hint="SLC and +2 do not qualify anyone to train. With only these, they can be support staff.">
+                          <input className="tw-in" value="Nothing" readOnly aria-readonly="true" />
+                        </Field>
+                      ) : (
                       <Field label="Qualifies them to train" hint={ruleHint(q, 'Picked from the course name when it matches a rule.')}>
                         <Select className="tw-in" value={q.rule_id || ''}
                           onChange={e => setRow('qualifications', i, 'rule_id', e.target.value)}>
@@ -388,6 +411,7 @@ export default function PersonEditor({ person, rules, occupations, onSave, onCan
                             .map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
                         </Select>
                       </Field>
+                      )}
                     </div>
                   </div>
                 );
@@ -510,14 +534,28 @@ export default function PersonEditor({ person, rules, occupations, onSave, onCan
                       <Field key={k} label={`${lbl} (as on certificate)`}>
                         {/* English only; the Nepali date is worked out and saved with it. An
                             older TOT that has only a Nepali date shows its English equivalent. */}
-                        <input className="tw-in" type="date" value={q[`${k}_date_ad`] || bsToAdDate(q[`${k}_date`]) || ''}
-                          onChange={e => setTotDate(i, k, 'ad', e.target.value)} />
+                        {/* Typed as digits: 20240205 becomes 2024-02-05, and a finished start date moves on to the end date. */}
+                        {(() => {
+                          const val = q[`${k}_date_ad`] || bsToAdDate(q[`${k}_date`]) || '';
+                          return (
+                            <input id={`tot-${k}-${i}`} className="tw-in num" value={val} inputMode="numeric" autoComplete="off"
+                              placeholder="YYYY-MM-DD" maxLength={10} aria-invalid={val.length >= 10 && !isRealAdDate(val)}
+                              onChange={e => {
+                                const next = maskAdDate(e.target.value);
+                                setTotDate(i, k, 'ad', next);
+                                if (k === 'start' && isRealAdDate(next) && /^\d{8}$/.test(e.target.value.replace(/\D/g, '')) && !/[-/.]/.test(e.target.value)) {
+                                  document.getElementById(`tot-end-${i}`)?.focus();
+                                }
+                              }}
+                              onBlur={() => { const n = normaliseAdDate(val); if (n !== val) setTotDate(i, k, 'ad', n); }} />
+                          );
+                        })()}
                       </Field>
                     ))}
                   </div>
                   </>
                 )}
-                <div className="pf-line pf-line-gen2">
+                <div className="pf-line pf-line-gen2" style={q.kind === 'TOT' ? { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' } : undefined}>
                   {q.kind === 'TOT' ? (() => {
                     const choice = q.given_by_other ? 'Other' : totProviderOf(q.institution);
                     const required = totHasDates(q);
@@ -552,10 +590,13 @@ export default function PersonEditor({ person, rules, occupations, onSave, onCan
                       onChange={v => setRow('qualifications', i, 'institution', v)} />
                   </Field>
                   )}
+                  {/* A TOT certificate carries no number; only other trainings do. */}
+                  {q.kind !== 'TOT' && (
                   <Field label="Certificate number">
                     <input className="tw-in" value={q.certificate_no || ''}
                       onChange={e => setRow('qualifications', i, 'certificate_no', e.target.value)} />
                   </Field>
+                  )}
                   <Field label="Qualifies them to train" hint={ruleHint(q)}>
                     <Select className="tw-in" value={q.rule_id || ''}
                       onChange={e => setRow('qualifications', i, 'rule_id', e.target.value)}>
@@ -568,7 +609,10 @@ export default function PersonEditor({ person, rules, occupations, onSave, onCan
             ))}
             <div className="tw-chips" style={{ marginTop: 8 }}>
               <button type="button" className="tw-chip" onClick={() => addRow('qualifications', emptyTraining('Training'))}>+ Training</button>
-              <button type="button" className="tw-chip" onClick={() => addRow('qualifications', emptyTraining('TOT'))}>+ TOT certificate</button>
+              {TOT_PROVIDERS.map(p => (
+                <button key={p.id} type="button" className="tw-chip" onClick={() => addTot({ institution: p.name })}>+ TOT · {p.id}</button>
+              ))}
+              <button type="button" className="tw-chip" onClick={() => addTot({ given_by_other: true })}>+ TOT · other</button>
             </div>
           </section>
 

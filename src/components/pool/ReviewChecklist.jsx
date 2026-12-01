@@ -79,7 +79,6 @@ export default function ReviewChecklist({ person, token, canCheck = false, onOpe
       { label: 'Full name', value: person.full_name, need: true },
       { label: 'Name in Nepali', value: person.full_name_np },
       { label: "Father's name", value: person.father_name, need: true },
-      { label: "Grandfather's name", value: person.grandfather_name },
       { label: 'Date of birth (BS)', value: person.date_of_birth, need: true },
       { label: 'Gender', value: person.gender },
       { label: 'Citizenship no.', value: person.citizenship_no, need: true },
@@ -119,7 +118,8 @@ export default function ReviewChecklist({ person, token, canCheck = false, onOpe
           : (q.start_date ? `BS ${q.start_date} – ${q.end_date || '?'}` : ''), need: q.kind === 'TOT' },
         { label: 'Length', value: q.duration_days ? `${q.duration_days} days` : q.duration_text },
         { label: 'Year (BS)', value: q.passed_year },
-        { label: 'Certificate no.', value: q.certificate_no },
+        // A TOT certificate has no number, so it is not asked for or listed as missing.
+        ...(q.kind === 'TOT' ? [] : [{ label: 'Certificate no.', value: q.certificate_no }]),
       ] })),
     ...exp.map(e => ({
       id: `e${e.id}`, title: `Work · ${e.organisation || 'Organisation'}`,

@@ -596,7 +596,7 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
 
   if (editing) {
     return (
-      <PersonEditor key={editing.id || 'new'} person={editing.id ? editing : null} rules={rules}
+      <PersonEditor key={editing.id || `new-${editing.person_type}`} person={editing.id ? editing : null} newType={editing.person_type} rules={rules}
         occupations={occupations} onSave={savePerson}
         onCancel={() => setEditing(null)} />
     );
@@ -622,8 +622,14 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
       <PageHeader title="Trainer pool"
         sub="Trainers and support staff you can put forward against a tender"
         actions={tab === 'people'
-          ? <Btn className="btn btn-primary btn-sm" onClick={() => setEditing({ ...BLANK_PERSON })}>
-              <span className="material-icons-round">add</span>Add person</Btn>
+          ? (
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {/* One button for each kind, so the role is already chosen when the form opens. */}
+              <Btn className="btn btn-primary btn-sm" onClick={() => setEditing({ ...BLANK_PERSON, person_type: 'Trainer' })}>
+                <span className="material-icons-round">add</span>Add trainer</Btn>
+              <Btn className="btn btn-secondary btn-sm" onClick={() => setEditing({ ...BLANK_PERSON, person_type: 'Support Staff' })}>
+                <span className="material-icons-round">add</span>Add support staff</Btn>
+            </div>)
           : null} />
 
       <PillTabs
@@ -821,8 +827,12 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
             action={people.length
               ? (narrowed > 0 && <Btn className="btn btn-secondary btn-sm" onClick={() => setFilters(BLANK_FILTERS)}>Clear all filters</Btn>)
               : (
-              <Btn className="btn btn-primary btn-sm" onClick={() => setEditing({ ...BLANK_PERSON })}>
-                <span className="material-icons-round">add</span>Add the first person</Btn>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
+                <Btn className="btn btn-primary btn-sm" onClick={() => setEditing({ ...BLANK_PERSON, person_type: 'Trainer' })}>
+                  <span className="material-icons-round">add</span>Add the first trainer</Btn>
+                <Btn className="btn btn-secondary btn-sm" onClick={() => setEditing({ ...BLANK_PERSON, person_type: 'Support Staff' })}>
+                  <span className="material-icons-round">add</span>Add support staff</Btn>
+              </div>
             )} />
         ) : (
           <>
