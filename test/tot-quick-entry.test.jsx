@@ -64,6 +64,21 @@ describe('TOT quick entry', () => {
     expect(container.textContent).toContain('Certificate number');
   });
 
+  it('keeps the hyphens right when the date is typed a key at a time, as people do', async () => {
+    await act(async () => { button('+ TOT · TITI').click(); });
+    for (const key of '20191212') {
+      const el = container.querySelector('#tot-start-0');
+      await type(el, el.value + key);
+    }
+    expect(container.querySelector('#tot-start-0').value).toBe('2019-12-12');
+    expect(document.activeElement).toBe(container.querySelector('#tot-end-0'));
+    for (const key of '20191221') {
+      const el = container.querySelector('#tot-end-0');
+      await type(el, el.value + key);
+    }
+    expect(container.querySelector('#tot-end-0').value).toBe('2019-12-21');
+  });
+
   it('flags a date that is not on the calendar', async () => {
     await act(async () => { button('+ TOT · TITI').click(); });
     await type(container.querySelector('#tot-start-0'), '20240230');

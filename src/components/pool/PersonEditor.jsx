@@ -5,7 +5,7 @@ import { GENERAL_LEVELS, VOCATIONAL_LEVELS, levelOfQualification,
          labelOfGeneral } from '../../constants/education.js';
 import { PERSON_TYPES, TRAINING_KINDS, FLUENCY, BLANK_PERSON, emptyGeneral, emptyVocational,
          emptyTraining, emptyExp, emptyLang, sectionOf, DEFAULT_LANGUAGES, TOT_TITLE, TOT_PROVIDERS, totProviderOf, totHasDates, maxEvents,
-         isBasicEducation, CITIZENSHIP_DISTRICTS, canonicalDistrict, maskBsDate, maskAdDate, normaliseAdDate, isRealAdDate, isBsDate, bsDaysBetween, adDaysBetween, adToBsDate, bsToAdDate } from './common.js';
+         isBasicEducation, COMMON_BOARDS, CITIZENSHIP_DISTRICTS, canonicalDistrict, maskBsDate, maskAdDate, normaliseAdDate, isRealAdDate, isBsDate, bsDaysBetween, adDaysBetween, adToBsDate, bsToAdDate } from './common.js';
 import Select from '../ui/Select.jsx';
 import NstbLookup from './NstbLookup.jsx';
 import NewTradeForm from './NewTradeForm.jsx';
@@ -196,6 +196,9 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
   const isTrainingRow = (q) => q.stream === 'Vocational' || ['Skill Test', 'Training', 'TOT'].includes(q.kind);
   const trainingNames = (self) => withTyped(institutions.training,
     form.qualifications.filter((q, k) => k !== self && isTrainingRow(q)).map(q => q.institution));
+  // Boards and universities: the usual ones, what other records hold, and what other rows of this form have.
+  const boardNames = (self) => withTyped(withTyped(COMMON_BOARDS, institutions.board),
+    form.qualifications.filter((q, k) => k !== self && !isTrainingRow(q)).map(q => q.board));
   const collegeNames = (self) => withTyped(institutions.college,
     form.qualifications.filter((q, k) => k !== self && !isTrainingRow(q)).map(q => q.institution));
 
@@ -395,8 +398,9 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
                           onChange={v => setRow('qualifications', i, 'institution', v)} />
                       </Field>
                       <Field label="Board / university">
-                        <input className="tw-in" value={q.board || ''} placeholder="e.g. TU, CTEVT, NEB"
-                          onChange={e => setRow('qualifications', i, 'board', e.target.value)} />
+                        <SuggestInput className="tw-in" value={q.board || ''} placeholder="e.g. TU, CTEVT, NEB"
+                          suggestions={boardNames(i)} groupLabel="Already entered" limit={60} creatable
+                          onChange={v => setRow('qualifications', i, 'board', v)} />
                       </Field>
                       {isBasicEducation(q) ? (
                         <Field label="Qualifies them to train" hint="SLC and +2 do not qualify anyone to train. With only these, they can be support staff.">
@@ -543,11 +547,12 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
                               onChange={e => {
                                 const next = maskAdDate(e.target.value);
                                 setTotDate(i, k, 'ad', next);
-                                if (k === 'start' && isRealAdDate(next) && /^\d{8}$/.test(e.target.value.replace(/\D/g, '')) && !/[-/.]/.test(e.target.value)) {
+                                // Only when typing has just completed it, so correcting a finished date does not jump away.
+                                if (k === 'start' && isRealAdDate(next) && !isRealAdDate(val)) {
                                   document.getElementById(`tot-end-${i}`)?.focus();
                                 }
                               }}
-                              onBlur={() => { const n = normaliseAdDate(val); if (n !== val) setTotDate(i, k, 'ad', n); }} />
+                              onBlur={e => { const now = e.target.value; const n = normaliseAdDate(now); if (n !== now) setTotDate(i, k, 'ad', n); }} />
                           );
                         })()}
                       </Field>

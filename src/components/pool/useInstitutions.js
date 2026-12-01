@@ -7,13 +7,14 @@ import { api } from '../../utils/api.js';
  * A name typed in this form's other rows is added by the caller (see withTyped).
  */
 export function useInstitutions(token) {
-  const [lists, setLists] = useState({ training: [], college: [] });
+  const [lists, setLists] = useState({ training: [], college: [], board: [] });
   useEffect(() => {
     let alive = true;
     Promise.all([
       api('GET', '/hr/institutions?kind=training', null, token).catch(() => ({ names: [] })),
       api('GET', '/hr/institutions?kind=college', null, token).catch(() => ({ names: [] })),
-    ]).then(([t, c]) => { if (alive) setLists({ training: t.names || [], college: c.names || [] }); });
+      api('GET', '/hr/institutions?kind=board', null, token).catch(() => ({ names: [] })),
+    ]).then(([t, c, b]) => { if (alive) setLists({ training: t.names || [], college: c.names || [], board: b?.names || [] }); });
     return () => { alive = false; };
   }, [token]);
   return lists;

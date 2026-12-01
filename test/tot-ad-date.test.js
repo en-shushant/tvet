@@ -2,6 +2,30 @@
 import { describe, it, expect } from 'vitest';
 import { maskAdDate, normaliseAdDate, isRealAdDate, normaliseQual, emptyTraining } from '../src/components/pool/common.js';
 
+// What the browser does: after every key the field's current text, plus the key, is handed back to the mask.
+const typeKeys = (keys, text = '') => { for (const k of keys) text = maskAdDate(text + k); return text; };
+
+describe('typing a date one key at a time (the field feeds its own text back)', () => {
+  it('puts the hyphens in as the year and month fill up', () => {
+    expect(typeKeys('20191212')).toBe('2019-12-12');
+    expect(typeKeys('2019121')).toBe('2019-12-1');
+    expect(typeKeys('201912')).toBe('2019-12');
+    expect(typeKeys('20191')).toBe('2019-1');
+    expect(typeKeys('2019')).toBe('2019');
+  });
+  it('ignores digits past the day', () => { expect(typeKeys('2019121299')).toBe('2019-12-12'); });
+  it('lets a hand-typed separator close a short month or day', () => {
+    expect(typeKeys('2019-1-5')).toBe('2019-1-5');
+    expect(typeKeys('2019/1/15')).toBe('2019-1-15');
+    expect(typeKeys('2019-12-1')).toBe('2019-12-1');
+  });
+  it('lets the user delete back through a hyphen', () => {
+    expect(maskAdDate('2019-12-1'.slice(0, -1))).toBe('2019-12');   // deleting the 1 leaves the hyphen, which is dropped
+    expect(maskAdDate('2019-1')).toBe('2019-1');
+    expect(typeKeys('5', maskAdDate('2019-1'.slice(0, -1)))).toBe('2019-5');
+  });
+});
+
 describe('maskAdDate', () => {
   it('turns typed digits into YYYY-MM-DD as they are typed', () => {
     expect(maskAdDate('2')).toBe('2');

@@ -24,6 +24,10 @@ export const BLANK_PERSON = {
 const baseQual = { rule_id: '', title: '', institution: '', board: '', occupation_id: '', level: '',
   education_level: '', passed_year: '', duration_hours: '', division: '', certificate_no: '',
   remarks: '', specialisation: '', duration_text: '' };
+// Who awards a general qualification, for the pick-list: these first-time names, then whatever has been entered.
+export const COMMON_BOARDS = ['Tribhuvan University', 'National Examinations Board (NEB)', 'Higher Secondary Education Board (HSEB)',
+  'CTEVT', 'Kathmandu University', 'Pokhara University', 'Purbanchal University', 'Mid-Western University',
+  'Far-Western University', 'Nepal Sanskrit University', 'Lumbini Buddhist University'];
 // An SLC is always the School Leaving Certificate, so the course is filled in rather than typed.
 export const SLC_TITLE = 'School Leaving Certificate';
 export const emptyGeneral = (education_level = '') =>
@@ -113,17 +117,28 @@ export function maskBsDate(raw) {
 }
 
 /**
- * Typing an English (A.D.) date as YYYY-MM-DD. Digits alone are enough: 20240205 becomes 2024-02-05 as it is
- * typed. If separators are typed (2024-2-5, 2024/2/5) the text is left as written until normaliseAdDate
- * pads it on leaving the field, so a day is never rewritten under the cursor.
+ * Typing an English (A.D.) date as YYYY-MM-DD, one key at a time. Digits alone are enough: 20240205 becomes
+ * 2024-02-05, the hyphens going in as the year and month fill up. A separator typed by hand (2024-2-5, 2024/2/5)
+ * closes the part before it, so a single-digit month or day is left as typed until normaliseAdDate pads it on
+ * leaving the field. The field's own text is fed back in on every key, so this reads parts, not hyphens.
  */
 export function maskAdDate(raw) {
-  const v = String(raw || '').trim();
-  if (/[-/.]/.test(v)) return v.replace(/[/.]/g, '-').replace(/[^\d-]/g, '').slice(0, 10);
-  const d = v.replace(/\D/g, '').slice(0, 8);
-  if (d.length <= 4) return d;
-  if (d.length <= 6) return `${d.slice(0, 4)}-${d.slice(4)}`;
-  return `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`;
+  const max = [4, 2, 2];
+  const parts = [''];
+  for (const ch of String(raw || '')) {
+    const i = parts.length - 1;
+    if (/\d/.test(ch)) {
+      if (parts[i].length < max[i]) parts[i] += ch;
+      else if (i < 2) parts.push(ch);              // the part is full: this digit starts the next one
+    } else if (/[-/.\s]/.test(ch) && parts[i] !== '' && i < 2) {
+      parts.push('');                               // a typed separator closes the part before it
+    }
+  }
+  // A separator typed after a short part ("2019-1-") stays, so the next digit starts the next part; after a full
+  // part the hyphen would go in by itself, so it is dropped.
+  const last = parts.length - 1;
+  const keepTrailing = parts[last] === '' && last > 0 && parts[last - 1].length < max[last - 1];
+  return (keepTrailing ? parts : parts.filter(p => p !== '')).join('-');
 }
 
 /** "2024-2-5" → "2024-02-05" (year first only; anything else is returned as it is). */

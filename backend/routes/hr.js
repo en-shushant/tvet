@@ -317,6 +317,19 @@ async function plugin(fastify, opts) {
    * Spellings that differ only in capitals or spacing are one entry; the most used come first.
    */
   fastify.get('/institutions', async (request) => {
+    // `kind=board` is the board or university a general qualification was awarded by (TU, NEB, ...), same shape.
+    if (request.query.kind === 'board') {
+      const { rows } = await pool.query(
+        `SELECT (array_agg(x.norm ORDER BY (x.norm <> lower(x.norm)) DESC, x.norm))[1] AS name, COUNT(*)::int AS n
+           FROM (SELECT regexp_replace(btrim(q.board), '\\s+', ' ', 'g') AS norm
+                   FROM hr_qualifications q
+                  WHERE q.kind = 'Academic' AND COALESCE(q.stream, 'General') = 'General'
+                    AND btrim(COALESCE(q.board, '')) <> '') x
+          GROUP BY lower(x.norm)
+          ORDER BY n DESC, name
+          LIMIT 200`);
+      return { names: rows.map(r => r.name) };
+    }
     const college = request.query.kind === 'college';
     const where = college
       ? "q.kind = 'Academic' AND COALESCE(q.stream, 'General') = 'General'"
