@@ -246,9 +246,13 @@ export function ContractsPanel({ clientId, clientNameManual, groupRows, canEdit,
                 {/* Contract row */}
                 <div style={{display:'flex', alignItems:'center', gap:10, padding:'11px 20px', cursor:'pointer', background: isOpen ? 'var(--surface)' : 'transparent'}}
                   onClick={() => toggleContract(c.id)}>
-                  <span className="material-icons-round" style={{fontSize:14, color:'var(--text3)', flexShrink:0}}>
-                    {isOpen ? 'expand_more' : 'chevron_right'}
-                  </span>
+                  <button type="button" aria-expanded={isOpen} aria-label={`${isOpen ? 'Collapse' : 'Expand'} ${c.title}`}
+                    onClick={(e) => { e.stopPropagation(); toggleContract(c.id); }}
+                    style={{background:'none', border:'none', padding:0, cursor:'pointer', display:'flex', color:'var(--text3)', flexShrink:0}}>
+                    <span className="material-icons-round" aria-hidden="true" style={{fontSize:14}}>
+                      {isOpen ? 'expand_more' : 'chevron_right'}
+                    </span>
+                  </button>
                   <div style={{flex:1, minWidth:0}}>
                     <div style={{fontWeight:600, fontSize:13, color:'var(--text)'}}>{c.title}</div>
                     {c.description && <div style={{fontSize:12, color:'var(--text3)', marginTop:1}}>{c.description}</div>}

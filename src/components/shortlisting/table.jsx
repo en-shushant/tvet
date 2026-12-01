@@ -124,7 +124,7 @@ export function ShortlistRow({ row, idx, canEdit, isAdmin, isSuperAdmin, onEdit,
 // ── Group header ───────────────────────────────────────────────────────────────
 export function GroupHeader({ label, sub, count, expanded, onToggle, isCurrent }) {
   return (
-    <button onClick={onToggle} style={{
+    <button type="button" onClick={onToggle} aria-expanded={expanded} style={{
       width:'100%', display:'flex', alignItems:'center', gap:12,
       padding:'14px 20px', background:'var(--surface)', border:'none',
       cursor:'pointer', textAlign:'left', fontFamily:'inherit',
@@ -134,7 +134,7 @@ export function GroupHeader({ label, sub, count, expanded, onToggle, isCurrent }
       onMouseEnter={e=>e.currentTarget.style.background='var(--bg)'}
       onMouseLeave={e=>e.currentTarget.style.background='var(--surface)'}
     >
-      <span className="material-icons-round" style={{fontSize:16, color:'var(--text3)', flexShrink:0}}>
+      <span className="material-icons-round" aria-hidden="true" style={{fontSize:16, color:'var(--text3)', flexShrink:0}}>
         {expanded ? 'expand_more' : 'chevron_right'}
       </span>
       <div style={{flex:1, display:'flex', alignItems:'center', gap:8}}>

@@ -138,12 +138,12 @@ function ClientCombobox({ clients, value, onChange }) {
             }}
           />
           {query ? (
-            <button onMouseDown={e => { e.preventDefault(); onChange(''); setQuery(''); setOpen(true); inputRef.current?.focus(); }} style={{
+            <button type="button" aria-label="Clear" onMouseDown={e => { e.preventDefault(); onChange(''); setQuery(''); setOpen(true); inputRef.current?.focus(); }} style={{
               background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text3)',
               fontSize: 18, lineHeight: 1, padding: '2px 0 2px 4px', flexShrink: 0,
             }}>×</button>
           ) : (
-            <span className="material-icons-round" style={{ color: 'var(--text3)', fontSize: 18, lineHeight: 1, userSelect: 'none' }}>expand_more</span>
+            <span className="material-icons-round" aria-hidden="true" style={{ color: 'var(--text3)', fontSize: 18, lineHeight: 1, userSelect: 'none' }}>expand_more</span>
           )}
         </div>
       </div>
@@ -872,9 +872,10 @@ export default function Shortlisting({ institutes, clients, isAdmin, isEditor, i
             return (
               <div key={list.id} style={{background:'var(--surface)', borderRadius:16, boxShadow:'var(--shadow)', overflow:'hidden'}}>
                 <div style={{display:'flex', alignItems:'center', gap:10, padding:'12px 18px', flexWrap:'wrap'}}>
-                  <button onClick={() => toggle(`sl:${list.id}`)}
+                  <button type="button" onClick={() => toggle(`sl:${list.id}`)}
+                    aria-expanded={open} aria-label={`${open ? 'Collapse' : 'Expand'} ${list.client_name_manual || 'Untitled organization'}`}
                     style={{background:'none', border:'none', cursor:'pointer', color:'var(--text3)', display:'flex', padding:0}}>
-                    <span className="material-icons-round">{open ? 'expand_more' : 'chevron_right'}</span>
+                    <span className="material-icons-round" aria-hidden="true">{open ? 'expand_more' : 'chevron_right'}</span>
                   </button>
                   <div style={{flex:'1 1 200px', minWidth:0, cursor:'pointer'}} onClick={() => toggle(`sl:${list.id}`)}>
                     <div style={{fontSize:14, fontWeight:600, color:'var(--text)'}}>
