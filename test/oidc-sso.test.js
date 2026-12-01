@@ -90,3 +90,28 @@ describe('SSO: wiring', () => {
     expect(page).toMatch(/\{sso && \(/);
   });
 });
+
+describe('Zitadel as the provider', () => {
+  it('reads groups from a groups list or from Zitadel project roles', () => {
+    expect(oidc.groupsFromClaims({ groups: ['a', 'b'] })).toEqual(['a', 'b']);
+    expect(oidc.groupsFromClaims({ 'urn:zitadel:iam:org:project:roles': { 'tvettrack-admins': { '1': 'x' }, editors: {} } }))
+      .toEqual(['tvettrack-admins', 'editors']);
+    expect(oidc.groupsFromClaims({ 'urn:zitadel:iam:org:project:123:roles': { viewers: {} } })).toEqual(['viewers']);
+    expect(oidc.groupsFromClaims({ email: 'x' })).toEqual([]);
+  });
+  it('turns Zitadel roles into an app role', () => {
+    const s = { adminGroups: ['tvettrack-admins'], roleMap: { editors: 'editor' } };
+    expect(oidc.roleFromGroups(oidc.groupsFromClaims({ 'urn:zitadel:iam:org:project:roles': { 'tvettrack-admins': {} } }), s)).toBe('admin');
+    expect(oidc.roleFromGroups(oidc.groupsFromClaims({ 'urn:zitadel:iam:org:project:roles': { editors: {} } }), s)).toBe('editor');
+  });
+  it('relinks a user who signed in through the old provider, only when asked to', async () => {
+    const q = vi.fn(async (sql) => {
+      if (/WHERE oidc_sub = \$1/.test(sql)) return { rows: [] };
+      if (/lower\(email\)/.test(sql)) return { rows: /AND oidc_sub IS NULL/.test(sql) ? [] : [{ id: 7 }] };
+      return { rows: [{ id: 7, oidc_sub: 'new' }] };
+    });
+    const base = { autoCreate: false, adminGroups: [], roleMap: {} };
+    expect((await oidc.matchUser({ query: q }, { sub: 'new', email: 'a@b.c' }, { ...base, relinkByEmail: false })).error).toBe('no_account');
+    expect((await oidc.matchUser({ query: q }, { sub: 'new', email: 'a@b.c' }, { ...base, relinkByEmail: true })).linked).toBe(true);
+  });
+});

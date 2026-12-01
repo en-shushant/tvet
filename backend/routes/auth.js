@@ -148,8 +148,7 @@ async function plugin(fastify, opts) {
     const nonce = c.randomNonce();
     const next = oidc.safeNext(request.query.next);
     const url = c.buildAuthorizationUrl(config, {
-      // Authentik sends `groups` in the profile scope.
-      redirect_uri: s.redirectUri, scope: 'openid email profile',
+      redirect_uri: s.redirectUri, scope: s.scope,
       code_challenge: await c.calculatePKCECodeChallenge(verifier), code_challenge_method: 'S256',
       state, nonce,
     });
@@ -179,11 +178,12 @@ async function plugin(fastify, opts) {
         pkceCodeVerifier: saved.verifier, expectedState: saved.state, expectedNonce: saved.nonce, idTokenExpected: true,
       });
       claims = { ...tokens.claims() };
-      if (!Array.isArray(claims.groups) || claims.email_verified === undefined) {
+      if (!oidc.groupsFromClaims(claims).length || claims.email_verified === undefined) {
         const info = await c.fetchUserInfo(config, tokens.access_token, claims.sub);
-        claims = { ...info, ...claims, groups: claims.groups ?? info.groups,
+        claims = { ...info, ...claims, groups: oidc.groupsFromClaims(claims).length ? oidc.groupsFromClaims(claims) : oidc.groupsFromClaims(info),
                    email_verified: claims.email_verified ?? info.email_verified };
       }
+      claims.groups = oidc.groupsFromClaims(claims);
     } catch (e) {
       // Never the tokens or the code: the error's kind is enough to debug.
       console.warn('SSO callback rejected:', e.name, e.code || '', e.error || '');

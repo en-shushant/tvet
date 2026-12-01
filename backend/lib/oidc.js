@@ -1,4 +1,4 @@
-// lib/oidc.js — single sign-on through Authentik (OpenID Connect, code flow + PKCE).
+// lib/oidc.js — single sign-on through an OpenID Connect provider (Zitadel; earlier Authentik), code flow + PKCE.
 //
 // Everything here is configuration, policy and small state; the routes live in
 // routes/auth.js. openid-client does the protocol work (discovery, PKCE, the
@@ -28,7 +28,25 @@ function settings() {
     adminGroups: env('OIDC_ADMIN_GROUPS').split(',').map(s => s.trim()).filter(Boolean),
     roleMap,
     autoCreate: env('OIDC_AUTO_CREATE').toLowerCase() === 'true',
+    // Scopes asked for. Zitadel only sends roles when asked: add urn:zitadel:iam:org:project:roles.
+    scope: env('OIDC_SCOPES') || 'openid email profile',
+    // After moving to a new provider the stored subject ids no longer match; with this on, an account is
+    // found by its verified email instead and its subject id is replaced. Turn it off once everyone has signed in.
+    relinkByEmail: env('OIDC_RELINK_BY_EMAIL').toLowerCase() === 'true',
   };
+}
+
+/**
+ * The groups a login carries: a `groups` list (Authentik and others), or Zitadel's project roles, which arrive as
+ * an object keyed by role name under urn:zitadel:iam:org:project[:<id>]:roles. Role keys are read as group names.
+ */
+function groupsFromClaims(claims) {
+  if (Array.isArray(claims?.groups)) return claims.groups.map(String);
+  const out = new Set();
+  for (const [k, v] of Object.entries(claims || {})) {
+    if (/^urn:zitadel:iam:org:project(:[^:]+)?:roles$/.test(k) && v && typeof v === 'object') Object.keys(v).forEach(r => out.add(r));
+  }
+  return [...out];
 }
 
 // ── Discovery, cached; a failure clears the cache so the next request retries.
@@ -120,7 +138,7 @@ async function matchUser(pool, claims, s = settings()) {
   const email = String(claims.email || '').trim();
   if (email) {
     const { rows: [byEmail] } = await pool.query(
-      'SELECT * FROM users WHERE lower(email) = lower($1) AND oidc_sub IS NULL ORDER BY created_at LIMIT 1', [email]);
+      `SELECT * FROM users WHERE lower(email) = lower($1) ${s.relinkByEmail ? '' : 'AND oidc_sub IS NULL'} ORDER BY created_at LIMIT 1`, [email]);
     if (byEmail) {
       const { rows: [linked] } = await pool.query(
         'UPDATE users SET oidc_sub = $1, updated_at = NOW() WHERE id = $2 RETURNING *', [claims.sub, byEmail.id]);
@@ -129,7 +147,7 @@ async function matchUser(pool, claims, s = settings()) {
   }
   if (!s.autoCreate || !email) return { error: 'no_account' };
   const name = String(claims.name || claims.preferred_username || email).trim();
-  const role = roleFromGroups(claims.groups, s) || DEFAULT_ROLE;
+  const role = roleFromGroups(groupsFromClaims(claims), s) || DEFAULT_ROLE;
   // '!' is not a bcrypt hash: no password can ever match it.
   const { rows: [created] } = await pool.query(
     `INSERT INTO users (name, email, password, role, oidc_sub, auth_provider)
@@ -139,5 +157,5 @@ async function matchUser(pool, claims, s = settings()) {
 
 module.exports = {
   lib, enabled, settings, getConfig, _setDiscoveryOptions, safeNext,
-  issueHandoff, redeemHandoff, roleFromGroups, nextRole, matchUser, DEFAULT_ROLE,
+  issueHandoff, redeemHandoff, groupsFromClaims, roleFromGroups, nextRole, matchUser, DEFAULT_ROLE,
 };
