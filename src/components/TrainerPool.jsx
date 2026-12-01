@@ -391,7 +391,7 @@ function RulesTab({ rules, occupations, isAdmin, isSuperAdmin, onReload, token, 
       ) : (
         <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
           <table className="rules-table">
-            <thead><tr><th>Qualification</th><th>Kind</th><th>Level</th><th>Qualifies to train</th><th></th></tr></thead>
+            <thead><tr><th scope="col">Qualification</th><th scope="col">Kind</th><th scope="col">Level</th><th scope="col">Qualifies to train</th><th scope="col"></th></tr></thead>
             <tbody>
               {shown.length === 0 && (
                 <tr><td colSpan={5} style={{ fontSize:13, color: 'var(--text3)' }}>No rules match these filters.</td></tr>
@@ -829,7 +829,7 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
             <div className="card tw-table-card">
               <table className="pp-roster">
                 <thead><tr>
-                  <th>Name</th><th>Education</th><th>Can train</th><th className="num">Since qualifying</th><th></th>
+                  <th scope="col">Name</th><th scope="col">Education</th><th scope="col">Can train</th><th scope="col" className="num">Since qualifying</th><th scope="col"></th>
                 </tr></thead>
                 <tbody>
                   {pagination.paged.map(p => {

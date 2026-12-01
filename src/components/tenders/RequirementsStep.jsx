@@ -230,14 +230,14 @@ function PostTable({ rows, setRow, setTot, drop, listId, titles, roles = [], adv
     <div style={{ overflowX: 'auto' }}>
       <table className="tw-table">
         <thead><tr>
-          <th style={{ minWidth: 120 }}>Post</th>
-          <th style={{ width: 62 }}>How many</th>
-          <th style={{ minWidth: 180 }}>Accepted qualifications</th>
-          <th style={{ width: 54, textAlign: 'center' }} title="A trainer proposed for this post must hold a TOT">TOT</th>
-          {advanced && <th style={{ width: 70 }}>Min. years</th>}
-          {advanced && <th style={{ minWidth: 130 }}>Trainings required</th>}
-          {advanced && <th style={{ minWidth: 150 }} title="Which post’s CV wording (tasks, adequacy) this post uses">CV wording</th>}
-          <th style={{ width: 32 }} />
+          <th scope="col" style={{ minWidth: 120 }}>Post</th>
+          <th scope="col" style={{ width: 62 }}>How many</th>
+          <th scope="col" style={{ minWidth: 180 }}>Accepted qualifications</th>
+          <th scope="col" style={{ width: 54, textAlign: 'center' }} title="A trainer proposed for this post must hold a TOT">TOT</th>
+          {advanced && <th scope="col" style={{ width: 70 }}>Min. years</th>}
+          {advanced && <th scope="col" style={{ minWidth: 130 }}>Trainings required</th>}
+          {advanced && <th scope="col" style={{ minWidth: 150 }} title="Which post’s CV wording (tasks, adequacy) this post uses">CV wording</th>}
+          <th scope="col" style={{ width: 32 }} />
         </tr></thead>
         <tbody>
           {rows.map(({ p, i }) => (

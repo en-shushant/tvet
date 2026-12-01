@@ -526,7 +526,7 @@ function UserManagement({institutes, isSuperAdmin}) {
           <table className="data-table">
             <thead>
               <tr>
-                <th>Name</th><th>Email</th><th>Role</th><th>Assigned Firms</th><th>Status</th><th>Created</th><th></th>
+                <th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Assigned Firms</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col"></th>
               </tr>
             </thead>
             <tbody>

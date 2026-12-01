@@ -161,9 +161,9 @@ function ComparisonView({institutes, clients}) {
         <div className="table-wrap">
           <table className="data-table">
             <thead><tr>
-              <th>Occupation</th><th>Level</th><th>FY</th>
-              <th>Applied</th><th>Appeared</th><th>Pass</th>
-              <th>Appear rate</th><th>Pass rate</th><th>Affiliation</th>
+              <th scope="col">Occupation</th><th scope="col">Level</th><th scope="col">FY</th>
+              <th scope="col">Applied</th><th scope="col">Appeared</th><th scope="col">Pass</th>
+              <th scope="col">Appear rate</th><th scope="col">Pass rate</th><th scope="col">Affiliation</th>
             </tr></thead>
             <tbody>
               {nstbRows.length === 0

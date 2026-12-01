@@ -128,7 +128,7 @@ function LocationsEditor({token}) {
               <Btn className="btn btn-primary btn-sm" onClick={()=>setModal({type:'addLL'})}>+</Btn>
             </div>
             <table className="data-table" style={{width:'100%'}}>
-              <thead><tr><th>#</th><th>Name</th><th>Type</th><th></th></tr></thead>
+              <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Type</th><th scope="col"></th></tr></thead>
               <tbody>
                 {(district.local_levels||[]).map((ll,i)=>(
                   <tr key={ll.id}>

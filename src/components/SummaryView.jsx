@@ -14,7 +14,7 @@ import { safeWebHref } from '../utils/safeWindow.js';
 function SummLogo({ url }) {
   const src = useCachedLogo(url);
   if (!src) return null;
-  return <img src={src} alt="" style={{width:36,height:36,objectFit:'contain',borderRadius:6,border:'1px solid var(--border)',background:'#fff',padding:2,flexShrink:0}}/>;
+  return <img loading="lazy" src={src} alt="" style={{width:36,height:36,objectFit:'contain',borderRadius:6,border:'1px solid var(--border)',background:'#fff',padding:2,flexShrink:0}}/>;
 }
 
 function SummaryView({institutes, clients}) {
@@ -380,22 +380,22 @@ function SummaryView({institutes, clients}) {
                   <table className="data-table" style={{fontSize:12,borderCollapse:'collapse',width:'100%'}}>
                     <thead>
                       <tr style={{background:'var(--bg2)'}}>
-                        <th rowSpan="2" style={{padding:'6px 10px',textAlign:'left',borderBottom:'2px solid var(--border)',fontSize:12,fontWeight:700,color:'var(--text2)',whiteSpace:'nowrap'}}>Occupation</th>
-                        <th rowSpan="2" style={{padding:'6px 8px',textAlign:'center',borderBottom:'2px solid var(--border)',fontSize:12,fontWeight:700,color:'var(--text2)'}}>Lvl</th>
-                        <th colSpan="4" style={{padding:'4px 8px',textAlign:'center',borderBottom:'1px solid var(--border)',fontSize:12,fontWeight:700,color:'var(--accent)',background:'rgba(45,90,61,0.07)'}}>EXPERIENCE</th>
-                        <th colSpan="4" style={{padding:'4px 8px',textAlign:'center',borderBottom:'1px solid var(--border)',fontSize:12,fontWeight:700,color:'var(--blue)',background:'rgba(26,74,122,0.07)'}}>NSTB</th>
-                        <th colSpan="2" style={{padding:'4px 8px',textAlign:'center',borderBottom:'1px solid var(--border)',fontSize:12,fontWeight:700,color:'var(--purple)',background:'rgba(91,45,142,0.07)'}}>AFFILIATION</th>
+                        <th scope="col" rowSpan="2" style={{padding:'6px 10px',textAlign:'left',borderBottom:'2px solid var(--border)',fontSize:12,fontWeight:700,color:'var(--text2)',whiteSpace:'nowrap'}}>Occupation</th>
+                        <th scope="col" rowSpan="2" style={{padding:'6px 8px',textAlign:'center',borderBottom:'2px solid var(--border)',fontSize:12,fontWeight:700,color:'var(--text2)'}}>Lvl</th>
+                        <th scope="col" colSpan="4" style={{padding:'4px 8px',textAlign:'center',borderBottom:'1px solid var(--border)',fontSize:12,fontWeight:700,color:'var(--accent)',background:'rgba(45,90,61,0.07)'}}>EXPERIENCE</th>
+                        <th scope="col" colSpan="4" style={{padding:'4px 8px',textAlign:'center',borderBottom:'1px solid var(--border)',fontSize:12,fontWeight:700,color:'var(--blue)',background:'rgba(26,74,122,0.07)'}}>NSTB</th>
+                        <th scope="col" colSpan="2" style={{padding:'4px 8px',textAlign:'center',borderBottom:'1px solid var(--border)',fontSize:12,fontWeight:700,color:'var(--purple)',background:'rgba(91,45,142,0.07)'}}>AFFILIATION</th>
                       </tr>
                       <tr style={{background:'var(--bg2)'}}>
-                        <th style={{padding:'4px 8px',textAlign:'center',borderBottom:'2px solid var(--border)',fontSize:12,color:'var(--text3)',fontWeight:600,background:'rgba(45,90,61,0.07)'}}>Firms</th>
-                        <th style={{padding:'4px 8px',textAlign:'center',borderBottom:'2px solid var(--border)',fontSize:12,color:'var(--text3)',fontWeight:600,background:'rgba(45,90,61,0.07)'}}>Trainees</th>
-                        <th style={{padding:'4px 8px',textAlign:'center',borderBottom:'2px solid var(--border)',fontSize:12,color:'var(--text3)',fontWeight:600,background:'rgba(45,90,61,0.07)'}}>Districts</th>
-                        <th style={{padding:'4px 8px',textAlign:'center',borderBottom:'2px solid var(--border)',fontSize:12,color:'var(--text3)',fontWeight:600,background:'rgba(45,90,61,0.07)'}}>ST App/Pass</th>
-                        <th style={{padding:'4px 8px',textAlign:'center',borderBottom:'2px solid var(--border)',fontSize:12,color:'var(--text3)',fontWeight:600,background:'rgba(26,74,122,0.07)'}}>App/Apd/Pass</th>
-                        <th style={{padding:'4px 8px',textAlign:'center',borderBottom:'2px solid var(--border)',fontSize:12,color:'var(--text3)',fontWeight:600,background:'rgba(26,74,122,0.07)'}}>Pass%</th>
-                        <th style={{padding:'4px 8px',textAlign:'center',borderBottom:'2px solid var(--border)',fontSize:12,color:'var(--text3)',fontWeight:600,background:'rgba(26,74,122,0.07)'}}>Apd%</th>
-                        <th style={{padding:'4px 8px',textAlign:'center',borderBottom:'2px solid var(--border)',fontSize:12,color:'var(--text3)',fontWeight:600,background:'rgba(91,45,142,0.07)'}}>Status</th>
-                        <th style={{padding:'4px 8px',textAlign:'center',borderBottom:'2px solid var(--border)',fontSize:12,color:'var(--text3)',fontWeight:600,background:'rgba(91,45,142,0.07)'}}>Valid</th>
+                        <th scope="col" style={{padding:'4px 8px',textAlign:'center',borderBottom:'2px solid var(--border)',fontSize:12,color:'var(--text3)',fontWeight:600,background:'rgba(45,90,61,0.07)'}}>Firms</th>
+                        <th scope="col" style={{padding:'4px 8px',textAlign:'center',borderBottom:'2px solid var(--border)',fontSize:12,color:'var(--text3)',fontWeight:600,background:'rgba(45,90,61,0.07)'}}>Trainees</th>
+                        <th scope="col" style={{padding:'4px 8px',textAlign:'center',borderBottom:'2px solid var(--border)',fontSize:12,color:'var(--text3)',fontWeight:600,background:'rgba(45,90,61,0.07)'}}>Districts</th>
+                        <th scope="col" style={{padding:'4px 8px',textAlign:'center',borderBottom:'2px solid var(--border)',fontSize:12,color:'var(--text3)',fontWeight:600,background:'rgba(45,90,61,0.07)'}}>ST App/Pass</th>
+                        <th scope="col" style={{padding:'4px 8px',textAlign:'center',borderBottom:'2px solid var(--border)',fontSize:12,color:'var(--text3)',fontWeight:600,background:'rgba(26,74,122,0.07)'}}>App/Apd/Pass</th>
+                        <th scope="col" style={{padding:'4px 8px',textAlign:'center',borderBottom:'2px solid var(--border)',fontSize:12,color:'var(--text3)',fontWeight:600,background:'rgba(26,74,122,0.07)'}}>Pass%</th>
+                        <th scope="col" style={{padding:'4px 8px',textAlign:'center',borderBottom:'2px solid var(--border)',fontSize:12,color:'var(--text3)',fontWeight:600,background:'rgba(26,74,122,0.07)'}}>Apd%</th>
+                        <th scope="col" style={{padding:'4px 8px',textAlign:'center',borderBottom:'2px solid var(--border)',fontSize:12,color:'var(--text3)',fontWeight:600,background:'rgba(91,45,142,0.07)'}}>Status</th>
+                        <th scope="col" style={{padding:'4px 8px',textAlign:'center',borderBottom:'2px solid var(--border)',fontSize:12,color:'var(--text3)',fontWeight:600,background:'rgba(91,45,142,0.07)'}}>Valid</th>
                       </tr>
                     </thead>
                     <tbody>

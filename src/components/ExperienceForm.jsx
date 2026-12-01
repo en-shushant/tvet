@@ -847,18 +847,18 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
           <table className="occ-table">
             <thead>
               <tr>
-                <th style={{width:'22%'}}>Occupation *</th>
-                <th style={{width:'18%'}}>Name in letter</th>
-                <th style={{width:110}}>Level</th>
-                <th style={{width:70}}>Hours</th>
+                <th scope="col" style={{width:'22%'}}>Occupation *</th>
+                <th scope="col" style={{width:'18%'}}>Name in letter</th>
+                <th scope="col" style={{width:110}}>Level</th>
+                <th scope="col" style={{width:70}}>Hours</th>
                 {/* Reads as a funnel left to right: how many trained, how many
                     sat the skill test, how many passed, how many got work. */}
-                <th style={{width:84}}>Trainees</th>
-                <th style={{width:88}}>Appeared</th>
-                <th style={{width:80}}>Passed</th>
-                <th style={{width:92}}>Employed&nbsp;%</th>
-                <th style={{width:120}}>Districts</th>
-                <th style={{width:32}} aria-label="Remove"></th>
+                <th scope="col" style={{width:84}}>Trainees</th>
+                <th scope="col" style={{width:88}}>Appeared</th>
+                <th scope="col" style={{width:80}}>Passed</th>
+                <th scope="col" style={{width:92}}>Employed&nbsp;%</th>
+                <th scope="col" style={{width:120}}>Districts</th>
+                <th scope="col" style={{width:32}} aria-label="Remove"></th>
               </tr>
             </thead>
             <tbody>

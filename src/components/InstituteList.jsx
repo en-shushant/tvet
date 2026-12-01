@@ -104,7 +104,7 @@ function InstituteTable({ rows, onSelect, showStats, selected, onToggle, onToggl
           <thead>
             <tr>
               {onToggle && (
-                <th style={{...TH, width:36, paddingRight:0}}>
+                <th scope="col" style={{...TH, width:36, paddingRight:0}}>
                   <input type="checkbox" aria-label="Select all on this page"
                     checked={rows.length > 0 && rows.every(r => selected.has(r.id))}
                     // Indeterminate cannot be expressed as an attribute.
@@ -113,12 +113,12 @@ function InstituteTable({ rows, onSelect, showStats, selected, onToggle, onToggl
                     onChange={() => onToggleAll(rows)}/>
                 </th>
               )}
-              <th style={TH}>Institute</th>
-              <th style={TH}>Status</th>
-              {showStats && <th style={{...TH, textAlign:'right'}}>Trainees</th>}
-              {showStats && <th style={{...TH, textAlign:'right'}}>Clients</th>}
-              {showStats && <th style={{...TH, textAlign:'right'}}>Programs</th>}
-              <th style={TH}>Renewal</th>
+              <th scope="col" style={TH}>Institute</th>
+              <th scope="col" style={TH}>Status</th>
+              {showStats && <th scope="col" style={{...TH, textAlign:'right'}}>Trainees</th>}
+              {showStats && <th scope="col" style={{...TH, textAlign:'right'}}>Clients</th>}
+              {showStats && <th scope="col" style={{...TH, textAlign:'right'}}>Programs</th>}
+              <th scope="col" style={TH}>Renewal</th>
             </tr>
           </thead>
           <tbody>

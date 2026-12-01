@@ -112,7 +112,7 @@ function ClientDocuments({ client, instituteId, token, canEdit, isAdmin }) {
                       <div style={{height:90, display:'flex', alignItems:'center', justifyContent:'center', background:'var(--bg)', cursor:'pointer'}}
                         onClick={() => openFileUrl(doc.url)}>
                         {isImage(doc.content_type) && doc.url
-                          ? <img src={doc.url} alt={doc.file_name} style={{width:'100%', height:'100%', objectFit:'cover'}}/>
+                          ? <img loading="lazy" src={doc.url} alt={doc.file_name} style={{width:'100%', height:'100%', objectFit:'cover'}}/>
                           : <span className="material-icons-round" style={{fontSize:36, color:'var(--text3)'}}>{isPdf(doc.content_type) ? 'picture_as_pdf' : 'attach_file'}</span>
                         }
                       </div>
@@ -138,7 +138,7 @@ function ClientDocuments({ client, instituteId, token, canEdit, isAdmin }) {
               {pending.map((item, i) => (
                 <div key={i} style={{display:'flex', alignItems:'center', gap:10, marginBottom:8}}>
                   {item.preview
-                    ? <img src={item.preview} alt="" style={{width:44, height:44, objectFit:'cover', borderRadius:4, border:'1px solid var(--border)', flexShrink:0}}/>
+                    ? <img loading="lazy" src={item.preview} alt="" style={{width:44, height:44, objectFit:'cover', borderRadius:4, border:'1px solid var(--border)', flexShrink:0}}/>
                     : <div style={{width:44, height:44, display:'flex', alignItems:'center', justifyContent:'center', borderRadius:4, border:'1px solid var(--border)', background:'var(--bg)', flexShrink:0, fontSize:20}}>
                         <span className="material-icons-round" style={{fontSize:22, color:'var(--text3)'}}>{item.file.type.includes('pdf') ? 'picture_as_pdf' : 'attach_file'}</span>
                       </div>

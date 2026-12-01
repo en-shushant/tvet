@@ -124,7 +124,7 @@ export default function PersonProfile({ person, token, canDelete, canVerify, onB
 
       <header className="pp-head">
         <div className={`pp-avatar ${pending ? 'is-pending' : 'is-verified'}`} aria-hidden="true">
-          {person.photo ? <img src={person.photo} alt="" /> : initials(person.full_name)}
+          {person.photo ? <img loading="lazy" src={person.photo} alt="" /> : initials(person.full_name)}
         </div>
         <div className="pp-id">
           <h1 className="tw-title">{person.full_name}
@@ -246,7 +246,7 @@ export default function PersonProfile({ person, token, canDelete, canVerify, onB
             <h3 className="pp-sub">General</h3>
             {general.length ? (
               <table className="pp-table"><thead><tr>
-                <th>Level</th><th>Course</th><th>College / board</th><th className="num">Passed</th><th>Division</th>
+                <th scope="col">Level</th><th scope="col">Course</th><th scope="col">College / board</th><th scope="col" className="num">Passed</th><th scope="col">Division</th>
               </tr></thead><tbody>
                 {general.map(q => (
                   <tr key={q.id}>
@@ -263,7 +263,7 @@ export default function PersonProfile({ person, token, canDelete, canVerify, onB
             <h3 className="pp-sub">Vocational</h3>
             {vocational.length ? (
               <table className="pp-table"><thead><tr>
-                <th>Level</th><th>Trade</th><th>Tested by</th><th>Certificate</th><th className="num">Passed</th>
+                <th scope="col">Level</th><th scope="col">Trade</th><th scope="col">Tested by</th><th scope="col">Certificate</th><th scope="col" className="num">Passed</th>
               </tr></thead><tbody>
                 {vocational.map(q => (
                   <tr key={q.id}>
@@ -282,7 +282,7 @@ export default function PersonProfile({ person, token, canDelete, canVerify, onB
             <h2 className="pp-h">Training &amp; TOT</h2>
             {trainings.length ? (
               <table className="pp-table"><thead><tr>
-                <th>Title</th><th>Given by</th><th>Duration</th><th className="num">Year</th>
+                <th scope="col">Title</th><th scope="col">Given by</th><th scope="col">Duration</th><th scope="col" className="num">Year</th>
               </tr></thead><tbody>
                 {trainings.map(q => (
                   <tr key={q.id}>
@@ -419,7 +419,7 @@ export default function PersonProfile({ person, token, canDelete, canVerify, onB
             <h3 className="pp-sub">General</h3>
             {general.length ? (
               <table className="pp-table"><thead><tr>
-                <th>Level</th><th>Course</th><th>College / board</th><th className="num">Passed</th><th>Division</th>
+                <th scope="col">Level</th><th scope="col">Course</th><th scope="col">College / board</th><th scope="col" className="num">Passed</th><th scope="col">Division</th>
               </tr></thead><tbody>
                 {general.map(q => (
                   <tr key={q.id}>
@@ -436,7 +436,7 @@ export default function PersonProfile({ person, token, canDelete, canVerify, onB
             <h3 className="pp-sub">Vocational</h3>
             {vocational.length ? (
               <table className="pp-table"><thead><tr>
-                <th>Level</th><th>Trade</th><th>Tested by</th><th>Certificate</th><th className="num">Passed</th>
+                <th scope="col">Level</th><th scope="col">Trade</th><th scope="col">Tested by</th><th scope="col">Certificate</th><th scope="col" className="num">Passed</th>
               </tr></thead><tbody>
                 {vocational.map(q => (
                   <tr key={q.id}>
@@ -455,7 +455,7 @@ export default function PersonProfile({ person, token, canDelete, canVerify, onB
             <h2 className="pp-h">Training &amp; TOT</h2>
             {trainings.length ? (
               <table className="pp-table"><thead><tr>
-                <th>Title</th><th>Given by</th><th>Duration</th><th className="num">Year</th>
+                <th scope="col">Title</th><th scope="col">Given by</th><th scope="col">Duration</th><th scope="col" className="num">Year</th>
               </tr></thead><tbody>
                 {trainings.map(q => (
                   <tr key={q.id}>

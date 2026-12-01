@@ -154,14 +154,14 @@ function NSTBBulkPage({instituteName, onSave, onBack}) {
         <table className="data-table" style={{width:'100%', borderCollapse:'collapse', fontSize:12}}>
           <thead>
             <tr>
-              <th style={{...thS, width:28}}>#</th>
-              <th style={thS}>Occupation *</th>
-              <th style={{...thS, width:120}}>Level</th>
-              <th style={{...thS, width:90}}>Applied</th>
-              <th style={{...thS, width:90}}>Appeared</th>
-              <th style={{...thS, width:90}}>Pass</th>
-              <th style={{...thS, width:80}}>Pass %</th>
-              <th style={{...thS, width:32}}></th>
+              <th scope="col" style={{...thS, width:28}}>#</th>
+              <th scope="col" style={thS}>Occupation *</th>
+              <th scope="col" style={{...thS, width:120}}>Level</th>
+              <th scope="col" style={{...thS, width:90}}>Applied</th>
+              <th scope="col" style={{...thS, width:90}}>Appeared</th>
+              <th scope="col" style={{...thS, width:90}}>Pass</th>
+              <th scope="col" style={{...thS, width:80}}>Pass %</th>
+              <th scope="col" style={{...thS, width:32}}></th>
             </tr>
           </thead>
           <tbody>

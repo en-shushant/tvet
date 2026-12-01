@@ -1397,10 +1397,11 @@ md-filled-button.on-ink, md-filled-tonal-button.on-ink {
 .skip-link:focus { top: 0; outline: 2px solid #fff; outline-offset: 2px; }
 
 /* ── Reduced motion ────────────────────────────────────────────────── */
+/* Reduced motion: stop things that move (animations, sliding, lifting, smooth scroll) but keep the quiet
+   colour and opacity changes, which are how hover, focus and selection tell you something happened. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
-  .modal { animation: none !important; }
-  .fade-in { animation: none !important; }
+  *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; }
+  .hover-lift:hover, .btn:active:not(:disabled) { transform: none !important; }
 }
 
 /* ── Dark mode ────────────────────────────────────────────────────────
@@ -3672,3 +3673,9 @@ thead th { background: var(--brand-softer); color: var(--text2); border-bottom-c
 @media (max-width: 820px) { .rv-grid { column-count: 1; } }
 .sel-create { color: var(--brand); font-weight: 500; }
 .sel-create.is-active, .sel-create:hover { color: var(--brand-strong); }
+
+/* Touch: fingers need larger targets than a pointer. Applies only where the main input is coarse (phones, tablets). */
+@media (pointer: coarse) {
+  .btn, .btn-sm, .tw-x, .modal-close, .sel-trigger { min-height: 44px; }
+  .btn, .btn-sm, .tw-x, .modal-close { min-width: 44px; }
+}

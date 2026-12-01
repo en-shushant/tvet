@@ -271,7 +271,7 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
         <div className="card tw-table-card">
           <table className="tw-list-table">
             <thead><tr>
-              <th>Tender</th><th>Bidders</th><th>Stage</th><th>Due</th><th>Status</th><th></th>
+              <th scope="col">Tender</th><th scope="col">Bidders</th><th scope="col">Stage</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col"></th>
             </tr></thead>
             <tbody>
               {rows.map(({ root, chain, latest }) => (

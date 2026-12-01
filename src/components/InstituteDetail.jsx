@@ -747,8 +747,8 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
                   <div className="table-wrap">
                     <table className="data-table">
                       <thead><tr>
-                        <th>Occupation</th><th>Level</th><th>Applied</th><th>Appeared</th><th>Pass</th>
-                        <th>Appear rate</th><th>Pass rate</th><th>Letter</th><th></th>
+                        <th scope="col">Occupation</th><th scope="col">Level</th><th scope="col">Applied</th><th scope="col">Appeared</th><th scope="col">Pass</th>
+                        <th scope="col">Appear rate</th><th scope="col">Pass rate</th><th scope="col">Letter</th><th scope="col"></th>
                       </tr></thead>
                       <tbody>
                         {items.map(r=>(
@@ -789,8 +789,8 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
               <div className="card" style={{padding:0, overflow:'hidden'}}>
                 <table className="data-table">
                   <thead><tr>
-                    <th>Fiscal year</th><th>Total turnover (NPR)</th><th>Taxable income (NPR)</th>
-                    <th>Tax paid (NPR)</th><th>Certificate date</th><th>Kar Chukta No.</th><th></th>
+                    <th scope="col">Fiscal year</th><th scope="col">Total turnover (NPR)</th><th scope="col">Taxable income (NPR)</th>
+                    <th scope="col">Tax paid (NPR)</th><th scope="col">Certificate date</th><th scope="col">Kar Chukta No.</th><th scope="col"></th>
                   </tr></thead>
                   <tbody>
                     {institute.taxClearance.slice().sort((a,b)=>b.fy.localeCompare(a.fy)).map(t=>(
@@ -842,7 +842,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
                 {expandedFY['aff-'+aff.id] && (
                   <div className="table-wrap">
                     <table className="data-table">
-                      <thead><tr><th>Program</th><th>Level</th><th>Duration (hrs)</th><th>Seats/batch</th></tr></thead>
+                      <thead><tr><th scope="col">Program</th><th scope="col">Level</th><th scope="col">Duration (hrs)</th><th scope="col">Seats/batch</th></tr></thead>
                       <tbody>
                         {aff.programs.map((p,i)=>(
                           <tr key={i}>
@@ -1036,7 +1036,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
                 {exp.referenceFile && (
                   <div style={{display:'flex', alignItems:'center', gap:12, padding:'12px 16px', background:'var(--bg)', borderRadius:10, border:'1px solid var(--border)'}}>
                     {exp.referenceFileName?.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
-                      <img src={exp.referenceFile} alt={exp.referenceFileName||'letter'}
+                      <img loading="lazy" src={exp.referenceFile} alt={exp.referenceFileName||'letter'}
                         style={{width:64, height:64, objectFit:'cover', borderRadius:6, border:'1px solid var(--border)', cursor:'pointer', flexShrink:0}}
                         onClick={()=>openFileUrl(exp.referenceFile)}/>
                     ) : (

@@ -114,13 +114,13 @@ export default function DocumentsCentre({ institutes = [], token, onOpenInstitut
           <table className="docs-table">
             <thead>
               <tr>
-                <th className="docs-name-col">Institute</th>
+                <th scope="col" className="docs-name-col">Institute</th>
                 {DOC_KEYS.map(d => (
                   // Nepali label is what the documents themselves are called;
                   // the English name is the tooltip rather than the heading.
-                  <th key={d.key} className="docs-doc-col" title={d.en}>{d.label}</th>
+                  <th scope="col" key={d.key} className="docs-doc-col" title={d.en}>{d.label}</th>
                 ))}
-                <th className="docs-count-col">On file</th>
+                <th scope="col" className="docs-count-col">On file</th>
               </tr>
             </thead>
             <tbody>

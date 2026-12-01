@@ -127,12 +127,12 @@ export default function ComplianceCentre({ institutes = [], onOpenInstitute, emb
           <table className="compliance-table">
             <thead>
               <tr>
-                <th>Institute</th>
-                <th>Registration renewal</th>
-                <th>Tax clearance</th>
-                <th>NSTB</th>
-                <th>Affiliation</th>
-                <th>Needs attention</th>
+                <th scope="col">Institute</th>
+                <th scope="col">Registration renewal</th>
+                <th scope="col">Tax clearance</th>
+                <th scope="col">NSTB</th>
+                <th scope="col">Affiliation</th>
+                <th scope="col">Needs attention</th>
               </tr>
             </thead>
             <tbody>

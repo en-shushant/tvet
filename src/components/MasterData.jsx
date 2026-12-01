@@ -761,7 +761,7 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
               </button>
               {showUnlinked && (
                 <table className="data-table" style={{marginTop:12}}>
-                  <thead><tr><th>Typed name</th><th>Used by</th><th>Status</th><th></th></tr></thead>
+                  <thead><tr><th scope="col">Typed name</th><th scope="col">Used by</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
                   <tbody>
                     {unlinked.map(u => (
                       <tr key={u.key}>
@@ -808,9 +808,9 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
           <div className="card" style={{padding:0, overflow:'hidden'}}>
             <table className="data-table">
               <thead><tr>
-                {isAdmin && <th style={{width:34}}></th>}
-                <th>Short name</th><th>Full name</th><th>Type</th><th>Address</th>
-                <th style={{textAlign:'right'}}>Used by</th><th></th>
+                {isAdmin && <th scope="col" style={{width:34}}></th>}
+                <th scope="col">Short name</th><th scope="col">Full name</th><th scope="col">Type</th><th scope="col">Address</th>
+                <th scope="col" style={{textAlign:'right'}}>Used by</th><th scope="col"></th>
               </tr></thead>
               <tbody>
                 {clientPagination.paged.map(c=>(
@@ -825,7 +825,7 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
                     )}
                     <td>
                       <span style={{display:'inline-flex', alignItems:'center', gap:8}}>
-                        {clientLogoOf(c) && <img src={clientLogoOf(c)} alt="" style={{height:22, width:22, objectFit:'contain'}} onError={e=>{ e.currentTarget.style.display='none'; }}/>}
+                        {clientLogoOf(c) && <img loading="lazy" src={clientLogoOf(c)} alt="" style={{height:22, width:22, objectFit:'contain'}} onError={e=>{ e.currentTarget.style.display='none'; }}/>}
                         <strong className="mono">{c.shortName}</strong>
                       </span>
                     </td>
@@ -914,9 +914,9 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
           <div className="card" style={{padding:0, overflow:'hidden'}}>
             <table className="data-table">
               <thead><tr>
-                {isAdmin && <th style={{width:34}}></th>}
-                <th>#</th><th>Occupation name</th><th>Sector</th><th>Level</th><th>Duration</th>
-                <th style={{textAlign:'right'}}>Used by</th><th></th>
+                {isAdmin && <th scope="col" style={{width:34}}></th>}
+                <th scope="col">#</th><th scope="col">Occupation name</th><th scope="col">Sector</th><th scope="col">Level</th><th scope="col">Duration</th>
+                <th scope="col" style={{textAlign:'right'}}>Used by</th><th scope="col"></th>
               </tr></thead>
               <tbody>
                 {occPagination.paged.map((o, idx)=>(
@@ -996,19 +996,19 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
             <table className="data-table">
               <thead>
                 <tr>
-                  <th style={{width:40}}>#</th>
-                  <th>Occupation</th>
-                  <th>Sector</th>
-                  <th style={{width:80}}>Level 1</th>
-                  <th style={{width:80}}>Level 2</th>
-                  <th style={{width:80}}>Level 3</th>
-                  <th style={{width:90}}>Professional</th>
+                  <th scope="col" style={{width:40}}>#</th>
+                  <th scope="col">Occupation</th>
+                  <th scope="col">Sector</th>
+                  <th scope="col" style={{width:80}}>Level 1</th>
+                  <th scope="col" style={{width:80}}>Level 2</th>
+                  <th scope="col" style={{width:80}}>Level 3</th>
+                  <th scope="col" style={{width:90}}>Professional</th>
                   {/* Not a grade, but a real bucket: tools that are not
                       level-specific are filed here, and two occupations keep
                       their entire list this way. Without a column they were
                       counted in Total and reachable nowhere. */}
-                  <th style={{width:70}}>N/A</th>
-                  <th style={{width:60}}>Total</th>
+                  <th scope="col" style={{width:70}}>N/A</th>
+                  <th scope="col" style={{width:60}}>Total</th>
                 </tr>
               </thead>
               <tbody>
@@ -1106,14 +1106,14 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
                     <table className="data-table" style={{width:'100%', borderCollapse:'collapse'}}>
                       <thead>
                         <tr>
-                          <th style={{width:30, padding:'6px 4px', fontSize:12}}></th>
-                          <th style={{padding:'6px 8px', fontSize:12, width:32}}>#</th>
-                          <th style={{padding:'6px 8px', fontSize:12, width:160}}>Name *</th>
-                          <th style={{padding:'6px 8px', fontSize:12}}>Description</th>
-                          <th style={{padding:'6px 8px', fontSize:12, width:60}}>QTY</th>
-                          <th style={{padding:'6px 8px', fontSize:12, width:80}}>Unit</th>
-                          <th style={{padding:'6px 8px', fontSize:12, width:100}}>Ownership</th>
-                          <th style={{padding:'6px 8px', fontSize:12}}>Remarks</th>
+                          <th scope="col" style={{width:30, padding:'6px 4px', fontSize:12}}></th>
+                          <th scope="col" style={{padding:'6px 8px', fontSize:12, width:32}}>#</th>
+                          <th scope="col" style={{padding:'6px 8px', fontSize:12, width:160}}>Name *</th>
+                          <th scope="col" style={{padding:'6px 8px', fontSize:12}}>Description</th>
+                          <th scope="col" style={{padding:'6px 8px', fontSize:12, width:60}}>QTY</th>
+                          <th scope="col" style={{padding:'6px 8px', fontSize:12, width:80}}>Unit</th>
+                          <th scope="col" style={{padding:'6px 8px', fontSize:12, width:100}}>Ownership</th>
+                          <th scope="col" style={{padding:'6px 8px', fontSize:12}}>Remarks</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1159,16 +1159,16 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
                   <table className="data-table">
                     <thead>
                       <tr>
-                        {canManageOccs && <th style={{width:30}}><input type="checkbox" checked={toolsList.length>0 && toolsSelected.length===toolsList.length} onChange={toggleAllTools}/></th>}
-                        <th style={{width:40, textAlign:'center'}}>S.N.</th>
-                        <th>Name</th>
-                        <th>Description</th>
-                        <th>Unit</th>
-                        <th>Qty</th>
-                        <th>Ownership</th>
-                        <th>Type</th>
-                        <th>Remarks</th>
-                        {canManageOccs && <th></th>}
+                        {canManageOccs && <th scope="col" style={{width:30}}><input type="checkbox" checked={toolsList.length>0 && toolsSelected.length===toolsList.length} onChange={toggleAllTools}/></th>}
+                        <th scope="col" style={{width:40, textAlign:'center'}}>S.N.</th>
+                        <th scope="col">Name</th>
+                        <th scope="col">Description</th>
+                        <th scope="col">Unit</th>
+                        <th scope="col">Qty</th>
+                        <th scope="col">Ownership</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Remarks</th>
+                        {canManageOccs && <th scope="col"></th>}
                       </tr>
                     </thead>
                     <tbody>
@@ -1223,7 +1223,7 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
           </div>
           <div className="card" style={{padding:0, overflow:'hidden'}}>
             <table className="data-table">
-              <thead><tr><th>#</th><th>Training type</th><th></th></tr></thead>
+              <thead><tr><th scope="col">#</th><th scope="col">Training type</th><th scope="col"></th></tr></thead>
               <tbody>
                 {trainingTypes.map((t, i) => (
                   <tr key={i}>
@@ -1274,7 +1274,7 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
           </div>
           <div className="card" style={{padding:0, overflow:'hidden'}}>
             <table className="data-table">
-              <thead><tr><th>#</th><th>Fiscal Year (BS)</th><th>AD</th><th></th></tr></thead>
+              <thead><tr><th scope="col">#</th><th scope="col">Fiscal Year (BS)</th><th scope="col">AD</th><th scope="col"></th></tr></thead>
               <tbody>
                 {fiscalYears.map((fy, i) => {
                   const y = parseInt(fy);

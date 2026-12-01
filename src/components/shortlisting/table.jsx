@@ -244,14 +244,14 @@ export function printShortlistReport(rows, groupBy, filters = {}) {
         <table style="width:100%;border-collapse:collapse;border:1px solid #e5e7eb;border-radius:6px;overflow:hidden">
           <thead>
             <tr style="background:#1e3a5f;color:#fff">
-              <th style="padding:8px 10px;text-align:left;font-size:11px;font-weight:600;width:32px">#</th>
-              <th style="padding:8px 10px;text-align:left;font-size:11px;font-weight:600">${colHeader}</th>
-              <th style="padding:8px 10px;text-align:left;font-size:11px;font-weight:600">List / Short Name</th>
-              <th style="padding:8px 10px;text-align:left;font-size:11px;font-weight:600">Shortlist Date</th>
-              <th style="padding:8px 10px;text-align:left;font-size:11px;font-weight:600">Valid Until</th>
-              <th style="padding:8px 10px;text-align:left;font-size:11px;font-weight:600">FY</th>
-              <th style="padding:8px 10px;text-align:left;font-size:11px;font-weight:600">Amount</th>
-              <th style="padding:8px 10px;text-align:left;font-size:11px;font-weight:600">Status</th>
+              <th scope="col" style="padding:8px 10px;text-align:left;font-size:11px;font-weight:600;width:32px">#</th>
+              <th scope="col" style="padding:8px 10px;text-align:left;font-size:11px;font-weight:600">${colHeader}</th>
+              <th scope="col" style="padding:8px 10px;text-align:left;font-size:11px;font-weight:600">List / Short Name</th>
+              <th scope="col" style="padding:8px 10px;text-align:left;font-size:11px;font-weight:600">Shortlist Date</th>
+              <th scope="col" style="padding:8px 10px;text-align:left;font-size:11px;font-weight:600">Valid Until</th>
+              <th scope="col" style="padding:8px 10px;text-align:left;font-size:11px;font-weight:600">FY</th>
+              <th scope="col" style="padding:8px 10px;text-align:left;font-size:11px;font-weight:600">Amount</th>
+              <th scope="col" style="padding:8px 10px;text-align:left;font-size:11px;font-weight:600">Status</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>

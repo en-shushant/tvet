@@ -115,7 +115,7 @@ function ExpCard({exp, clients, institute, showFY, setModal, deleteExperience, c
           {exp.referenceFile && (
             <div style={{marginTop:8, display:'flex', alignItems:'center', gap:8}}>
               {exp.referenceFileName?.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
-                <img src={exp.referenceFile} alt={exp.referenceFileName || 'letter'}
+                <img loading="lazy" src={exp.referenceFile} alt={exp.referenceFileName || 'letter'}
                   style={{width:44, height:44, objectFit:'cover', borderRadius:8, border:'1px solid var(--border)', cursor:'pointer', flexShrink:0}}
                   onClick={e=>{e.stopPropagation(); openFileUrl(exp.referenceFile);}}/>
               ) : (

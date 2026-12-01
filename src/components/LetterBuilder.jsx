@@ -149,12 +149,12 @@ function buildNeaHtml({ fields, imgs, topMm, bottomMm, lrMm, inclSign, inclStamp
   <div class="sig-row">
     <div class="sig-stamp">
       ${inclStamp && firmStamp
-        ? `<img src="${firmStamp}" style="width:calc(26mm * ${stampScale});height:calc(26mm * ${stampScale});object-fit:contain;display:block;margin:0 auto;">`
+        ? `<img alt="Stamp" src="${firmStamp}" style="width:calc(26mm * ${stampScale});height:calc(26mm * ${stampScale});object-fit:contain;display:block;margin:0 auto;">`
         : ''}
     </div>
     <div class="sig-block">
       ${inclSign && firmSign
-        ? `<img src="${firmSign}" style="display:block;margin:0 auto;max-height:calc(14mm * ${signScale});max-width:100%;object-fit:contain;margin-bottom:4px;">`
+        ? `<img alt="Signature" src="${firmSign}" style="display:block;margin:0 auto;max-height:calc(14mm * ${signScale});max-width:100%;object-fit:contain;margin-bottom:4px;">`
         : ''}
       <div class="sig-line">${sigName}<br>${firmNp}</div>
     </div>
@@ -410,13 +410,13 @@ function buildLetterHtml({ fields, row, imgs, topMm, bottomMm, lrMm, inclSign, i
         </div>
         <div style="flex:0 0 32%;border-right:1px solid #666;text-align:center;padding:6px 4px;">
           ${inclStamp && firmStamp
-            ? `<div style="font-size:9pt;margin-bottom:3px;">${stampLabel}</div><img src="${firmStamp}" style="display:block;margin:0 auto;width:calc(30mm * ${stampScale});height:calc(30mm * ${stampScale});object-fit:contain;background:#fff;">`
+            ? `<div style="font-size:9pt;margin-bottom:3px;">${stampLabel}</div><img alt="Stamp" src="${firmStamp}" style="display:block;margin:0 auto;width:calc(30mm * ${stampScale});height:calc(30mm * ${stampScale});object-fit:contain;background:#fff;">`
             : ''}
         </div>
         <div style="flex:1;padding:8px 10px;font-size:10pt;line-height:2;">
           <div>${applicantLabel} ${applicantName}</div>
           ${inclSign && firmSign
-            ? `<div style="margin-top:4px;">${signLabel} <img src="${firmSign}" style="display:inline-block;vertical-align:middle;margin-left:4px;max-height:calc(20mm * ${signScale});max-width:100%;width:auto;height:auto;object-fit:contain;"></div>`
+            ? `<div style="margin-top:4px;">${signLabel} <img alt="Signature" src="${firmSign}" style="display:inline-block;vertical-align:middle;margin-left:4px;max-height:calc(20mm * ${signScale});max-width:100%;width:auto;height:auto;object-fit:contain;"></div>`
             : ''}
         </div>
       </div>

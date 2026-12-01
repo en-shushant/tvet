@@ -111,7 +111,7 @@ function ColumnLayoutPicker({ options, selected, onToggle, locked = ['sn', 'name
               const on = selected.includes(c.key);
               const isLocked = locked.includes(c.key);
               return (
-                <th key={c.key} style={th(on, isLocked)}
+                <th scope="col" key={c.key} style={th(on, isLocked)}
                   onClick={() => { if (!isLocked) onToggle(c.key); }}
                   title={isLocked ? 'Always included' : on ? 'Click to remove this column' : 'Click to add this column'}>
                   <span style={{display: 'inline-flex', alignItems: 'center', gap: 5}}>
@@ -1744,9 +1744,9 @@ function ReportsView({ institutes, clients, embedded = false }) {
                         <table className="data-table" style={{borderCollapse:'collapse', width:'100%', minWidth: firmData.length * 120 + 200}}>
                           <thead>
                             <tr>
-                              <th style={{...TH2, textAlign:'left'}}>Occupation</th>
+                              <th scope="col" style={{...TH2, textAlign:'left'}}>Occupation</th>
                               {firmData.map(f => (
-                                <th key={f.id} style={TH2}>
+                                <th scope="col" key={f.id} style={TH2}>
                                   <div>{f.name}</div>
                                   <div style={{fontWeight:400, fontSize:12, color:'#555'}}>Appeared</div>
                                 </th>
@@ -1829,8 +1829,8 @@ function ReportsView({ institutes, clients, embedded = false }) {
                     <table className="summary-table">
                       <thead>
                         <tr>
-                          {report.columns.map(c => <th key={c}>{c}</th>)}
-                          <th>Status</th>
+                          {report.columns.map(c => <th scope="col" key={c}>{c}</th>)}
+                          <th scope="col">Status</th>
                         </tr>
                       </thead>
                       <tbody>

@@ -98,7 +98,7 @@ export function InfrastructureTab({ instituteId, token, canEdit }) {
       <div className="table-wrap">
         <table className="data-table" style={{width:'100%', borderCollapse:'collapse'}}>
           <thead>
-            <tr>{INFRA_COLS.map(h=><th key={h} style={thS}>{h}</th>)}{canEdit && <th style={thS}>Actions</th>}</tr>
+            <tr>{INFRA_COLS.map(h=><th scope="col" key={h} style={thS}>{h}</th>)}{canEdit && <th scope="col" style={thS}>Actions</th>}</tr>
           </thead>
           <tbody>
             {rows.map((row, i) => editingId === row.id ? (
@@ -150,14 +150,14 @@ export function InfrastructureTab({ instituteId, token, canEdit }) {
             <table className="data-table" style={{width:'100%', borderCollapse:'collapse'}}>
               <thead>
                 <tr>
-                  <th style={thS}>#</th>
-                  <th style={thS}>Particular *</th>
-                  <th style={thS}>Description</th>
-                  <th style={thS}>Unit (Number)</th>
-                  <th style={thS}>Size</th>
-                  <th style={thS}>Ownership</th>
-                  <th style={thS}>Remark</th>
-                  <th style={thS}></th>
+                  <th scope="col" style={thS}>#</th>
+                  <th scope="col" style={thS}>Particular *</th>
+                  <th scope="col" style={thS}>Description</th>
+                  <th scope="col" style={thS}>Unit (Number)</th>
+                  <th scope="col" style={thS}>Size</th>
+                  <th scope="col" style={thS}>Ownership</th>
+                  <th scope="col" style={thS}>Remark</th>
+                  <th scope="col" style={thS}></th>
                 </tr>
               </thead>
               <tbody>

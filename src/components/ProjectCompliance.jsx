@@ -202,20 +202,20 @@ function ProjectCompliance({institutes, clients}) {
               <table className="summary-table">
                 <thead>
                   <tr>
-                    <th>Firm / JV</th>
-                    <th>Turnover</th>
+                    <th scope="col">Firm / JV</th>
+                    <th scope="col">Turnover</th>
                     {selectedOccs.length > 0
                       ? selectedOccs.map(o => (
-                          <th key={o} colSpan={2} style={{textAlign:'center', borderLeft:'1px solid var(--border)'}}>
+                          <th scope="col" key={o} colSpan={2} style={{textAlign:'center', borderLeft:'1px solid var(--border)'}}>
                             <div style={{fontSize:12, fontWeight:600}}>{o.split(',')[0]}</div>
                             <div style={{fontSize:12, color:'var(--text3)', fontWeight:400, display:'flex', gap:12, justifyContent:'center', marginTop:2}}>
                               <span>Trainees</span><span>Affil.</span>
                             </div>
                           </th>
                         ))
-                      : <><th style={{textAlign:'center'}}>Assignments</th><th style={{textAlign:'center'}}>Trainees</th></>
+                      : <><th scope="col" style={{textAlign:'center'}}>Assignments</th><th scope="col" style={{textAlign:'center'}}>Trainees</th></>
                     }
-                    <th>Districts</th>
+                    <th scope="col">Districts</th>
                   </tr>
                 </thead>
                 <tbody>

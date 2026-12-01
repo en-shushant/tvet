@@ -149,12 +149,12 @@ export default function ClientsView({ clients = [], token, onGoToMasterData }) {
           <table className="compliance-table">
             <thead>
               <tr>
-                <th>Client</th>
-                <th>Type</th>
-                <th style={{textAlign:'right'}}>Assignments</th>
-                <th style={{textAlign:'right'}}>Institutes</th>
-                <th style={{textAlign:'right'}}>Trainees</th>
-                <th>Latest FY</th>
+                <th scope="col">Client</th>
+                <th scope="col">Type</th>
+                <th scope="col" style={{textAlign:'right'}}>Assignments</th>
+                <th scope="col" style={{textAlign:'right'}}>Institutes</th>
+                <th scope="col" style={{textAlign:'right'}}>Trainees</th>
+                <th scope="col">Latest FY</th>
               </tr>
             </thead>
             <tbody>

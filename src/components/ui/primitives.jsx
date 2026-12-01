@@ -278,7 +278,7 @@ export function InstituteAvatar({ src, fallbackSrc, name = '', acronym = '', siz
 
   if (candidate) {
     return (
-      <img key={candidate} src={candidate} alt="" onError={() => noteFailure(candidate)}
+      <img loading="lazy" key={candidate} src={candidate} alt="" onError={() => noteFailure(candidate)}
         style={{width:size, height:size, objectFit:'contain', borderRadius:radius,
           background:'#fff', padding:Math.max(2, Math.round(size * 0.07)), flexShrink:0}}/>
     );
