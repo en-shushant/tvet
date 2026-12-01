@@ -118,11 +118,11 @@ function ClientDocuments({ client, instituteId, token, canEdit, isAdmin }) {
                       </div>
                       {/* Label */}
                       <div style={{padding:'6px 8px'}}>
-                        <div style={{fontSize:11, fontWeight:500, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', color:'var(--text)'}} title={doc.file_name}>{doc.file_name}</div>
-                        <div style={{fontSize:11, color:'var(--text3)', marginTop:2}}>{fmtSize(doc.file_size)} · {new Date(doc.uploaded_at).toLocaleDateString()}</div>
+                        <div style={{fontSize:12, fontWeight:500, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', color:'var(--text)'}} title={doc.file_name}>{doc.file_name}</div>
+                        <div style={{fontSize:12, color:'var(--text3)', marginTop:2}}>{fmtSize(doc.file_size)} · {new Date(doc.uploaded_at).toLocaleDateString()}</div>
                         <div style={{display:'flex', gap:4, marginTop:6}}>
-                          {doc.url && <a href={safeHref(doc.url)} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" style={{fontSize:11, padding:'2px 6px'}}>View</a>}
-                          {(canEdit || isAdmin) && <Btn className="btn btn-danger btn-sm" style={{fontSize:11, padding:'2px 6px'}} onClick={()=>deleteDoc(doc)}><span className="material-icons-round" style={{fontSize:14}}>delete</span></Btn>}
+                          {doc.url && <a href={safeHref(doc.url)} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" style={{fontSize:12, padding:'2px 6px'}}>View</a>}
+                          {(canEdit || isAdmin) && <Btn className="btn btn-danger btn-sm" style={{fontSize:12, padding:'2px 6px'}} onClick={()=>deleteDoc(doc)}><span className="material-icons-round" style={{fontSize:14}}>delete</span></Btn>}
                         </div>
                       </div>
                     </div>
@@ -143,7 +143,7 @@ function ClientDocuments({ client, instituteId, token, canEdit, isAdmin }) {
                         <span className="material-icons-round" style={{fontSize:22, color:'var(--text3)'}}>{item.file.type.includes('pdf') ? 'picture_as_pdf' : 'attach_file'}</span>
                       </div>
                   }
-                  <input className="form-input" style={{flex:1, fontSize:12}}
+                  <input aria-label="File label…" className="form-input" style={{flex:1, fontSize:12}}
                     placeholder="File label…"
                     value={item.label}
                     onChange={e => updateLabel(i, e.target.value)}/>
@@ -167,7 +167,7 @@ function ClientDocuments({ client, instituteId, token, canEdit, isAdmin }) {
               <Btn className="btn btn-secondary btn-sm" onClick={()=>fileRef.current?.click()}>
                 <span className="material-icons-round" style={{fontSize:14, verticalAlign:'middle', marginRight:4}}>attach_file</span>Upload experience letters
               </Btn>
-              <span style={{fontSize:11, color:'var(--text3)', marginLeft:10}}>PDF, image, or Word document</span>
+              <span style={{fontSize:12, color:'var(--text3)', marginLeft:10}}>PDF, image, or Word document</span>
             </div>
           )}
         </div>

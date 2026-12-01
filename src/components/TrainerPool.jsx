@@ -72,7 +72,7 @@ function OccupationPicker({ occupations, selected, onToggle, height = 240 }) {
     <div>
       <div className="search-wrap" style={{ marginBottom: 8 }}>
         <span className="search-icon material-icons-round" style={{ fontSize: 16 }}>search</span>
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search occupations or sector…" />
+        <input aria-label="Search occupations or sector…" value={q} onChange={e => setQ(e.target.value)} placeholder="Search occupations or sector…" />
       </div>
       <div className="multi-select-list" style={{ maxHeight: height, overflowY: 'auto' }}>
         {shown.length === 0 && (
@@ -82,7 +82,7 @@ function OccupationPicker({ occupations, selected, onToggle, height = 240 }) {
           <label key={o.id} className="multi-select-item">
             <input type="checkbox" checked={selected.includes(o.id)} onChange={() => onToggle(o.id)} />
             <span>{o.name}
-              <span style={{ color: 'var(--text3)', fontSize:11 }}> · {o.sector}{o.level ? ` · ${o.level}` : ''}</span>
+              <span style={{ color: 'var(--text3)', fontSize:12 }}> · {o.sector}{o.level ? ` · ${o.level}` : ''}</span>
             </span>
           </label>
         ))}
@@ -172,7 +172,7 @@ function RuleForm({ rule, occupations, onSave, onClose }) {
         </div>
       ) : (<>
       <div className="form-group">
-        <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text3)', marginBottom: 8 }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text3)', marginBottom: 8 }}>
           HOLDING THIS QUALIFICATION QUALIFIES SOMEONE TO TRAIN
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -405,7 +405,7 @@ function RulesTab({ rules, occupations, isAdmin, isSuperAdmin, onReload, token, 
                       {r.auto_created && ' · added from a person’s record'}
                     </div>
                   </td>
-                  <td><span className="badge badge-gray" style={{ fontSize:11 }}>{r.kind}</span></td>
+                  <td><span className="badge badge-gray" style={{ fontSize:12 }}>{r.kind}</span></td>
                   <td style={{ fontSize: 12 }}>{r.qual_level
                     ? (isVocationalKind(r.kind) ? labelOfVocational(r.qual_level) : labelOfGeneral(r.qual_level)) : '—'}</td>
                   <td style={{ fontSize: 12, color: 'var(--text2)' }}>

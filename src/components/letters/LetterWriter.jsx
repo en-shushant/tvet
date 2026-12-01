@@ -141,8 +141,8 @@ export default function LetterWriter({ institutes = [], firmId = '', onClose }) 
 
           <div className="lw-group">
             <div className="lw-row">
-              <div className="lw-f"><label>Ref. no. (optional)</label>
-                <input className="tw-in" value={c.refNo} onChange={e => set('refNo', e.target.value)} /></div>
+              <div className="lw-f"><label htmlFor="letter-refno">Ref. no. (optional)</label>
+                <input id="letter-refno" className="tw-in" value={c.refNo} onChange={e => set('refNo', e.target.value)} /></div>
               <div className="lw-f"><label>Date</label>
                 <NepaliInput className="tw-in" value={c.date} onChange={e => set('date', e.target.value)} /></div>
             </div>

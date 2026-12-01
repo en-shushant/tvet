@@ -663,7 +663,7 @@ export default function LetterBuilder({ row: initialRow, token, onClose, allRows
             const def = tpl.fields[key];
             return (
               <div key={key}>
-                <div style={{ fontSize:11, fontWeight:600, color:'var(--text3)', marginBottom:4, textTransform:'uppercase', letterSpacing:.5 }}>{def.label}</div>
+                <div style={{ fontSize:12, fontWeight:600, color:'var(--text3)', marginBottom:4, textTransform:'uppercase', letterSpacing:.5 }}>{def.label}</div>
                 {def.multiline
                   ? <NepaliInput multiline value={fields[key] ?? ''} onChange={e => setFields(f => ({...f, [key]: e.target.value}))}
                       rows={3}

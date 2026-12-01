@@ -105,15 +105,15 @@ function FileThumb({ src, onRemove, onReplace, busy }) {
           flexDirection:'column', textDecoration:'none', opacity: busy ? .4 : 1}}>
         {isPdf
           ? <><span className="material-icons-round" style={{fontSize:32, color:'var(--error)'}}>picture_as_pdf</span>
-              <span style={{fontSize:11, fontWeight:700, color:'var(--text2)'}}>PDF</span></>
+              <span style={{fontSize:12, fontWeight:700, color:'var(--text2)'}}>PDF</span></>
           : <img src={src} alt="" style={{width:'100%', height:'100%', objectFit:'contain', display:'block'}}/>}
       </a>
       <div style={{display:'flex', justifyContent:'center', gap:2, marginTop:4, minHeight:24}}>
         {confirming ? (
           <>
-            <span style={{fontSize:11, alignSelf:'center', color:'#c0391e', fontWeight:600}}>Remove?</span>
-            <button type="button" style={{...act, color:'#c0391e', fontWeight:700, fontSize:11}} onClick={() => { onRemove(); setConfirming(false); }}>Yes</button>
-            <button type="button" style={{...act, fontSize:11}} onClick={() => setConfirming(false)}>No</button>
+            <span style={{fontSize:12, alignSelf:'center', color:'#c0391e', fontWeight:600}}>Remove?</span>
+            <button type="button" style={{...act, color:'#c0391e', fontWeight:700, fontSize:12}} onClick={() => { onRemove(); setConfirming(false); }}>Yes</button>
+            <button type="button" style={{...act, fontSize:12}} onClick={() => setConfirming(false)}>No</button>
           </>
         ) : (
           <>
@@ -187,10 +187,10 @@ function DocMultiUpload({ label, hint, value, onChange, disabled, token, process
               onMouseLeave={e=>e.currentTarget.style.background='color-mix(in srgb,var(--primary) 5%,transparent)'}
             >
               {uploading
-                ? <span style={{fontSize:11, fontWeight:600}}>Uploading…</span>
+                ? <span style={{fontSize:12, fontWeight:600}}>Uploading…</span>
                 : <>
                     <span className="material-icons-round" style={{fontSize:22}}>add_photo_alternate</span>
-                    <span style={{fontSize:11, fontWeight:600, lineHeight:1}}>Add</span>
+                    <span style={{fontSize:12, fontWeight:600, lineHeight:1}}>Add</span>
                   </>
               }
             </div>
@@ -200,12 +200,12 @@ function DocMultiUpload({ label, hint, value, onChange, disabled, token, process
           <div style={{width:THUMB_SIZE, height:THUMB_SIZE, border:'1px dashed var(--border)', borderRadius:10,
             background:'var(--bg)', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:3}}>
             <span className="material-icons-round" style={{fontSize:20, color:'var(--text3)', opacity:.4}}>image_not_supported</span>
-            <span style={{fontSize:11, color:'var(--text3)'}}>None</span>
+            <span style={{fontSize:12, color:'var(--text3)'}}>None</span>
           </div>
         )}
       </div>
-      {err && <div style={{fontSize:11, color:'#c0391e', marginTop:4}}>{err}</div>}
-      {hint && <div style={{fontSize:11, color:'var(--text3)', marginTop:4}}>{hint}</div>}
+      {err && <div style={{fontSize:12, color:'#c0391e', marginTop:4}}>{err}</div>}
+      {hint && <div style={{fontSize:12, color:'var(--text3)', marginTop:4}}>{hint}</div>}
     </div>
   );
 }
@@ -356,8 +356,8 @@ export function DocumentsTab({ institute, token, canEdit, onUpdate, isShortlistO
           <div className="section-title" style={{marginBottom:4}}>Letter Settings</div>
           <div style={{fontSize:12, color:'var(--text3)', marginBottom:16}}>Controls the layout of the generated letter.</div>
           <div className="form-group">
-            <label style={{fontSize:12, fontWeight:600, color:'var(--text3)', display:'block', marginBottom:6}}>सेवाको प्रकार (Service Type)</label>
-            <input list="service-type-list" value={fields.serviceType} onChange={e=>set('serviceType',e.target.value)} disabled={!canEdit}
+            <label style={{fontSize:12, fontWeight:600, color:'var(--text3)', display:'block', marginBottom:6}} htmlFor="doc-service-type">सेवाको प्रकार (Service Type)</label>
+            <input id="doc-service-type" list="service-type-list" value={fields.serviceType} onChange={e=>set('serviceType',e.target.value)} disabled={!canEdit}
               style={{width:'100%', padding:'10px 12px', borderRadius:8, border:'1px solid var(--border)', background:'var(--surface)', color:'var(--text)', fontSize:14}}/>
             <datalist id="service-type-list">
               <option value="सीपमूलक तथा व्यावसायिक तालिम कार्यक्रमहरु सञ्चालन"/>

@@ -155,7 +155,7 @@ const ClientForm = ({client, onSave, onClose}) => {
                 }}/>
                 <span className="btn btn-secondary btn-sm">{form.logo ? <><span className="material-icons-round" style={{fontSize:14,verticalAlign:'middle',marginRight:4}}>sync</span>Change logo</> : <><span className="material-icons-round" style={{fontSize:14,verticalAlign:'middle',marginRight:4}}>photo_camera</span>Upload logo</>}</span>
               </label>
-              {form.logo && <span className="btn btn-ghost btn-sm" style={{cursor:'pointer'}} onClick={()=>set('logo',null)}><span className="material-icons-round" style={{fontSize:14,verticalAlign:'middle',marginRight:4}}>close</span>Remove</span>}
+              {form.logo && <button type="button" className="btn btn-ghost btn-sm" onClick={()=>set('logo',null)}><span className="material-icons-round" style={{fontSize:14,verticalAlign:'middle',marginRight:4}}>close</span>Remove</button>}
             </div>
           )}
           {!form.useGonLogo && (
@@ -727,7 +727,7 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
           <div style={{display:'flex', gap:12, marginBottom:16}}>
             <div className="search-wrap" style={{flex:1}}>
               <span className="search-icon material-icons-round" style={{fontSize:16}}>search</span>
-              <input value={clientSearch} onChange={e=>setClientSearch(e.target.value)} placeholder="Search clients by name, acronym or type..."/>
+              <input aria-label="Search clients by name, acronym or type..." value={clientSearch} onChange={e=>setClientSearch(e.target.value)} placeholder="Search clients by name, acronym or type..."/>
             </div>
             {onGoToClients && (
               // Editing lives here; engagement history lives on the Clients
@@ -754,7 +754,7 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
                   · typed into records instead of picked
                 </span>
                 {unlinked.some(u => u.match_id) && (
-                  <span className="badge badge-info" style={{marginLeft:'auto', fontSize:11}}>
+                  <span className="badge badge-info" style={{marginLeft:'auto', fontSize:12}}>
                     {unlinked.filter(u => u.match_id).length} already exist
                   </span>
                 )}
@@ -772,8 +772,8 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
                         </td>
                         <td>
                           {u.match_id
-                            ? <span className="badge badge-info" style={{fontSize:11}}>Already in list as {u.match_short_name}</span>
-                            : <span className="badge badge-gray" style={{fontSize:11}}>Missing</span>}
+                            ? <span className="badge badge-info" style={{fontSize:12}}>Already in list as {u.match_short_name}</span>
+                            : <span className="badge badge-gray" style={{fontSize:12}}>Missing</span>}
                         </td>
                         <td style={{textAlign:'right'}}>
                           <Btn className="btn btn-secondary btn-sm" disabled={adopting}
@@ -886,7 +886,7 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
           <div style={{display:'flex', gap:12, marginBottom:16}}>
             <div className="search-wrap" style={{flex:1}}>
               <span className="search-icon material-icons-round" style={{fontSize:16}}>search</span>
-              <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search occupations..."/>
+              <input aria-label="Search occupations..." value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search occupations..."/>
             </div>
             <Select value={sectorFilter} onChange={e=>setSectorFilter(e.target.value)} style={{width:220}}>
               <option value="">All sectors ({SECTORS.length})</option>
@@ -929,10 +929,10 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
                           aria-label={`Select ${o.name} for merging`}/>
                       </td>
                     )}
-                    <td className="mono text-muted" style={{fontSize:11}}>{occPagination.start + idx + 1}</td>
+                    <td className="mono text-muted" style={{fontSize:12}}>{occPagination.start + idx + 1}</td>
                     <td style={{fontWeight:500, fontSize:13}}>{o.name}</td>
-                    <td><span className="badge badge-gray" style={{fontSize:11}}>{o.sector}</span></td>
-                    <td>{o.level ? <span className="badge badge-info" style={{fontSize:11}}>{o.level}</span> : <span className="text-muted">—</span>}</td>
+                    <td><span className="badge badge-gray" style={{fontSize:12}}>{o.sector}</span></td>
+                    <td>{o.level ? <span className="badge badge-info" style={{fontSize:12}}>{o.level}</span> : <span className="text-muted">—</span>}</td>
                     <td className="mono">{o.duration ? o.duration+' hrs' : '—'}</td>
                     <td className="mono" style={{textAlign:'right', fontSize:12, color:'var(--text3)'}}>
                       {occUsage[o.id]
@@ -989,7 +989,7 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
           <div style={{display:'flex', gap:12, marginBottom:12}}>
             <div className="search-wrap" style={{flex:1}}>
               <span className="search-icon material-icons-round" style={{fontSize:16}}>search</span>
-              <input value={toolsSearch} onChange={e=>setToolsSearch(e.target.value)} placeholder="Search occupations..."/>
+              <input aria-label="Search occupations..." value={toolsSearch} onChange={e=>setToolsSearch(e.target.value)} placeholder="Search occupations..."/>
             </div>
           </div>
           <div className="card" style={{padding:0, overflow:'hidden', marginBottom:16}}>
@@ -1020,7 +1020,7 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
                   const isActive = String(o.id) === String(toolsOccId);
                   return (
                     <tr key={o.id} style={{background: isActive ? 'var(--primary-light,#eff6ff)' : undefined}}>
-                      <td className="mono text-muted" style={{fontSize:11}}>{idx+1}</td>
+                      <td className="mono text-muted" style={{fontSize:12}}>{idx+1}</td>
                       <td>
                         <span style={{fontWeight:500, fontSize:13, cursor:'pointer', color:'var(--primary)'}}
                           onClick={()=>{
@@ -1033,7 +1033,7 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
                           {o.name}
                         </span>
                       </td>
-                      <td><span className="badge badge-gray" style={{fontSize:11}}>{o.sector}</span></td>
+                      <td><span className="badge badge-gray" style={{fontSize:12}}>{o.sector}</span></td>
                       {['Level 1','Level 2','Level 3','Professional','N/A'].map(lv => {
                         const cnt = getToolCount(o.id, lv);
                         return (
@@ -1042,7 +1042,7 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
                               <span style={{cursor:'pointer', color:'var(--primary)', fontWeight:600, fontSize:12}}
                                 onClick={()=>selectOccTool(o.id, lv)}>{cnt}</span>
                             ) : (
-                              <span className="text-muted" style={{fontSize:11, cursor:'pointer'}}
+                              <span className="text-muted" style={{fontSize:12, cursor:'pointer'}}
                                 onClick={()=>selectOccTool(o.id, lv)}>—</span>
                             )}
                           </td>
@@ -1098,7 +1098,7 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
                     <div style={{display:'flex', gap:6, alignItems:'center'}}>
                       <span style={{fontSize:12, color:'var(--text3)'}}>Add rows:</span>
                       {[1,2,3,5,10,20].map(n=>(
-                        <Btn key={n} className="btn btn-ghost btn-sm" style={{padding:'2px 8px', fontSize:11}} onClick={()=>addBulkRows(n)}>+{n}</Btn>
+                        <Btn key={n} className="btn btn-ghost btn-sm" style={{padding:'2px 8px', fontSize:12}} onClick={()=>addBulkRows(n)}>+{n}</Btn>
                       ))}
                     </div>
                   </div>
@@ -1106,34 +1106,34 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
                     <table className="data-table" style={{width:'100%', borderCollapse:'collapse'}}>
                       <thead>
                         <tr>
-                          <th style={{width:30, padding:'6px 4px', fontSize:11}}></th>
-                          <th style={{padding:'6px 8px', fontSize:11, width:32}}>#</th>
-                          <th style={{padding:'6px 8px', fontSize:11, width:160}}>Name *</th>
-                          <th style={{padding:'6px 8px', fontSize:11}}>Description</th>
-                          <th style={{padding:'6px 8px', fontSize:11, width:60}}>QTY</th>
-                          <th style={{padding:'6px 8px', fontSize:11, width:80}}>Unit</th>
-                          <th style={{padding:'6px 8px', fontSize:11, width:100}}>Ownership</th>
-                          <th style={{padding:'6px 8px', fontSize:11}}>Remarks</th>
+                          <th style={{width:30, padding:'6px 4px', fontSize:12}}></th>
+                          <th style={{padding:'6px 8px', fontSize:12, width:32}}>#</th>
+                          <th style={{padding:'6px 8px', fontSize:12, width:160}}>Name *</th>
+                          <th style={{padding:'6px 8px', fontSize:12}}>Description</th>
+                          <th style={{padding:'6px 8px', fontSize:12, width:60}}>QTY</th>
+                          <th style={{padding:'6px 8px', fontSize:12, width:80}}>Unit</th>
+                          <th style={{padding:'6px 8px', fontSize:12, width:100}}>Ownership</th>
+                          <th style={{padding:'6px 8px', fontSize:12}}>Remarks</th>
                         </tr>
                       </thead>
                       <tbody>
                         {bulkRows.map((row, i) => (
                           <tr key={row._key}>
                             <td style={{padding:'3px 4px', textAlign:'center'}}>
-                              <Btn className="btn btn-ghost btn-sm" style={{padding:'1px 4px', fontSize:11, color:'var(--danger,#ef4444)'}}
+                              <Btn className="btn btn-ghost btn-sm" style={{padding:'1px 4px', fontSize:12, color:'var(--danger,#ef4444)'}}
                                 onClick={()=>setBulkRows(prev=>prev.filter((_,idx)=>idx!==i))}><span className="material-icons-round" style={{fontSize:16}}>close</span></Btn>
                             </td>
-                            <td style={{padding:'3px 4px', fontSize:11, textAlign:'center', color:'var(--text3)'}}>{i+1}</td>
-                            <td style={{padding:'3px 4px'}}><input tabIndex={1} value={row.name} onChange={e=>setBulkRows(prev=>{const n=[...prev];n[i]={...n[i],name:e.target.value};return n;})} placeholder="Name" style={{fontSize:12, padding:'4px 6px'}}/></td>
-                            <td style={{padding:'3px 4px'}}><input tabIndex={1} value={row.description} onChange={e=>setBulkRows(prev=>{const n=[...prev];n[i]={...n[i],description:e.target.value};return n;})} placeholder="Description" style={{fontSize:12, padding:'4px 6px'}}/></td>
-                            <td style={{padding:'3px 4px'}}><input tabIndex={1} type="number" value={row.quantity} onChange={e=>setBulkRows(prev=>{const n=[...prev];n[i]={...n[i],quantity:e.target.value};return n;})} style={{fontSize:12, padding:'4px 6px'}}/></td>
-                            <td style={{padding:'3px 4px'}}><input tabIndex={1} value={row.unit} onChange={e=>setBulkRows(prev=>{const n=[...prev];n[i]={...n[i],unit:e.target.value};return n;})} placeholder="Unit" style={{fontSize:12, padding:'4px 6px'}}/></td>
+                            <td style={{padding:'3px 4px', fontSize:12, textAlign:'center', color:'var(--text3)'}}>{i+1}</td>
+                            <td style={{padding:'3px 4px'}}><input aria-label="Name" tabIndex={1} value={row.name} onChange={e=>setBulkRows(prev=>{const n=[...prev];n[i]={...n[i],name:e.target.value};return n;})} placeholder="Name" style={{fontSize:12, padding:'4px 6px'}}/></td>
+                            <td style={{padding:'3px 4px'}}><input aria-label="Description" tabIndex={1} value={row.description} onChange={e=>setBulkRows(prev=>{const n=[...prev];n[i]={...n[i],description:e.target.value};return n;})} placeholder="Description" style={{fontSize:12, padding:'4px 6px'}}/></td>
+                            <td style={{padding:'3px 4px'}}><input aria-label="Quantity" tabIndex={1} type="number" value={row.quantity} onChange={e=>setBulkRows(prev=>{const n=[...prev];n[i]={...n[i],quantity:e.target.value};return n;})} style={{fontSize:12, padding:'4px 6px'}}/></td>
+                            <td style={{padding:'3px 4px'}}><input aria-label="Unit" tabIndex={1} value={row.unit} onChange={e=>setBulkRows(prev=>{const n=[...prev];n[i]={...n[i],unit:e.target.value};return n;})} placeholder="Unit" style={{fontSize:12, padding:'4px 6px'}}/></td>
                             <td style={{padding:'3px 4px'}}>
                               <Select tabIndex={-1} value={row.ownership} onChange={e=>setBulkRows(prev=>{const n=[...prev];n[i]={...n[i],ownership:e.target.value};return n;})} style={{fontSize:12, padding:'4px 6px'}}>
                                 <option>Own</option><option>Rented</option><option>Borrowed</option><option>Government</option>
                               </Select>
                             </td>
-                            <td style={{padding:'3px 4px'}}><input tabIndex={-1} value={row.remarks} onChange={e=>setBulkRows(prev=>{const n=[...prev];n[i]={...n[i],remarks:e.target.value};return n;})} placeholder="Remarks" style={{fontSize:12, padding:'4px 6px'}}/></td>
+                            <td style={{padding:'3px 4px'}}><input aria-label="Remarks" tabIndex={-1} value={row.remarks} onChange={e=>setBulkRows(prev=>{const n=[...prev];n[i]={...n[i],remarks:e.target.value};return n;})} placeholder="Remarks" style={{fontSize:12, padding:'4px 6px'}}/></td>
                           </tr>
                         ))}
                       </tbody>
@@ -1184,7 +1184,7 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
                           <td>{t.unit || '—'}</td>
                           <td className="mono" style={{textAlign:'right'}}>{t.quantity ?? '—'}</td>
                           <td>{t.ownership || '—'}</td>
-                          <td><span className="badge" style={{fontSize:11,
+                          <td><span className="badge" style={{fontSize:12,
                             background:{Tool:'#d1ecf1',Consumable:'#fef3cd','Safety Tool':'#d4edda',Stationery:'#e2d9f3'}[t.type]||'#eee',
                             color:{Tool:'#0c5460',Consumable:'#856404','Safety Tool':'#155724',Stationery:'#4a1d96'}[t.type]||'#333',
                           }}>{t.type}</span></td>
@@ -1216,7 +1216,7 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
             Training types appear in the assignment form. Changes are saved locally in your browser.
           </div>
           <div style={{display:'flex', gap:8, marginBottom:20}}>
-            <input value={ttInput} onChange={e=>setTtInput(e.target.value)}
+            <input aria-label="New training type name…" value={ttInput} onChange={e=>setTtInput(e.target.value)}
               onKeyDown={e=>e.key==='Enter'&&addTT()}
               placeholder="New training type name…" style={{flex:1}}/>
             <Btn className="btn btn-primary btn-sm" onClick={addTT}><span className="material-icons-round">add</span>Add</Btn>
@@ -1227,10 +1227,10 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
               <tbody>
                 {trainingTypes.map((t, i) => (
                   <tr key={i}>
-                    <td className="mono text-muted" style={{fontSize:11}}>{i+1}</td>
+                    <td className="mono text-muted" style={{fontSize:12}}>{i+1}</td>
                     <td style={{fontSize:13}}>
                       {editTt?.idx === i
-                        ? <input autoFocus value={editTt.val} onChange={e=>setEditTt({idx:i, val:e.target.value})}
+                        ? <input aria-label="Training type" autoFocus value={editTt.val} onChange={e=>setEditTt({idx:i, val:e.target.value})}
                             onKeyDown={e=>{if(e.key==='Enter') updateTT(i,editTt.val); if(e.key==='Escape') setEditTt(null);}}
                             style={{width:'100%'}}/>
                         : t
@@ -1267,7 +1267,7 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
             Fiscal years available in dropdowns. Format: <span className="mono">YYYY/YY</span> (e.g. 2083/84). Changes are saved locally.
           </div>
           <div style={{display:'flex', gap:8, marginBottom:20}}>
-            <input value={fyInput} onChange={e=>setFyInput(e.target.value)}
+            <input aria-label="Fiscal year" value={fyInput} onChange={e=>setFyInput(e.target.value)}
               onKeyDown={e=>e.key==='Enter'&&addFY()}
               placeholder="e.g. 2084/85" style={{flex:1}} maxLength={7}/>
             <Btn className="btn btn-primary btn-sm" onClick={addFY}><span className="material-icons-round">add</span>Add</Btn>
@@ -1282,23 +1282,23 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
                   const isCurrent = fy === currentFY;
                   return (
                     <tr key={i} style={isCurrent ? {background:'var(--success-light)'} : {}}>
-                      <td className="mono text-muted" style={{fontSize:11}}>{i+1}</td>
+                      <td className="mono text-muted" style={{fontSize:12}}>{i+1}</td>
                       <td style={{fontSize:13}}>
                         <div style={{display:'flex', alignItems:'center', gap:8}}>
                           {editFy?.idx===i
-                            ? <input autoFocus value={editFy.val} onChange={e=>setEditFy({idx:i,val:e.target.value})}
+                            ? <input aria-label="Fiscal year" autoFocus value={editFy.val} onChange={e=>setEditFy({idx:i,val:e.target.value})}
                                 onKeyDown={e=>{if(e.key==='Enter')updateFY(i,editFy.val);if(e.key==='Escape')setEditFy(null);}}
                                 style={{width:90}} maxLength={7}/>
                             : <span className="mono">{fy}</span>
                           }
                           {isCurrent && (
-                            <span style={{fontSize:11, fontWeight:700, padding:'2px 8px', borderRadius:100, background:'var(--success)', color:'#fff'}}>
+                            <span style={{fontSize:12, fontWeight:700, padding:'2px 8px', borderRadius:100, background:'var(--success)', color:'#fff'}}>
                               Current
                             </span>
                           )}
                         </div>
                       </td>
-                      <td className="mono text-muted" style={{fontSize:11}}>{ad}</td>
+                      <td className="mono text-muted" style={{fontSize:12}}>{ad}</td>
                       <td style={{display:'flex', gap:4, alignItems:'center'}}>
                         {editFy?.idx===i
                           ? <>
@@ -1309,7 +1309,7 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
                               {!isCurrent && (
                                 <Btn className="btn btn-ghost btn-sm" title="Set as current FY"
                                   onClick={() => { saveCurrentFY(fy); setCurrentFY(fy); }}
-                                  style={{fontSize:11}}>
+                                  style={{fontSize:12}}>
                                   Set current
                                 </Btn>
                               )}

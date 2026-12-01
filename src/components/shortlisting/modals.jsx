@@ -132,7 +132,7 @@ export function StandingListModal({ list, onSave, onClose, saving }) {
           <label>Addressee title</label>
           <NepaliInput className="tw-in" value={f.addressee||''}
             onChange={e=>set('addressee', e.target.value)} placeholder="e.g. कार्यालय प्रमुख"/>
-          <div style={{fontSize:11, color:'var(--text3)', marginTop:4}}>
+          <div style={{fontSize:12, color:'var(--text3)', marginTop:4}}>
             Printed as: <b>श्री {f.addressee.trim() || 'कार्यालय प्रमुख'} ज्यू,</b>
           </div>
         </div>
@@ -155,7 +155,7 @@ export function StandingListModal({ list, onSave, onClose, saving }) {
           fontSize:12, color:'var(--text2)', background:'var(--bg)', border:'1px solid var(--border)',
           borderRadius:8, padding:'8px 12px', lineHeight:1.7, marginTop:-4,
         }}>
-          <div style={{fontSize:11, color:'var(--text3)', marginBottom:4}}>Printed in the letter as:</div>
+          <div style={{fontSize:12, color:'var(--text3)', marginBottom:4}}>Printed in the letter as:</div>
           {addrLines.map((l, i) => <div key={i}>{l}</div>)}
         </div>
         <div className="form-group">
@@ -360,7 +360,7 @@ export function ViewDocumentsModal({ instituteId, token, onClose }) {
         {isPdf
           ? <>
               <span className="material-icons-round" style={{fontSize:28, color:'var(--error)'}}>picture_as_pdf</span>
-              <span style={{fontSize:11, color:'var(--text2)', fontWeight:600}}>PDF</span>
+              <span style={{fontSize:12, color:'var(--text2)', fontWeight:600}}>PDF</span>
             </>
           : <img src={src} alt="" style={{width:'100%', height:'100%', objectFit:'contain', display:'block'}}/>
         }
@@ -697,27 +697,27 @@ export function BillModal({ row, token, onSave, onClose, saving }) {
                 {isPdf ? (
                   <a href={safeHref(doc)} target="_blank" rel="noreferrer" style={{height:64, width:64, border:'1px solid var(--border)', borderRadius:8, background:'#fff8f0', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:2, textDecoration:'none'}}>
                     <span className="material-icons-round" style={{fontSize:24, color:'var(--text3)'}}>description</span>
-                    <span style={{fontSize:11, color:'var(--text3)', fontWeight:600}}>PDF</span>
+                    <span style={{fontSize:12, color:'var(--text3)', fontWeight:600}}>PDF</span>
                   </a>
                 ) : (
                   <a href={safeHref(doc)} target="_blank" rel="noreferrer">
                     <img src={doc} alt="" style={{height:64, maxWidth:90, objectFit:'contain', border:'1px solid var(--border)', borderRadius:8, background:'#fff', padding:3}}/>
                   </a>
                 )}
-                <button onClick={() => setDoc(null)} style={{position:'absolute', top:-6, right:-6, width:18, height:18, borderRadius:'50%', background:'#e53935', color:'#fff', border:'none', cursor:'pointer', fontSize:11, display:'flex', alignItems:'center', justifyContent:'center', padding:0}}><span className="material-icons-round" style={{fontSize:12}}>close</span></button>
+                <button onClick={() => setDoc(null)} style={{position:'absolute', top:-6, right:-6, width:18, height:18, borderRadius:'50%', background:'#e53935', color:'#fff', border:'none', cursor:'pointer', fontSize:12, display:'flex', alignItems:'center', justifyContent:'center', padding:0}}><span className="material-icons-round" style={{fontSize:12}}>close</span></button>
               </div>
             ) : (
               <div style={{height:64, width:64, border:'1px dashed var(--border)', borderRadius:8, background:'var(--bg2)', display:'flex', alignItems:'center', justifyContent:'center'}}>
-                <span style={{fontSize:11, color:'var(--text3)'}}>None</span>
+                <span style={{fontSize:12, color:'var(--text3)'}}>None</span>
               </div>
             )}
             <label style={{cursor: uploading ? 'wait' : 'pointer'}}>
               <input type="file" accept={ACCEPT} style={{display:'none'}} onChange={handleFile} disabled={uploading}/>
               <span className="btn btn-secondary btn-sm">{uploading ? 'Uploading…' : doc ? 'Replace' : 'Upload'}</span>
             </label>
-            {doc && <span className="btn btn-ghost btn-sm" style={{cursor:'pointer'}} onClick={() => setDoc(null)}><span className="material-icons-round" style={{fontSize:14,verticalAlign:'middle',marginRight:4}}>close</span>Remove</span>}
+            {doc && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDoc(null)}><span className="material-icons-round" style={{fontSize:14,verticalAlign:'middle',marginRight:4}}>close</span>Remove</button>}
           </div>
-          {err && <div style={{fontSize:11, color:'#c0391e', marginTop:4}}>{err}</div>}
+          {err && <div style={{fontSize:12, color:'#c0391e', marginTop:4}}>{err}</div>}
         </div>
 
         {/* Cost section */}

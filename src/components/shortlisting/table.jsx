@@ -47,7 +47,7 @@ export function ShortlistRow({ row, idx, canEdit, isAdmin, isSuperAdmin, onEdit,
               {row.client_name || row.client_name_manual}
             </span>
             {row.client_name_manual && !row.client_name && (
-              <span style={{fontSize:11, marginLeft:5, color:'var(--text3)', fontStyle:'italic'}}>manual</span>
+              <span style={{fontSize:12, marginLeft:5, color:'var(--text3)', fontStyle:'italic'}}>manual</span>
             )}
           </>
           : <span style={{color:'var(--text3)', fontStyle:'italic'}}>No organization</span>
@@ -71,7 +71,7 @@ export function ShortlistRow({ row, idx, canEdit, isAdmin, isSuperAdmin, onEdit,
         }
         {hasBill && row.shortlist_doc && (
           <a href={typeof row.shortlist_doc === 'string' ? row.shortlist_doc : JSON.parse(row.shortlist_doc)[0]} target="_blank" rel="noreferrer"
-            style={{display:'block', fontSize:11, color:'var(--primary)', marginTop:2}}>
+            style={{display:'block', fontSize:12, color:'var(--primary)', marginTop:2}}>
             <span className="material-icons-round" style={{fontSize:12, verticalAlign:'middle'}}>receipt</span> View Receipt
           </a>
         )}
@@ -140,13 +140,13 @@ export function GroupHeader({ label, sub, count, expanded, onToggle, isCurrent }
       <div style={{flex:1, display:'flex', alignItems:'center', gap:8}}>
         <div style={{fontWeight:600, fontSize:14, color:'var(--text)'}}>{label}</div>
         {isCurrent && (
-          <span style={{fontSize:11, fontWeight:700, padding:'2px 9px', borderRadius:100, background:'var(--success)', color:'#fff', flexShrink:0}}>
+          <span style={{fontSize:12, fontWeight:700, padding:'2px 9px', borderRadius:100, background:'var(--success)', color:'#fff', flexShrink:0}}>
             Current
           </span>
         )}
         {sub && <div style={{fontSize:12, color:'var(--text3)'}}>{sub}</div>}
       </div>
-      <span style={{fontSize:11, fontWeight:600, padding:'3px 10px', borderRadius:100, background:'var(--primary-light)', color:'var(--primary-dark)', flexShrink:0}}>
+      <span style={{fontSize:12, fontWeight:600, padding:'3px 10px', borderRadius:100, background:'var(--primary-light)', color:'var(--primary-dark)', flexShrink:0}}>
         {count} {count === 1 ? 'entry' : 'entries'}
       </span>
     </button>
@@ -155,7 +155,7 @@ export function GroupHeader({ label, sub, count, expanded, onToggle, isCurrent }
 
 // ── Table header row ───────────────────────────────────────────────────────────
 export function TableHead({ groupBy }) {
-  const col = {fontSize:11, fontWeight:600, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'0.6px'};
+  const col = {fontSize:12, fontWeight:600, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'0.6px'};
   return (
     <div style={{display:'flex', alignItems:'center', gap:12, padding:'9px 20px', background:'var(--bg)', borderBottom:'1px solid var(--border)'}}>
       <div style={{flex:2, ...col}}>Firm</div>

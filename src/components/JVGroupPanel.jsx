@@ -121,14 +121,14 @@ function JVGroupPanel({institutes, jvGroups, onChange}) {
       <div className="filter-label" style={{display:'flex', alignItems:'center', justifyContent:'space-between'}}>
         <span>JV Groups</span>
         {!adding && (
-          <button onClick={openAdd} style={{fontSize:11, color:'var(--accent)', background:'none', border:'none', cursor:'pointer', padding:0, fontWeight:600}}>
+          <button onClick={openAdd} style={{fontSize:12, color:'var(--accent)', background:'none', border:'none', cursor:'pointer', padding:0, fontWeight:600}}>
             + Add JV
           </button>
         )}
       </div>
 
       {jvGroups.length === 0 && !adding && (
-        <div style={{fontSize:11, color:'var(--text3)', padding:'4px 0', lineHeight:1.5}}>
+        <div style={{fontSize:12, color:'var(--text3)', padding:'4px 0', lineHeight:1.5}}>
           Group 2–6 firms into a JV to see their combined competence
         </div>
       )}
@@ -138,7 +138,7 @@ function JVGroupPanel({institutes, jvGroups, onChange}) {
           <span className="material-icons-round" style={{fontSize:14, marginTop:1, flexShrink:0, color:'var(--text3)'}}>handshake</span>
           <div style={{flex:1, minWidth:0}}>
             <div style={{fontSize:12, fontWeight:600, color:'var(--text)'}}>{g.name}</div>
-            <div style={{fontSize:11, color:'var(--text3)', lineHeight:1.5, marginTop:1}}>
+            <div style={{fontSize:12, color:'var(--text3)', lineHeight:1.5, marginTop:1}}>
               {g.partnerIds.map(id => {
                 const inst = institutes.find(i => i.id===id);
                 return inst ? (inst.acronym || inst.name.split(' ').slice(0,3).join(' ')) : '?';
@@ -146,7 +146,7 @@ function JVGroupPanel({institutes, jvGroups, onChange}) {
             </div>
           </div>
           <div style={{display:'flex', gap:4, flexShrink:0}}>
-            <button onClick={()=>openEdit(g)} style={{fontSize:11, color:'var(--accent)', background:'none', border:'none', cursor:'pointer', padding:0}}><span className="material-icons-round" style={{fontSize:13}}>edit</span></button>
+            <button onClick={()=>openEdit(g)} style={{fontSize:12, color:'var(--accent)', background:'none', border:'none', cursor:'pointer', padding:0}}><span className="material-icons-round" style={{fontSize:13}}>edit</span></button>
             <button onClick={()=>removeGroup(g.id)} style={{fontSize:12, color:'var(--text3)', background:'none', border:'none', cursor:'pointer', padding:0}}><span className="material-icons-round" style={{fontSize:13}}>close</span></button>
           </div>
         </div>
@@ -154,13 +154,13 @@ function JVGroupPanel({institutes, jvGroups, onChange}) {
 
       {adding && (
         <div style={{marginTop:8, padding:'10px', background:'var(--bg2)', borderRadius:'var(--radius)', border:'1px solid var(--border)'}}>
-          <div style={{fontSize:11, fontWeight:600, color:'var(--text2)', marginBottom:6}}>
+          <div style={{fontSize:12, fontWeight:600, color:'var(--text2)', marginBottom:6}}>
             {editId ? 'Edit JV group' : 'New JV group'}
           </div>
-          <input className="form-input" style={{fontSize:12, padding:'5px 8px', marginBottom:8, width:'100%', boxSizing:'border-box'}}
+          <input aria-label="JV name (optional)" className="form-input" style={{fontSize:12, padding:'5px 8px', marginBottom:8, width:'100%', boxSizing:'border-box'}}
             placeholder="JV name (optional)" value={draft.name} onChange={e=>setDraft(d=>({...d,name:e.target.value}))}/>
-          <div style={{fontSize:11, color:'var(--text3)', marginBottom:4}}>Select 2–6 partner firms:</div>
-          <input className="form-input" style={{fontSize:11, padding:'4px 7px', marginBottom:6, width:'100%', boxSizing:'border-box'}}
+          <div style={{fontSize:12, color:'var(--text3)', marginBottom:4}}>Select 2–6 partner firms:</div>
+          <input aria-label="Search firms…" className="form-input" style={{fontSize:12, padding:'4px 7px', marginBottom:6, width:'100%', boxSizing:'border-box'}}
             placeholder="Search firms…" value={search} onChange={e=>setSearch(e.target.value)}/>
           <div style={{maxHeight:150, overflowY:'auto', marginBottom:6}}>
             {filtered.map(inst => {
@@ -169,7 +169,7 @@ function JVGroupPanel({institutes, jvGroups, onChange}) {
               return (
                 <label key={inst.id} style={{display:'flex', alignItems:'center', gap:6, padding:'3px 0', opacity:disabled?0.4:1, cursor:disabled?'not-allowed':'pointer'}}>
                   <input type="checkbox" checked={checked} disabled={disabled} onChange={()=>togglePartner(inst.id)}/>
-                  <span style={{fontSize:11, lineHeight:1.3}}>
+                  <span style={{fontSize:12, lineHeight:1.3}}>
                     {inst.acronym && <span style={{color:'var(--accent)', fontFamily:'var(--font-mono)', marginRight:4}}>{inst.acronym}</span>}
                     {inst.name.split(' ').slice(0,4).join(' ')}
                   </span>
@@ -177,14 +177,14 @@ function JVGroupPanel({institutes, jvGroups, onChange}) {
               );
             })}
           </div>
-          <div style={{fontSize:11, color: draft.partnerIds.length>=2 ? 'var(--accent)' : 'var(--text3)', marginBottom:8}}>
+          <div style={{fontSize:12, color: draft.partnerIds.length>=2 ? 'var(--accent)' : 'var(--text3)', marginBottom:8}}>
             {draft.partnerIds.length} firm{draft.partnerIds.length!==1?'s':''} selected {draft.partnerIds.length>=2 && <span className="material-icons-round" style={{fontSize:12, verticalAlign:'middle'}}>check</span>}
           </div>
           <div style={{display:'flex', gap:6}}>
-            <Btn className="btn btn-primary btn-sm" style={{fontSize:11}} onClick={save} disabled={draft.partnerIds.length<2}>
+            <Btn className="btn btn-primary btn-sm" style={{fontSize:12}} onClick={save} disabled={draft.partnerIds.length<2}>
               {editId ? 'Save changes' : 'Create JV'}
             </Btn>
-            <Btn className="btn btn-secondary btn-sm" style={{fontSize:11}} onClick={cancel}>Cancel</Btn>
+            <Btn className="btn btn-secondary btn-sm" style={{fontSize:12}} onClick={cancel}>Cancel</Btn>
           </div>
         </div>
       )}

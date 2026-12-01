@@ -231,7 +231,7 @@ export default function BolpatraGapsModal({ exp, institute, clients = [], onSave
             <div className={`gap-field${clientMissing ? ' gap-field-missing' : ''}`}>
               <label>Client <span className="gap-section">3(A) · 3(B)</span></label>
               {form.manualClient ? (
-                <input value={form.clientName || ''} placeholder="Type client name"
+                <input aria-label="Type client name" value={form.clientName || ''} placeholder="Type client name"
                   onChange={e => set('clientName', e.target.value)}/>
               ) : (
                 <SearchableSelect

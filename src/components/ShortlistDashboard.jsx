@@ -52,7 +52,7 @@ function KpiCard({ icon, iconBg, iconColor, label, value, valueColor, sub, small
         color: valueColor || 'var(--text)', letterSpacing: -0.5,
         fontVariantNumeric: 'tabular-nums', marginBottom: 6,
       }}>{value}</div>
-      <div style={{ fontSize: 11, color: 'var(--text3)', lineHeight: 1.45 }}>{sub}</div>
+      <div style={{ fontSize: 12, color: 'var(--text3)', lineHeight: 1.45 }}>{sub}</div>
     </div>
   );
 }
@@ -65,7 +65,7 @@ function DocBar({ uploaded, total }) {
       <div style={{ flex: 1, height: 6, borderRadius: 3, background: 'var(--border)', overflow: 'hidden' }}>
         <div style={{ width: `${pct}%`, height: '100%', background: color, borderRadius: 3, transition: 'width .4s ease' }}/>
       </div>
-      <span style={{ fontSize: 11, fontWeight: 600, color, minWidth: 36, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+      <span style={{ fontSize: 12, fontWeight: 600, color, minWidth: 36, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
         {uploaded}/{total}
       </span>
     </div>
@@ -237,7 +237,7 @@ export default function ShortlistDashboard({ institutes, onNavigate }) {
                     </span>
                   </div>
                   {missing > 0 && (
-                    <div style={{ fontSize: 11, color: 'var(--text3)', paddingLeft: 23, lineHeight: 1.5 }}>
+                    <div style={{ fontSize: 12, color: 'var(--text3)', paddingLeft: 23, lineHeight: 1.5 }}>
                       Missing: {missingLabels.slice(0, 4).join(', ')}{missingLabels.length > 4 ? ` +${missingLabels.length - 4} more` : ''}
                     </div>
                   )}
@@ -245,9 +245,9 @@ export default function ShortlistDashboard({ institutes, onNavigate }) {
                 <div style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
                   {costByFirm[inst.id]
                     ? <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--teal)' }}>{fmtNPR(costByFirm[inst.id])}</span>
-                    : <span style={{ fontSize: 11, color: 'var(--text3)' }}>—</span>
+                    : <span style={{ fontSize: 12, color: 'var(--text3)' }}>—</span>
                   }
-                  {currentFY && <div style={{ fontSize:11, color: 'var(--text3)', marginTop: 1 }}>FY {currentFY}</div>}
+                  {currentFY && <div style={{ fontSize:12, color: 'var(--text3)', marginTop: 1 }}>FY {currentFY}</div>}
                 </div>
                 <DocBar uploaded={uploaded} total={total} />
               </div>

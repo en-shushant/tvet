@@ -350,11 +350,11 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
               <span style={{fontSize:'var(--fs-meta)', color:'var(--text3)'}}>{institute.type}</span>
             )}
             {institute.isShortlistingOnly && (
-              <span style={{fontSize:11, fontWeight:600, padding:'3px 10px', borderRadius:100,
+              <span style={{fontSize:12, fontWeight:600, padding:'3px 10px', borderRadius:100,
                 background:'var(--warning-light)', color:'#7A4D00'}}>Shortlisting only</span>
             )}
             {!canEdit && (
-              <span style={{fontSize:11, fontWeight:600, padding:'3px 10px', borderRadius:100,
+              <span style={{fontSize:12, fontWeight:600, padding:'3px 10px', borderRadius:100,
                 background:'var(--bg2)', color:'var(--text3)'}}
                 title="Your role does not have edit permission">Read-only</span>
             )}
@@ -432,7 +432,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
                 fontSize:'var(--fs-body)', fontWeight: active ? 700 : 500,
                 fontFamily:'var(--font)', cursor:'pointer', transition:'background .16s'}}>
               {t.label}
-              {t.count != null && <span style={{fontSize:11, opacity:.65}}>{t.count}</span>}
+              {t.count != null && <span style={{fontSize:12, opacity:.65}}>{t.count}</span>}
             </button>
           );
         })}
@@ -623,7 +623,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
                     {bolpatraGapCount > 0 && (
                       // The count is the point of the chip — how much is
                       // missing, not merely that something is.
-                      <span style={{fontSize:11, fontWeight:700, fontVariantNumeric:'tabular-nums',
+                      <span style={{fontSize:12, fontWeight:700, fontVariantNumeric:'tabular-nums',
                         padding:'1px 6px', borderRadius:999,
                         background: expBolpatraFilter ? 'rgba(0,0,0,.10)' : 'var(--bg2)'}}>
                         {bolpatraGapCount}
@@ -686,9 +686,9 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
                           <span><span className="material-icons-round" style={{fontSize:16, verticalAlign:'middle'}}>{expandedFY['client-'+key] ? 'expand_more' : 'chevron_right'}</span></span>
                           <span style={{fontWeight:600}}>{clientLabel}</span>
                           <div style={{display:'flex', gap:6, marginLeft:'auto', alignItems:'center'}}>
-                            <span className="badge badge-gray" style={{fontSize:11}}>{fys[0]}{fys.length>1?` – ${fys[fys.length-1]}`:''}</span>
+                            <span className="badge badge-gray" style={{fontSize:12}}>{fys[0]}{fys.length>1?` – ${fys[fys.length-1]}`:''}</span>
                             <span className="badge badge-info">{exps.length} assignment{exps.length>1?'s':''}</span>
-                            <span className="badge badge-active" style={{fontSize:11}}>{totalT.toLocaleString()} trainees</span>
+                            <span className="badge badge-active" style={{fontSize:12}}>{totalT.toLocaleString()} trainees</span>
                           </div>
                         </button>
                         {expandedFY['client-'+key] && (
@@ -716,7 +716,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
             const totP = institute.nstb.reduce((s,r)=>s+(parseInt(r.pass)||0),0);
             const passRate = totAp > 0 ? ((totP/totAp)*100).toFixed(1)+'%' : '—';
             const numStyle = {fontWeight:700, fontSize:20, fontFamily:'var(--font-mono)', color:'var(--accent)'};
-            const lblStyle = {fontSize:11, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'0.5px', marginTop:2};
+            const lblStyle = {fontSize:12, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'0.5px', marginTop:2};
             return (
               <div style={{display:'flex', gap:0, background:'var(--bg2)', borderRadius:8, border:'1px solid var(--border)', marginBottom:12, padding:'10px 0'}}>
                 {[['Applied', totA,'var(--accent)'],['Appeared', totAp,'var(--blue)'],['Pass', totP,'var(--green)'],['Pass rate', passRate,'var(--purple)']].map(([lbl,val,col],i,arr)=>(
@@ -829,7 +829,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
                   <span><span className="material-icons-round" style={{fontSize:16, verticalAlign:'middle'}}>{expandedFY['aff-'+aff.id] ? 'expand_more' : 'chevron_right'}</span></span>
                   <span>{aff.type}</span>
                   {(aff.chalaniNo || aff.patraNo) && (
-                    <span style={{fontSize:11, color:'var(--text3)', fontFamily:'var(--font-mono)'}}>
+                    <span style={{fontSize:12, color:'var(--text3)', fontFamily:'var(--font-mono)'}}>
                       Aff. No: {aff.chalaniNo || aff.patraNo}
                     </span>
                   )}
@@ -934,14 +934,14 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
               <div className="modal-header" style={{background:'linear-gradient(135deg,var(--panel-dark) 0%,#374151 100%)', borderRadius:'var(--radius-xl) var(--radius-xl) 0 0', border:'none', padding:'22px 28px'}}>
                 <div style={{flex:1}}>
                   <div style={{display:'flex', alignItems:'center', gap:10, marginBottom:6}}>
-                    <span style={{background:'rgba(93,135,255,0.25)', color:'#a8c4ff', fontSize:11, fontWeight:700, padding:'2px 10px', borderRadius:20, letterSpacing:'0.5px', textTransform:'uppercase'}}>
+                    <span style={{background:'rgba(93,135,255,0.25)', color:'#a8c4ff', fontSize:12, fontWeight:700, padding:'2px 10px', borderRadius:20, letterSpacing:'0.5px', textTransform:'uppercase'}}>
                       FY {exp.fy}{fyToAD(exp.fy)?` · ${fyToAD(exp.fy)}`:''}
                     </span>
-                    {exp.trainingType && <span style={{background:'rgba(255,255,255,0.12)', color:'rgba(255,255,255,0.8)', fontSize:11, fontWeight:600, padding:'2px 10px', borderRadius:20}}>{exp.trainingType}</span>}
-                    {exp.isGesi && <span style={{background:'rgba(168,85,247,0.25)', color:'#d8b4fe', fontSize:11, fontWeight:700, padding:'2px 10px', borderRadius:20}}>GESI</span>}
-                    {exp.isResidential && <span style={{background:'rgba(59,130,246,0.25)', color:'#93c5fd', fontSize:11, fontWeight:700, padding:'2px 10px', borderRadius:20}}>Residential</span>}
+                    {exp.trainingType && <span style={{background:'rgba(255,255,255,0.12)', color:'rgba(255,255,255,0.8)', fontSize:12, fontWeight:600, padding:'2px 10px', borderRadius:20}}>{exp.trainingType}</span>}
+                    {exp.isGesi && <span style={{background:'rgba(168,85,247,0.25)', color:'#d8b4fe', fontSize:12, fontWeight:700, padding:'2px 10px', borderRadius:20}}>GESI</span>}
+                    {exp.isResidential && <span style={{background:'rgba(59,130,246,0.25)', color:'#93c5fd', fontSize:12, fontWeight:700, padding:'2px 10px', borderRadius:20}}>Residential</span>}
                     {exp.contractValue && (
-                      <span style={{background:'rgba(255,255,255,0.12)', color:'rgba(255,255,255,0.85)', fontSize:11, fontWeight:700, padding:'2px 10px', borderRadius:20}}>
+                      <span style={{background:'rgba(255,255,255,0.12)', color:'rgba(255,255,255,0.85)', fontSize:12, fontWeight:700, padding:'2px 10px', borderRadius:20}}>
                         NPR {parseInt(exp.contractValue).toLocaleString()}
                       </span>
                     )}
@@ -985,31 +985,31 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
                           <div style={{flex:1, minWidth:0}}>
                             <div style={{fontWeight:700, fontSize:14, color:'var(--text)'}}>{occName}</div>
                             <div style={{display:'flex', gap:4, marginTop:2, flexWrap:'wrap'}}>
-                              {occ.level && <span style={{fontSize:11, fontWeight:700, padding:'1px 6px', borderRadius:8, background:'var(--purple-light)', color:'var(--purple)', display:'inline-block'}}>{occ.level}</span>}
-                              {occ.skillTestProvisioned && <span style={{fontSize:11, fontWeight:700, padding:'1px 6px', borderRadius:8, background:'color-mix(in srgb, var(--blue,#3b82f6) 15%, transparent)', color:'var(--blue,#3b82f6)', display:'inline-block'}}>Skill Test</span>}
-                              {occ.employmentProvisioned && <span style={{fontSize:11, fontWeight:700, padding:'1px 6px', borderRadius:8, background:'color-mix(in srgb, var(--green) 15%, transparent)', color:'var(--green)', display:'inline-block'}}>Employment</span>}
+                              {occ.level && <span style={{fontSize:12, fontWeight:700, padding:'1px 6px', borderRadius:8, background:'var(--purple-light)', color:'var(--purple)', display:'inline-block'}}>{occ.level}</span>}
+                              {occ.skillTestProvisioned && <span style={{fontSize:12, fontWeight:700, padding:'1px 6px', borderRadius:8, background:'color-mix(in srgb, var(--blue,#3b82f6) 15%, transparent)', color:'var(--blue,#3b82f6)', display:'inline-block'}}>Skill Test</span>}
+                              {occ.employmentProvisioned && <span style={{fontSize:12, fontWeight:700, padding:'1px 6px', borderRadius:8, background:'color-mix(in srgb, var(--green) 15%, transparent)', color:'var(--green)', display:'inline-block'}}>Employment</span>}
                             </div>
                           </div>
                           <div style={{display:'flex', gap:16, flexShrink:0, flexWrap:'wrap', justifyContent:'flex-end'}}>
                             <div style={{textAlign:'center'}}>
                               <div style={{fontWeight:700, fontSize:18, color:'var(--primary)'}}>{parseInt(occ.trainees)||0}</div>
-                              <div style={{fontSize:11, color:'var(--text3)', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.4px'}}>Trainees</div>
+                              <div style={{fontSize:12, color:'var(--text3)', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.4px'}}>Trainees</div>
                             </div>
                             {occ.duration && <div style={{textAlign:'center'}}>
                               <div style={{fontWeight:700, fontSize:14, color:'var(--text2)'}}>{occ.duration}h</div>
-                              <div style={{fontSize:11, color:'var(--text3)', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.4px'}}>Duration</div>
+                              <div style={{fontSize:12, color:'var(--text3)', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.4px'}}>Duration</div>
                             </div>}
                             {occ.skillTestProvisioned && <div style={{textAlign:'center'}}>
                               <div style={{fontWeight:700, fontSize:14, color:'var(--blue,#3b82f6)'}}>{sta}/{stp}</div>
-                              <div style={{fontSize:11, color:'var(--text3)', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.4px'}}>ST App/Pass</div>
+                              <div style={{fontSize:12, color:'var(--text3)', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.4px'}}>ST App/Pass</div>
                             </div>}
                             {sta > 0 && <div style={{textAlign:'center'}}>
                               <div style={{fontWeight:700, fontSize:14, color:pr>=70?'var(--success)':'var(--warning)'}}>{pr}%</div>
-                              <div style={{fontSize:11, color:'var(--text3)', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.4px'}}>Pass rate</div>
+                              <div style={{fontSize:12, color:'var(--text3)', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.4px'}}>Pass rate</div>
                             </div>}
                             {occ.employmentProvisioned && <div style={{textAlign:'center'}}>
                               <div style={{fontWeight:700, fontSize:14, color:'var(--green)'}}>{parseFloat(occ.employmentActual)||0}%</div>
-                              <div style={{fontSize:11, color:'var(--text3)', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.4px'}}>Employed</div>
+                              <div style={{fontSize:12, color:'var(--text3)', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.4px'}}>Employed</div>
                             </div>}
                           </div>
                         </div>
@@ -1043,7 +1043,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
                       <div style={{width:64, height:64, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', borderRadius:6, border:'1px solid var(--border)', background:'var(--bg2)', cursor:'pointer', flexShrink:0}}
                         onClick={()=>{openFileViewer(exp.referenceFile);}}>
                         <span className="material-icons-round" style={{fontSize:28, color:'var(--error)'}}>picture_as_pdf</span>
-                        <span style={{fontSize:11, color:'var(--text3)'}}>PDF</span>
+                        <span style={{fontSize:12, color:'var(--text3)'}}>PDF</span>
                       </div>
                     )}
                     <span style={{fontSize:13, fontWeight:600, color:'var(--primary-dark)', cursor:'pointer', textDecoration:'underline'}}
@@ -1056,7 +1056,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
                 {/* Remarks */}
                 {exp.remarks && (
                   <div style={{marginTop:16, padding:'12px 16px', background:'var(--warning-light)', borderRadius:10, border:'1px solid rgba(255,174,31,0.2)'}}>
-                    <div style={{fontSize:11, fontWeight:700, color:'var(--text2)', textTransform:'uppercase', letterSpacing:'0.6px', marginBottom:4}}>Remarks</div>
+                    <div style={{fontSize:12, fontWeight:700, color:'var(--text2)', textTransform:'uppercase', letterSpacing:'0.6px', marginBottom:4}}>Remarks</div>
                     <div style={{fontSize:13, color:'var(--text)'}}>{exp.remarks}</div>
                   </div>
                 )}

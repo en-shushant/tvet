@@ -6,6 +6,7 @@ import { usePagination } from '../utils/hooks.js';
 import { exportToCSV } from '../utils/export.js';
 import { fmt, daysUntilRenewal } from '../utils/format.js';
 import { PageHeader, StatusBadge, EmptyState, InstituteAvatar } from './ui/primitives.jsx';
+import { pressable } from '../utils/a11y';
 
 const VIEW_KEY = 'tvettrack_institutes_view';
 
@@ -77,7 +78,7 @@ function InstituteCard({ inst, onSelect, showStats }) {
           ].map(([label, value]) => (
             <div key={label} style={{minWidth:0}}>
               <div style={{fontSize:16, fontWeight:700, color:'var(--text)', letterSpacing:'-0.02em'}}>{value}</div>
-              <div style={{fontSize:11, color:'var(--text3)', marginTop:1}}>{label}</div>
+              <div style={{fontSize:12, color:'var(--text3)', marginTop:1}}>{label}</div>
             </div>
           ))}
           <div style={{marginLeft:'auto', alignSelf:'flex-end', textAlign:'right'}}>
@@ -92,7 +93,7 @@ function InstituteCard({ inst, onSelect, showStats }) {
 /* ── Table ───────────────────────────────────────────────────────────────── */
 
 function InstituteTable({ rows, onSelect, showStats, selected, onToggle, onToggleAll }) {
-  const TH = { textAlign:'left', fontSize:11, fontWeight:700, letterSpacing:'.4px',
+  const TH = { textAlign:'left', fontSize:12, fontWeight:700, letterSpacing:'.4px',
     textTransform:'uppercase', color:'var(--text3)', padding:'10px 12px', whiteSpace:'nowrap' };
   const TD = { padding:'11px 12px', fontSize:'var(--fs-body)', color:'var(--text2)',
     borderTop:'1px solid var(--border)' };
@@ -122,7 +123,7 @@ function InstituteTable({ rows, onSelect, showStats, selected, onToggle, onToggl
           </thead>
           <tbody>
             {rows.map(inst => (
-              <tr key={inst.id} onClick={() => onSelect(inst)} style={{cursor:'pointer'}}
+              <tr key={inst.id} {...pressable(() => onSelect(inst), 'link')} style={{cursor:'pointer'}}
                 onMouseEnter={e => e.currentTarget.style.background = 'var(--bg2)'}
                 onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
                 {onToggle && (
@@ -139,7 +140,7 @@ function InstituteTable({ rows, onSelect, showStats, selected, onToggle, onToggl
                     <div style={{minWidth:0}}>
                       <div style={{fontWeight:600, color:'var(--text)', overflow:'hidden',
                         textOverflow:'ellipsis', whiteSpace:'nowrap', maxWidth:340}}>{inst.name}</div>
-                      <div style={{fontSize:11, color:'var(--text3)'}}>
+                      <div style={{fontSize:12, color:'var(--text3)'}}>
                         {[inst.acronym, inst.regNo && `Reg. ${inst.regNo}`].filter(Boolean).join(' · ')}
                       </div>
                     </div>
@@ -280,7 +281,7 @@ function InstituteList({ institutes, onSelect, onAdd, initialSearch = '', isShor
                   fontSize:'var(--fs-body)', fontWeight: active ? 700 : 500,
                   fontFamily:'var(--font)', cursor:'pointer', transition:'background .16s'}}>
                 {sf}
-                <span style={{fontSize:11, opacity:.6}}>{counts[sf]}</span>
+                <span style={{fontSize:12, opacity:.6}}>{counts[sf]}</span>
               </button>
             );
           })}

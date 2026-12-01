@@ -34,7 +34,7 @@ function DistrictSearch({ value, onChange }) {
     : getAllDistricts().slice(0, 14);
   return (
     <div ref={ref} style={{position:'relative'}}>
-      <input value={open ? q : (value||'')} placeholder="Search district…"
+      <input aria-label="Search district…" value={open ? q : (value||'')} placeholder="Search district…"
         onFocus={() => { setOpen(true); setQ(''); }}
         onChange={e => { setQ(e.target.value); setOpen(true); }}
         style={{paddingRight: value && !open ? 28 : 12}}
@@ -74,7 +74,7 @@ function LocalLevelSearch({ province, district, value, onChange }) {
     : allLL.slice(0,14);
   return (
     <div ref={ref} style={{position:'relative'}}>
-      <input value={q} placeholder={district ? '+ Add local level…' : '— District first —'}
+      <input aria-label="Search" value={q} placeholder={district ? '+ Add local level…' : '— District first —'}
         disabled={!district}
         onFocus={() => setOpen(true)}
         onChange={e => { setQ(e.target.value); setOpen(true); }}
@@ -466,7 +466,7 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
             title={available
               ? 'Generate from this firm’s ' + (plain ? 'key-staff roster' : 'template') + ' using the details already entered above'
               : (noTemplateHint || 'No template set for this firm — an admin can assign one on the firm’s Overview tab')}
-            style={{display:'flex', alignItems:'center', gap:4, fontSize:11, padding:'3px 9px',
+            style={{display:'flex', alignItems:'center', gap:4, fontSize:12, padding:'3px 9px',
               borderRadius:6, border:'1px solid var(--border)', fontFamily:'var(--font)',
               background: available ? 'var(--bg2)' : 'transparent',
               color: available ? 'var(--accent)' : 'var(--text3)',
@@ -474,7 +474,7 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
               opacity: available ? 1 : 0.55}}>
             <span className="material-icons-round" style={{fontSize:13}}>auto_awesome</span> Auto-fill
           </button>
-        <textarea
+        <textarea aria-label={placeholder}
           value={form[field] || ''}
           onChange={e => set(field, e.target.value)}
           placeholder={placeholder}
@@ -553,17 +553,17 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
       <div className="form-row form-row-2">
         <div className="form-group has-action">
           <label>Client *</label>
-          <Btn type="button" className="btn btn-ghost btn-sm field-action" style={{fontSize:11, padding:'1px 6px'}}
+          <Btn type="button" className="btn btn-ghost btn-sm field-action" style={{fontSize:12, padding:'1px 6px'}}
             onClick={()=>{ set('manualClient', !form.manualClient); set('clientId',''); set('clientName',''); }}>
             {form.manualClient ? '← Use list' : '+ Manual entry'}
           </Btn>
           {form.manualClient
             ? <div style={{display:'flex', gap:6, alignItems:'center'}}>
-                <input style={{flex:1}} value={form.clientName||''} onChange={e=>set('clientName',e.target.value)} placeholder="Type client name"/>
+                <input aria-label="Type client name" style={{flex:1}} value={form.clientName||''} onChange={e=>set('clientName',e.target.value)} placeholder="Type client name"/>
                 {onSaveClient && form.clientName?.trim() && token && (() => {
                   // Decode JWT payload (no verify — server is the source of truth) to check role.
                   try { const p = JSON.parse(atob(token.split('.')[1])); if (p.role === 'admin' || p.role === 'editor' || p.role === 'superadmin') return (
-                    <Btn type="button" className="btn btn-ghost btn-sm" style={{fontSize:11, whiteSpace:'nowrap'}}
+                    <Btn type="button" className="btn btn-ghost btn-sm" style={{fontSize:12, whiteSpace:'nowrap'}}
                       onClick={()=>setSaveClientModal({fullName: form.clientName.trim(), shortName:'', type:'Government', address:'', remarks:''})}>
                       <span className="material-icons-round" style={{fontSize:14, verticalAlign:'middle', marginRight:4}}>save</span>Save to list
                     </Btn>
@@ -611,7 +611,7 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
             style={{width:16, height:16, accentColor:'var(--accent)', cursor:'pointer'}}/>
           <div>
             <div style={{fontSize:13, fontWeight:600}}>GESI</div>
-            <div style={{fontSize:11, color:'var(--text3)'}}>Gender Equality & Social Inclusion</div>
+            <div style={{fontSize:12, color:'var(--text3)'}}>Gender Equality & Social Inclusion</div>
           </div>
         </label>
         <label style={{display:'flex', alignItems:'center', gap:8, cursor:'pointer', userSelect:'none'}}>
@@ -619,7 +619,7 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
             style={{width:16, height:16, accentColor:'var(--blue,#3b82f6)', cursor:'pointer'}}/>
           <div>
             <div style={{fontSize:13, fontWeight:600}}>Residential</div>
-            <div style={{fontSize:11, color:'var(--text3)'}}>Trainees provided accommodation</div>
+            <div style={{fontSize:12, color:'var(--text3)'}}>Trainees provided accommodation</div>
           </div>
         </label>
         {/* Ongoing work belongs in the Current Portfolio — which is explicitly
@@ -632,7 +632,7 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
             style={{width:16, height:16, accentColor:'var(--green,#16a34a)', cursor:'pointer'}}/>
           <div>
             <div style={{fontSize:13, fontWeight:600}}>Currently running</div>
-            <div style={{fontSize:11, color:'var(--text3)'}}>Portfolio only, not yet counted as experience</div>
+            <div style={{fontSize:12, color:'var(--text3)'}}>Portfolio only, not yet counted as experience</div>
           </div>
         </label>
         <label style={{display:'flex', alignItems:'center', gap:8, cursor:'pointer', userSelect:'none'}}>
@@ -640,7 +640,7 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
             style={{width:16, height:16, accentColor:'var(--orange)', cursor:'pointer'}}/>
           <div>
             <div style={{fontSize:13, fontWeight:600}}>JV</div>
-            <div style={{fontSize:11, color:'var(--text3)'}}>Joint Venture assignment</div>
+            <div style={{fontSize:12, color:'var(--text3)'}}>Joint Venture assignment</div>
           </div>
         </label>
       </div>
@@ -703,7 +703,7 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
             </div>
             {form.referenceFile && (
               <div>
-                <input className="form-input" style={{fontSize:12}}
+                <input aria-label="File label" className="form-input" style={{fontSize:12}}
                   placeholder="File label (e.g. Experience Letter – CTEVT 2081)"
                   value={form.referenceFileName}
                   onChange={e=>set('referenceFileName', e.target.value)}/>
@@ -716,7 +716,7 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
               onClick={()=>openFileUrl(form.referenceFile)}/>
           )}
           {form.referenceFile && form.referenceFileName?.match(/\.pdf$/i) && (
-            <div style={{width:64, height:64, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', borderRadius:'var(--radius)', border:'1px solid var(--border)', background:'var(--bg2)', fontSize:11, color:'var(--text3)', flexShrink:0, cursor:'pointer'}}
+            <div style={{width:64, height:64, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', borderRadius:'var(--radius)', border:'1px solid var(--border)', background:'var(--bg2)', fontSize:12, color:'var(--text3)', flexShrink:0, cursor:'pointer'}}
               onClick={()=>{openFileViewer(form.referenceFile);}}>
               <span className="material-icons-round" style={{fontSize:24, color:'var(--error)'}}>picture_as_pdf</span>PDF
             </div>
@@ -808,11 +808,11 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
                       <span className="material-icons-round" style={{fontSize:15}}>edit_note</span>
                       Narrative text
                       {setCount > 0 && (
-                        <span style={{fontSize:11, fontWeight:700, background:'var(--accent)', color:'#fff',
+                        <span style={{fontSize:12, fontWeight:700, background:'var(--accent)', color:'#fff',
                           borderRadius:10, padding:'1px 7px'}}>{setCount} overridden</span>
                       )}
                     </span>
-                    <span style={{fontSize:11, color:'var(--text3)'}}>
+                    <span style={{fontSize:12, color:'var(--text3)'}}>
                       {showOverrides ? <><span className="material-icons-round" style={{fontSize:15, verticalAlign:'middle', marginRight:4}}>expand_less</span>Hide</> : <><span className="material-icons-round" style={{fontSize:15, verticalAlign:'middle', marginRight:4}}>expand_more</span>Written automatically — open to override</>}
                     </span>
                   </button>
@@ -880,7 +880,7 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
                   onAddNew={canManageOccs ? (name => setQuickAddOcc({name, occIdx:i})) : undefined}
                 />
               </td>
-              <td><input className="occ-in" value={occ.nameInLetter} placeholder="As written by client"
+              <td><input aria-label="As written by client" className="occ-in" value={occ.nameInLetter} placeholder="As written by client"
                 onChange={e=>setOcc(i,'nameInLetter',e.target.value)}/></td>
               <td>
                 <Select className="occ-in" value={occ.level||''} onChange={e=>setOcc(i,'level',e.target.value)}>
@@ -892,14 +892,14 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
                   <option value="Professional">Professional</option>
                 </Select>
               </td>
-              <td><input className="occ-in occ-num" type="number" value={occ.duration} onChange={e=>setOcc(i,'duration',e.target.value)}/></td>
-              <td><input className="occ-in occ-num" type="number" value={occ.trainees} onChange={e=>setOcc(i,'trainees',e.target.value)}/></td>
-              <td><input className="occ-in occ-num" type="number" value={occ.skillTestAppeared} onChange={e=>setOcc(i,'skillTestAppeared',e.target.value)}/></td>
+              <td><input aria-label="Duration" className="occ-in occ-num" type="number" value={occ.duration} onChange={e=>setOcc(i,'duration',e.target.value)}/></td>
+              <td><input aria-label="Trainees" className="occ-in occ-num" type="number" value={occ.trainees} onChange={e=>setOcc(i,'trainees',e.target.value)}/></td>
+              <td><input aria-label="Skill test appeared" className="occ-in occ-num" type="number" value={occ.skillTestAppeared} onChange={e=>setOcc(i,'skillTestAppeared',e.target.value)}/></td>
               <td>
-                <input className="occ-in occ-num" type="number" value={occ.skillTestPass} onChange={e=>setOcc(i,'skillTestPass',e.target.value)}/>
+                <input aria-label="Skill test passed" className="occ-in occ-num" type="number" value={occ.skillTestPass} onChange={e=>setOcc(i,'skillTestPass',e.target.value)}/>
                 {passRate(occ) && <div className="occ-derived">{passRate(occ)} pass</div>}
               </td>
-              <td><input className="occ-in occ-num" type="number" value={occ.employmentActual} onChange={e=>setOcc(i,'employmentActual',e.target.value)}/></td>
+              <td><input aria-label="Employed" className="occ-in occ-num" type="number" value={occ.employmentActual} onChange={e=>setOcc(i,'employmentActual',e.target.value)}/></td>
               <td>
                 <button type="button" className="occ-loc-btn" aria-expanded={open}
                   onClick={()=>setExpandedOcc(open ? null : (occ.id || i))}>
@@ -932,7 +932,7 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
             </div>
             {/* Per-occupation locations */}
             <div style={{background:'var(--bg2)', borderRadius:6, padding:'8px 10px'}}>
-              <div style={{fontSize:11, fontWeight:600, color:'var(--text2)', marginBottom:6}}>LOCATIONS</div>
+              <div style={{fontSize:12, fontWeight:600, color:'var(--text2)', marginBottom:6}}>LOCATIONS</div>
               {(occ.locations||[]).map((loc, li) => (
                 <div key={loc.id||li} style={{marginBottom:8,padding:'8px 10px',background:'var(--surface)',borderRadius:6,border:'1px solid var(--border)'}}>
                   <div style={{display:'grid', gridTemplateColumns:'1fr auto', gap:6, marginBottom:6, alignItems:'end'}}>
@@ -949,11 +949,11 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
                     <div>
                       <div style={{display:'flex',flexWrap:'wrap',gap:4,marginBottom:6}}>
                         {(loc.localLevels||[]).map(ll => (
-                          <span key={ll.name} style={{display:'inline-flex',alignItems:'center',gap:4,fontSize:11,fontWeight:500,
+                          <span key={ll.name} style={{display:'inline-flex',alignItems:'center',gap:4,fontSize:12,fontWeight:500,
                             background:'color-mix(in srgb,var(--primary) 12%,transparent)',color:'var(--primary)',
                             borderRadius:4,padding:'2px 6px'}}>
                             {ll.name}
-                            <button onClick={()=>removeOccLocLL(i,li,ll.name)} style={{background:'none',border:'none',cursor:'pointer',color:'var(--primary)',fontSize:11,padding:0,lineHeight:1,opacity:0.7}}><span className="material-icons-round" style={{fontSize:12}}>close</span></button>
+                            <button onClick={()=>removeOccLocLL(i,li,ll.name)} style={{background:'none',border:'none',cursor:'pointer',color:'var(--primary)',fontSize:12,padding:0,lineHeight:1,opacity:0.7}}><span className="material-icons-round" style={{fontSize:12}}>close</span></button>
                           </span>
                         ))}
                       </div>
@@ -964,7 +964,7 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
                 </div>
               ))}
               <div style={{display:'flex', gap:12, alignItems:'center', flexWrap:'wrap', marginTop:4}}>
-                <button onClick={()=>addOccLoc(i)} style={{fontSize:11,color:'var(--primary)',background:'none',border:'none',cursor:'pointer',padding:0}}>+ Add location row</button>
+                <button onClick={()=>addOccLoc(i)} style={{fontSize:12,color:'var(--primary)',background:'none',border:'none',cursor:'pointer',padding:0}}>+ Add location row</button>
                 <span style={{color:'var(--border)'}}>|</span>
                 <BulkDistrictPicker onAdd={(locs)=>setOcc(i,'locations',[...(occ.locations||[]),...locs.map(l=>({id:uid(),...l}))])}/>
               </div>

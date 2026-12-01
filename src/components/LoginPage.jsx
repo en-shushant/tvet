@@ -272,7 +272,7 @@ function AssignFirmsModal({ user, institutes, onSave, onClose }) {
         <div style={{padding:'16px 24px 24px'}}>
           <div className="search-wrap" style={{marginBottom:12}}>
             <span className="search-icon material-icons-round" style={{fontSize:16}}>search</span>
-            <input className="search-input" placeholder="Search firms…" value={search} autoFocus
+            <input aria-label="Search firms…" className="search-input" placeholder="Search firms…" value={search} autoFocus
               onChange={e=>setSearch(e.target.value)}/>
           </div>
           <div style={{maxHeight:320,overflowY:'auto',border:'1px solid var(--border)',borderRadius:8}}>
@@ -368,7 +368,7 @@ function UserModal({ user, institutes, isSuperAdmin, onSave, onClose }) {
                 }}/>
                 <span className="btn btn-secondary btn-sm"><span className="material-icons-round" style={{fontSize:14,verticalAlign:'middle',marginRight:4}}>photo_camera</span>{form.photo?'Change photo':'Upload photo'}</span>
               </label>
-              {form.photo && <span className="btn btn-ghost btn-sm" style={{cursor:'pointer',marginLeft:6}} onClick={()=>setForm(f=>({...f,photo:null}))}><span className="material-icons-round" style={{fontSize:14,verticalAlign:'middle',marginRight:4}}>close</span>Remove</span>}
+              {form.photo && <button type="button" className="btn btn-ghost btn-sm" style={{marginLeft:6}} onClick={()=>setForm(f=>({...f,photo:null}))}><span className="material-icons-round" style={{fontSize:14,verticalAlign:'middle',marginRight:4}}>close</span>Remove</button>}
             </div>
           </div>
           <div className="form-row">
@@ -417,7 +417,7 @@ function UserModal({ user, institutes, isSuperAdmin, onSave, onClose }) {
                   onChange={e => setForm(f=>({...f,can_access_hr:e.target.checked}))} />
                 <span>
                   Trainer pool access
-                  <span style={{ display: 'block', fontSize: 11, color: 'var(--text3)' }}>
+                  <span style={{ display: 'block', fontSize: 12, color: 'var(--text3)' }}>
                     Can see and edit trainers, support staff and their personal records
                   </span>
                 </span>
@@ -429,7 +429,7 @@ function UserModal({ user, institutes, isSuperAdmin, onSave, onClose }) {
                   onChange={e => setForm(f=>({...f,can_access_tenders:e.target.checked}))} />
                 <span>
                   Tenders access
-                  <span style={{ display: 'block', fontSize: 11, color: 'var(--text3)' }}>
+                  <span style={{ display: 'block', fontSize: 12, color: 'var(--text3)' }}>
                     Can see and prepare bids, bidders and teams. Filling a team also needs trainer pool access
                   </span>
                 </span>
@@ -517,7 +517,7 @@ function UserManagement({institutes, isSuperAdmin}) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
         <div className="search-wrap" style={{ flex: 1, maxWidth: 300 }}>
           <span className="search-icon material-icons-round" style={{fontSize:16}}>search</span>
-          <input className="search-input" placeholder="Search users…" value={search} onChange={e => setSearch(e.target.value)} />
+          <input aria-label="Search users…" className="search-input" placeholder="Search users…" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <Btn className="btn btn-primary btn-sm" onClick={() => setModal('add')}><span className="material-icons-round">add</span>Add user</Btn>
       </div>
@@ -542,7 +542,7 @@ function UserManagement({institutes, isSuperAdmin}) {
                     <div style={{display:'flex',alignItems:'center',gap:10}}>
                       {u.photo
                         ? <img src={u.photo} alt="" style={{width:32,height:32,borderRadius:'50%',objectFit:'cover',flexShrink:0}}/>
-                        : <div style={{width:32,height:32,borderRadius:'50%',background:`var(${tintFor(u.name)})`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:600,color:'var(--text)',flexShrink:0}}>{initialsFor(u.name)}</div>
+                        : <div style={{width:32,height:32,borderRadius:'50%',background:`var(${tintFor(u.name)})`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:12,fontWeight:600,color:'var(--text)',flexShrink:0}}>{initialsFor(u.name)}</div>
                       }
                       <span style={{fontWeight:500, whiteSpace:'nowrap'}}>{u.name}</span>
                     </div>
@@ -555,7 +555,7 @@ function UserManagement({institutes, isSuperAdmin}) {
                         {assignedInsts.length === 0
                           ? <span style={{fontSize:12,color:'var(--text3)'}}>None</span>
                           : assignedInsts.map(i => (
-                              <span key={i.id} title={i.name} style={{fontSize:11,fontWeight:700,fontFamily:'var(--font-mono)',
+                              <span key={i.id} title={i.name} style={{fontSize:12,fontWeight:700,fontFamily:'var(--font-mono)',
                                 background:'color-mix(in srgb, var(--primary) 12%, transparent)',
                                 color:'var(--primary)',borderRadius:4,padding:'2px 6px'}}>
                                 {i.acronym || i.name.slice(0,6)}
@@ -568,12 +568,12 @@ function UserManagement({institutes, isSuperAdmin}) {
                   <td>
                     <span className={`badge ${u.is_active ? 'badge-active' : 'badge-gray'}`}>{u.is_active ? 'Active' : 'Inactive'}</span>
                     {u.can_access_hr && (
-                      <span className="badge badge-info" style={{ fontSize:11, marginLeft: 4 }} title="Can open the trainer pool">
+                      <span className="badge badge-info" style={{ fontSize:12, marginLeft: 4 }} title="Can open the trainer pool">
                         Pool
                       </span>
                     )}
                     {u.can_access_tenders && (
-                      <span className="badge badge-purple" style={{ fontSize:11, marginLeft: 4 }} title="Can open tenders">
+                      <span className="badge badge-purple" style={{ fontSize:12, marginLeft: 4 }} title="Can open tenders">
                         Tenders
                       </span>
                     )}

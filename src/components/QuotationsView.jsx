@@ -89,7 +89,7 @@ function AgreementUpload({ value, onChange, token }) {
       {value && <a href={safeHref(value)} target="_blank" rel="noreferrer" style={{ fontSize:12, color:'var(--primary)', display:'flex', alignItems:'center', gap:3 }}><span className="material-icons-round" style={{fontSize:13}}>description</span>Agreement</a>}
       <label style={{ cursor: uploading ? 'wait' : 'pointer' }}>
         <input type="file" accept="image/*,application/pdf" style={{ display:'none' }} onChange={handle} disabled={uploading}/>
-        <span className="btn btn-ghost btn-sm" style={{ fontSize:11 }}>{uploading ? 'Uploading…' : value ? 'Replace' : '+ Agreement'}</span>
+        <span className="btn btn-ghost btn-sm" style={{ fontSize:12 }}>{uploading ? 'Uploading…' : value ? 'Replace' : '+ Agreement'}</span>
       </label>
     </div>
   );
@@ -200,7 +200,7 @@ function ContractsTab({ isAdmin, canEdit, token }) {
       <div style={{ display:'flex', gap:10, flexWrap:'wrap', alignItems:'center', marginBottom:16 }}>
         <div className="search-wrap" style={{ flex:1, minWidth:200 }}>
           <span className="material-icons-round search-icon" style={{fontSize:16}}>search</span>
-          <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search contract title or org…"/>
+          <input aria-label="Search contract title or org…" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search contract title or org…"/>
         </div>
         <Select value={filterFY} onChange={e=>setFilterFY(e.target.value)}
           style={{ width:'auto', minWidth:150, height:38 }}>
@@ -250,12 +250,12 @@ function ContractsTab({ isAdmin, canEdit, token }) {
                       {c.description && <span> · {c.description}</span>}
                     </div>
                   </div>
-                  <span style={{ fontSize:11, fontWeight:600, padding:'2px 10px', borderRadius:100, background:'var(--primary-light)', color:'var(--primary-dark)', flexShrink:0 }}>FY {c.fy}</span>
+                  <span style={{ fontSize:12, fontWeight:600, padding:'2px 10px', borderRadius:100, background:'var(--primary-light)', color:'var(--primary-dark)', flexShrink:0 }}>FY {c.fy}</span>
                   {awarded
-                    ? <span style={{ fontSize:11, fontWeight:600, padding:'2px 10px', borderRadius:100, background:'var(--success-light)', color:'var(--success)', flexShrink:0 }}>
+                    ? <span style={{ fontSize:12, fontWeight:600, padding:'2px 10px', borderRadius:100, background:'var(--success-light)', color:'var(--success)', flexShrink:0 }}>
                         Awarded · {fmtNPR(awarded.contract_amount)}
                       </span>
-                    : <span style={{ fontSize:11, color:'var(--text3)', flexShrink:0 }}>{c.quotation_count} quote{c.quotation_count!==1?'s':''}</span>
+                    : <span style={{ fontSize:12, color:'var(--text3)', flexShrink:0 }}>{c.quotation_count} quote{c.quotation_count!==1?'s':''}</span>
                   }
                   {canEdit && (
                     <div style={{ display:'flex', gap:2, flexShrink:0 }} onClick={e=>e.stopPropagation()}>
@@ -271,7 +271,7 @@ function ContractsTab({ isAdmin, canEdit, token }) {
                     {/* Sub-header */}
                     <div style={{ display:'flex', gap:8, padding:'7px 20px', background:'var(--bg)', borderBottom:'1px solid var(--border)' }}>
                       {['FIRM','QUOTE DATE','QUOTED (NPR)','STATUS','CONTRACT AMT (EX-VAT)','AGREEMENT',''].map((h,i) => (
-                        <div key={i} style={{ fontSize:11, fontWeight:700, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'.5px',
+                        <div key={i} style={{ fontSize:12, fontWeight:700, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'.5px',
                           flex: i===0?2:i===4||i===5?1.5:0,
                           width: i===1?110:i===2?120:i===3?84:i===6?60:undefined, flexShrink:0 }}>
                           {h}
@@ -288,12 +288,12 @@ function ContractsTab({ isAdmin, canEdit, token }) {
                           <div style={{ flex:2, fontWeight:600, fontSize:13 }}>
                             {q.institute_acronym && <span style={{color:'var(--text3)',fontWeight:500}}>[{q.institute_acronym}] </span>}
                             {q.institute_name}
-                            <span style={{ fontSize:11, color:'var(--text3)', marginLeft:6 }}>FY {q.shortlist_fy}</span>
+                            <span style={{ fontSize:12, color:'var(--text3)', marginLeft:6 }}>FY {q.shortlist_fy}</span>
                           </div>
                           <div style={{ width:110, fontSize:13, color:'var(--text2)', flexShrink:0 }}>{fmtDate(q.quotation_date)}</div>
                           <div style={{ width:120, fontSize:13, fontWeight:600, flexShrink:0 }}>{q.quoted_amount!=null?Number(q.quoted_amount).toLocaleString():'—'}</div>
                           <div style={{ width:84, flexShrink:0 }}>
-                            <span style={{ fontSize:11, fontWeight:600, padding:'2px 8px', borderRadius:100, background:c2.bg, color:c2.cl }}>{q.status}</span>
+                            <span style={{ fontSize:12, fontWeight:600, padding:'2px 8px', borderRadius:100, background:c2.bg, color:c2.cl }}>{q.status}</span>
                           </div>
                           <div style={{ flex:1.5 }}>
                             {q.status==='Awarded'
@@ -416,7 +416,7 @@ function ClientCombobox({ clients, value, onChange }) {
           Organization (Client)
         </span>
         <div style={{ display:'flex', alignItems:'center', paddingTop:18, paddingBottom:6 }}>
-          <input ref={inputRef} value={query}
+          <input aria-label="Search" ref={inputRef} value={query}
             onChange={e => { setQuery(e.target.value); onChange(''); setOpen(true); }}
             onFocus={() => { setFocused(true); setOpen(true); }}
             style={{ flex:1, border:'none', outline:'none', background:'transparent', fontSize:16, color:'var(--text)', fontFamily:'inherit', minWidth:0 }}/>

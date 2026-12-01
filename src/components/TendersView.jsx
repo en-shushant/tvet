@@ -223,7 +223,7 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
       <div style={{ display: 'flex', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
         <div className="search-wrap" style={{ flex: 1, minWidth: 220 }}>
           <span className="search-icon material-icons-round" style={{ fontSize: 16 }}>search</span>
-          <input value={search} onChange={e => setSearch(e.target.value)}
+          <input aria-label="Search by title or reference number…" value={search} onChange={e => setSearch(e.target.value)}
             placeholder="Search by title or reference number…" />
         </div>
         {firms.length > 1 && (
@@ -282,7 +282,7 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
                         font: 'inherit', fontWeight: 600, fontSize: 13, color: 'var(--primary)', textAlign: 'left' }}>
                       {root.title}
                     </button>
-                    <div style={{ fontSize: 11, color: 'var(--text3)' }}>
+                    <div style={{ fontSize: 12, color: 'var(--text3)' }}>
                       {[root.client_full_name || root.client_name_manual, latest.reference_no || root.reference_no,
                         root.fy && `FY ${root.fy}`].filter(Boolean).join(' · ')}
                     </div>
@@ -291,7 +291,7 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
                     {latest.bidders?.length
                       ? latest.bidders.map(b => b.display_name || b.label).join(' · ')
                       : <span style={{ color: 'var(--text3)' }}>None yet</span>}
-                    <div style={{ fontSize:11, color: 'var(--text3)' }}>
+                    <div style={{ fontSize:12, color: 'var(--text3)' }}>
                       {latest.proposed_count || 0} proposed
                     </div>
                   </td>
@@ -299,7 +299,7 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
                     <div className="tw-chain" style={{ marginTop: 0, flexWrap: 'nowrap' }}>
                       {chain.map((s, i) => (
                         <span key={s.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                          {i > 0 && <span style={{ color: 'var(--text3)', fontSize: 11 }}>→</span>}
+                          {i > 0 && <span style={{ color: 'var(--text3)', fontSize: 12 }}>→</span>}
                           <button type="button" className={`tw-stage${s.id === latest.id ? ' is-here' : ''}`}
                             style={{ cursor: 'pointer' }} onClick={() => openAt(s.id)}>{s.stage}</button>
                         </span>
@@ -309,7 +309,7 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
                   <td className="mono" style={{ fontSize:12 }}>
                     {latest.submission_date || '—'}
                     {latest.submission_time && (
-                      <div style={{ fontSize:11, color: 'var(--text3)' }}>{latest.submission_time}</div>
+                      <div style={{ fontSize:12, color: 'var(--text3)' }}>{latest.submission_time}</div>
                     )}
                   </td>
                   <td><StatusBadge tone={STATUS_TONE[latest.status] || 'neutral'}>{latest.status}</StatusBadge></td>

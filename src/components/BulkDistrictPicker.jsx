@@ -4,6 +4,7 @@ import SearchableSelect from './ui/SearchableSelect.jsx';
 
 import { Btn } from '../md.jsx';
 import Select from './ui/Select.jsx';
+import { pressable } from '../utils/a11y';
 
 function DistrictMultiPicker({onAdd, buttonLabel='+ Add districts'}) {
   const [open, setOpen] = useState(false);
@@ -32,13 +33,13 @@ function DistrictMultiPicker({onAdd, buttonLabel='+ Add districts'}) {
   };
 
   if (!open) return (
-    <button onClick={()=>setOpen(true)} style={{fontSize:11,color:'var(--blue)',background:'none',border:'none',cursor:'pointer',padding:0}}>{buttonLabel}</button>
+    <button onClick={()=>setOpen(true)} style={{fontSize:12,color:'var(--blue)',background:'none',border:'none',cursor:'pointer',padding:0}}>{buttonLabel}</button>
   );
 
   return (
     <div style={{background:'var(--surface)', border:'1px solid var(--primary)', borderRadius:8, padding:'10px 12px', marginTop:4, width:'100%'}}>
       <div style={{display:'flex', gap:6, alignItems:'center', marginBottom:8}}>
-        <input value={search} onChange={e=>{setSearch(e.target.value);setBrowseProvince('');}}
+        <input aria-label="Search districts across all provinces…" value={search} onChange={e=>{setSearch(e.target.value);setBrowseProvince('');}}
           placeholder="Search districts across all provinces…" style={{flex:1, fontSize:12}}/>
         <Select value={browseProvince} onChange={e=>{setBrowseProvince(e.target.value);setSearch('');}} style={{fontSize:12, padding:'4px 6px'}}>
           <option value="">All provinces</option>
@@ -50,8 +51,8 @@ function DistrictMultiPicker({onAdd, buttonLabel='+ Add districts'}) {
       {selected.length > 0 && (
         <div style={{display:'flex', flexWrap:'wrap', gap:4, marginBottom:8}}>
           {selected.map(s => (
-            <span key={s.province+s.district} onClick={()=>toggle(s.province,s.district)}
-              style={{fontSize:11, padding:'2px 8px', borderRadius:10, background:'var(--accent)', color:'#fff', cursor:'pointer'}}>
+            <span key={s.province+s.district} {...pressable(()=>toggle(s.province,s.district))} aria-label={`Remove ${s.district}`}
+              style={{fontSize:12, padding:'2px 8px', borderRadius:10, background:'var(--accent)', color:'#fff', cursor:'pointer'}}>
               {s.district} <span className="material-icons-round" style={{fontSize:13,verticalAlign:'middle'}}>close</span>
             </span>
           ))}
@@ -60,10 +61,10 @@ function DistrictMultiPicker({onAdd, buttonLabel='+ Add districts'}) {
       <div style={{display:'flex', flexWrap:'wrap', gap:5, maxHeight:180, overflowY:'auto'}}>
         {filteredDistricts.map(d => (
           <button key={d.province+d.district} onClick={()=>toggle(d.province,d.district)}
-            style={{fontSize:11, padding:'3px 8px', borderRadius:10, border:'1px solid var(--border)',
+            style={{fontSize:12, padding:'3px 8px', borderRadius:10, border:'1px solid var(--border)',
               background: isSelected(d.province,d.district) ? 'var(--accent)' : 'var(--bg2)',
               color: isSelected(d.province,d.district) ? '#fff' : 'var(--text1)', cursor:'pointer'}}>
-            {d.district}{!browseProvince && !search && <span style={{fontSize:11, opacity:0.6, marginLeft:3}}>{d.province.split(' ')[0]}</span>}
+            {d.district}{!browseProvince && !search && <span style={{fontSize:12, opacity:0.6, marginLeft:3}}>{d.province.split(' ')[0]}</span>}
           </button>
         ))}
       </div>

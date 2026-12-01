@@ -102,7 +102,7 @@ function NSTBBulkPage({instituteName, onSave, onBack}) {
     finally { setSaving(false); }
   };
 
-  const thS = {fontSize:11, fontWeight:600, color:'var(--text3)', padding:'6px 8px', background:'var(--bg2)', borderBottom:'1px solid var(--border)', whiteSpace:'nowrap'};
+  const thS = {fontSize:12, fontWeight:600, color:'var(--text3)', padding:'6px 8px', background:'var(--bg2)', borderBottom:'1px solid var(--border)', whiteSpace:'nowrap'};
   const tdS = {padding:'5px 4px', verticalAlign:'middle'};
 
   return (
@@ -124,7 +124,7 @@ function NSTBBulkPage({instituteName, onSave, onBack}) {
 
       {/* Shared letter details */}
       <div style={{background:'var(--bg2)', border:'1px solid var(--border)', borderRadius:8, padding:'14px 16px', marginBottom:20}}>
-        <div style={{fontSize:11, fontWeight:600, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'0.8px', marginBottom:12}}>Letter details (shared for all rows)</div>
+        <div style={{fontSize:12, fontWeight:600, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'0.8px', marginBottom:12}}>Letter details (shared for all rows)</div>
         <div className="form-row form-row-3" style={{marginBottom:8}}>
           <div className="form-group" style={{marginBottom:0}}><label>Fiscal year *</label>
             <SearchableSelect value={shared.fy} onChange={v=>setS('fy',v)} options={FISCAL_YEARS.slice().reverse().map(fy=>({value:fy,label:`${fy} (${fyToAD(fy)})`}))}/>
@@ -169,19 +169,19 @@ function NSTBBulkPage({instituteName, onSave, onBack}) {
               const passRate = (parseInt(row.appeared)>0 && parseInt(row.pass)>=0) ? ((parseInt(row.pass)/parseInt(row.appeared))*100).toFixed(1) : null;
               return (
                 <tr key={row._id} style={{borderBottom:'1px solid var(--border)', background: idx%2===0?'var(--surface)':'var(--bg)'}}>
-                  <td style={{...tdS, textAlign:'center', color:'var(--text3)', fontSize:11}}>{idx+1}</td>
+                  <td style={{...tdS, textAlign:'center', color:'var(--text3)', fontSize:12}}>{idx+1}</td>
                   <td style={tdS}>
                     <SearchableSelect value={row.occupation} onChange={v=>setOcc(row._id,'occupation',v)} placeholder="— Select occupation —"
                       options={OCCUPATIONS.map(o=>({value:o.name, label:o.name}))}/>
                   </td>
                   <td style={tdS}>
-                    <Select value={row.level} onChange={e=>setOcc(row._id,'level',e.target.value)} style={{fontSize:11, width:'100%'}}>
+                    <Select value={row.level} onChange={e=>setOcc(row._id,'level',e.target.value)} style={{fontSize:12, width:'100%'}}>
                       {NSTB_LEVELS.map(l=><option key={l}>{l}</option>)}
                     </Select>
                   </td>
-                  <td style={tdS}><input type="number" value={row.applied} onChange={e=>setOcc(row._id,'applied',e.target.value===''?'':parseInt(e.target.value))} style={{fontSize:11, width:'100%'}}/></td>
-                  <td style={tdS}><input type="number" value={row.appeared} onChange={e=>setOcc(row._id,'appeared',e.target.value===''?'':parseInt(e.target.value))} style={{fontSize:11, width:'100%'}}/></td>
-                  <td style={tdS}><input type="number" value={row.pass} onChange={e=>setOcc(row._id,'pass',e.target.value===''?'':parseInt(e.target.value))} style={{fontSize:11, width:'100%'}}/></td>
+                  <td style={tdS}><input aria-label="Applied" type="number" value={row.applied} onChange={e=>setOcc(row._id,'applied',e.target.value===''?'':parseInt(e.target.value))} style={{fontSize:12, width:'100%'}}/></td>
+                  <td style={tdS}><input aria-label="Appeared" type="number" value={row.appeared} onChange={e=>setOcc(row._id,'appeared',e.target.value===''?'':parseInt(e.target.value))} style={{fontSize:12, width:'100%'}}/></td>
+                  <td style={tdS}><input aria-label="Passed" type="number" value={row.pass} onChange={e=>setOcc(row._id,'pass',e.target.value===''?'':parseInt(e.target.value))} style={{fontSize:12, width:'100%'}}/></td>
                   <td style={{...tdS, textAlign:'center', fontWeight:600, color: passRate>70?'var(--green)':passRate>50?'var(--accent)':'var(--red)'}}>
                     {passRate ? passRate+'%' : '—'}
                   </td>

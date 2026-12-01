@@ -41,13 +41,13 @@ function SelectedTop({ items, onRemove, onClear, label = 'Selected' }) {
     <div style={{marginBottom:10, border:'1px solid var(--border)', borderRadius:10,
       background:'var(--bg,#f8fafc)', padding:'8px 10px'}}>
       <div style={{display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, marginBottom:6}}>
-        <span style={{fontSize:11, fontWeight:700, color:'var(--text3)', letterSpacing:'.4px', textTransform:'uppercase'}}>
+        <span style={{fontSize:12, fontWeight:700, color:'var(--text3)', letterSpacing:'.4px', textTransform:'uppercase'}}>
           {label} · {items.length}
         </span>
         {onClear && (
           <button onClick={onClear}
             style={{background:'none', border:'none', cursor:'pointer', color:'var(--text3)',
-              fontSize:11, fontWeight:600, padding:0}}>Clear</button>
+              fontSize:12, fontWeight:600, padding:0}}>Clear</button>
         )}
       </div>
       <div style={{display:'flex', flexWrap:'wrap', gap:6}}>
@@ -950,13 +950,13 @@ function ReportsView({ institutes, clients, embedded = false }) {
         )}
         <div style={{display:'flex', gap:16, flexWrap:'wrap'}}>
           <div>
-            <div style={{fontSize:11, fontWeight:600, color:'var(--text3)', marginBottom:5}}>REPORT FAMILY</div>
+            <div style={{fontSize:12, fontWeight:600, color:'var(--text3)', marginBottom:5}}>REPORT FAMILY</div>
             <Select className="form-input" style={{width:'auto', minWidth:200}} value={familyId} onChange={e => setFamilyId(e.target.value)}>
               {REPORT_FAMILIES.map(fam => <option key={fam.id} value={fam.id}>{fam.label}</option>)}
             </Select>
           </div>
           <div>
-            <div style={{fontSize:11, fontWeight:600, color:'var(--text3)', marginBottom:5}}>REPORT TYPE</div>
+            <div style={{fontSize:12, fontWeight:600, color:'var(--text3)', marginBottom:5}}>REPORT TYPE</div>
             <Select className="form-input" style={{width:'auto', minWidth:260}} value={reportId} onChange={e => setReportId(e.target.value)}>
               {family.reports.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
             </Select>
@@ -992,12 +992,12 @@ function ReportsView({ institutes, clients, embedded = false }) {
                     <div style={{marginBottom:10, border:'1px solid var(--border)', borderRadius:10,
                       background:'var(--bg,#f8fafc)', padding:'8px 10px'}}>
                       <div style={{display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, marginBottom:6}}>
-                        <span style={{fontSize:11, fontWeight:700, color:'var(--text3)', letterSpacing:'.4px', textTransform:'uppercase'}}>
+                        <span style={{fontSize:12, fontWeight:700, color:'var(--text3)', letterSpacing:'.4px', textTransform:'uppercase'}}>
                           Selected · {fwInstIds.length}{fwInstIds.length > 1 ? ' — mark the lead firm' : ''}
                         </span>
                         <button onClick={() => { setFwInstIds([]); setFwLeadId(null); }}
                           style={{background:'none', border:'none', cursor:'pointer', color:'var(--text3)',
-                            fontSize:11, fontWeight:600, padding:0}}>Clear</button>
+                            fontSize:12, fontWeight:600, padding:0}}>Clear</button>
                       </div>
                       {fwInstIds.map(id => {
                         const inst = institutes.find(x => x.id === id);
@@ -1010,7 +1010,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
                                 flexShrink:0, cursor:'pointer', whiteSpace:'nowrap'}}
                                 title={isLead ? 'Lead firm' : 'Mark as lead firm'}>
                                 <input type="radio" name="fw-lead" checked={isLead} onChange={() => setFwLeadId(id)} style={{margin:0}}/>
-                                <span style={{fontSize:11, fontWeight:700, width:30, display:'inline-block',
+                                <span style={{fontSize:12, fontWeight:700, width:30, display:'inline-block',
                                   color: isLead ? 'var(--primary)' : 'var(--text3)'}}>
                                   {isLead ? 'LEAD' : 'JV'}
                                 </span>
@@ -1030,7 +1030,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
                     </div>
                   )}
 
-                  <input className="form-input" value={fwInstSearch} onChange={e => setFwInstSearch(e.target.value)}
+                  <input aria-label="Search firms…" className="form-input" value={fwInstSearch} onChange={e => setFwInstSearch(e.target.value)}
                     placeholder="Search firms…" style={{width:'100%', marginBottom:8}}/>
                   <div className="multi-select-list" style={{maxHeight:260, overflowY:'auto'}}>
                     {institutes.filter(i => !fwInstSearch || i.name.toLowerCase().includes(fwInstSearch.toLowerCase()) || (i.acronym||'').toLowerCase().includes(fwInstSearch.toLowerCase())).map(i => (
@@ -1053,7 +1053,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
                     })()}
                     onRemove={() => setSelectedInst('')}
                   />
-                  <input className="form-input" value={firmSearch} onChange={e => setFirmSearch(e.target.value)}
+                  <input aria-label="Search firms…" className="form-input" value={firmSearch} onChange={e => setFirmSearch(e.target.value)}
                     placeholder="Search firms…" style={{width:'100%', marginBottom:8}}/>
                   <div className="multi-select-list" style={{maxHeight:300, overflowY:'auto'}}>
                     {institutes
@@ -1084,7 +1084,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
                     onRemove={(id) => toggleEnssureOcc(id)}
                     onClear={() => setEnssureOccIds([])}
                   />
-                  <input className="form-input" value={enssureOccSearch} onChange={e => setEnssureOccSearch(e.target.value)}
+                  <input aria-label="Search…" className="form-input" value={enssureOccSearch} onChange={e => setEnssureOccSearch(e.target.value)}
                     placeholder="Search…" style={{marginBottom:8}}/>
                   <div className="multi-select-list" style={{maxHeight:220, overflowY:'auto'}}>
                     {occupations.filter(o => !enssureOccSearch || o.name.toLowerCase().includes(enssureOccSearch.toLowerCase())).map(o => (
@@ -1105,7 +1105,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
                     onRemove={toggleSpecificOcc}
                     onClear={() => setEoiSpecificOccs([])}
                   />
-                  <input className="form-input" value={occSearch} onChange={e => setOccSearch(e.target.value)}
+                  <input aria-label="Search…" className="form-input" value={occSearch} onChange={e => setOccSearch(e.target.value)}
                     placeholder="Search…" style={{marginBottom:8}}/>
                   <div className="multi-select-list" style={{maxHeight:220, overflowY:'auto'}}>
                     {allMasterOccNames.filter(n => !occSearch || n.toLowerCase().includes(occSearch.toLowerCase())).map(name => (
@@ -1126,7 +1126,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
                     onRemove={toggleOcc}
                     onClear={() => setSelectedOccs([])}
                   />
-                  <input className="form-input" value={occSearch} onChange={e => setOccSearch(e.target.value)}
+                  <input aria-label="Search…" className="form-input" value={occSearch} onChange={e => setOccSearch(e.target.value)}
                     placeholder="Search…" style={{marginBottom:8}}/>
                   <div className="multi-select-list" style={{maxHeight:220, overflowY:'auto'}}>
                     {(report.hasToolsPicker ? allMasterOccNames : allOccNames).filter(n => !occSearch || n.toLowerCase().includes(occSearch.toLowerCase())).map(name => (
@@ -1147,7 +1147,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
                     onRemove={toggleOcc}
                     onClear={() => setSelectedOccs([])}
                   />
-                  <input className="form-input" value={toolsOccSearch2} onChange={e => setToolsOccSearch2(e.target.value)}
+                  <input aria-label="Search…" className="form-input" value={toolsOccSearch2} onChange={e => setToolsOccSearch2(e.target.value)}
                     placeholder="Search…" style={{marginBottom:8}}/>
                   <div className="multi-select-list" style={{maxHeight:220, overflowY:'auto'}}>
                     {allMasterOccNames.filter(n => !toolsOccSearch2 || n.toLowerCase().includes(toolsOccSearch2.toLowerCase())).map(name => (
@@ -1171,7 +1171,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
                     onRemove={toggleToolsOcc}
                     onClear={() => setToolsOccIds([])}
                   />
-                  <input className="form-input" value={toolsOccSearch} onChange={e => setToolsOccSearch(e.target.value)}
+                  <input aria-label="Search…" className="form-input" value={toolsOccSearch} onChange={e => setToolsOccSearch(e.target.value)}
                     placeholder="Search…" style={{marginBottom:8}}/>
                   <div className="multi-select-list" style={{maxHeight:260, overflowY:'auto'}}>
                     {occupations.filter(o => !toolsOccSearch || o.name.toLowerCase().includes(toolsOccSearch.toLowerCase())).map(o => (
@@ -1214,7 +1214,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
               {familyId === 'enssure' && fullInst && (
                 <div>
                   <div style={{fontWeight:600, fontSize:14, marginBottom:8}}>D2/D3 — Tools Occupation</div>
-                  <input className="form-input" value={enssureToolsOccSearch} onChange={e => setEnssureToolsOccSearch(e.target.value)}
+                  <input aria-label="Search occupation…" className="form-input" value={enssureToolsOccSearch} onChange={e => setEnssureToolsOccSearch(e.target.value)}
                     placeholder="Search occupation…" style={{marginBottom:8}}/>
                   <Select className="form-input" style={{width:'100%', marginBottom:10}}
                     value={enssureToolsOccId} onChange={e => setEnssureToolsOccId(e.target.value)}>
@@ -1225,14 +1225,14 @@ function ReportsView({ institutes, clients, embedded = false }) {
                   </Select>
                   <div style={{display:'flex', gap:16, flexWrap:'wrap'}}>
                     <div>
-                      <div style={{fontSize:11, fontWeight:600, color:'var(--text3)', marginBottom:5}}>LEVEL</div>
+                      <div style={{fontSize:12, fontWeight:600, color:'var(--text3)', marginBottom:5}}>LEVEL</div>
                       <Select className="form-input" style={{width:'auto', minWidth:140}} value={enssureToolsLevel} onChange={e => setEnssureToolsLevel(e.target.value)}>
                         <option>N/A</option><option>Level 1</option><option>Level 2</option><option>Level 3</option><option>Professional</option><option>Technician</option>
                       </Select>
                     </div>
                     <div>
-                      <div style={{fontSize:11, fontWeight:600, color:'var(--text3)', marginBottom:5}}>EVENTS (MULTIPLIER)</div>
-                      <input type="number" min="1" className="form-input" style={{width:100}} value={enssureEvents}
+                      <div style={{fontSize:12, fontWeight:600, color:'var(--text3)', marginBottom:5}}>EVENTS (MULTIPLIER)</div>
+                      <input aria-label="Number of events" type="number" min="1" className="form-input" style={{width:100}} value={enssureEvents}
                         onChange={e => setEnssureEvents(Math.max(1, parseInt(e.target.value) || 1))}/>
                     </div>
                   </div>
@@ -1276,8 +1276,8 @@ function ReportsView({ institutes, clients, embedded = false }) {
                     <>
                       <div style={{display:'flex', alignItems:'center', gap:8, marginBottom:6}}>
                         <span style={{flex:1}}/>
-                        <span style={{width:132, flexShrink:0, fontSize:11, fontWeight:700, color:'var(--text3)', letterSpacing:'.4px'}}>LEVEL</span>
-                        <span style={{width:76, flexShrink:0, fontSize:11, fontWeight:700, color:'var(--text3)', letterSpacing:'.4px'}}>EVENTS</span>
+                        <span style={{width:132, flexShrink:0, fontSize:12, fontWeight:700, color:'var(--text3)', letterSpacing:'.4px'}}>LEVEL</span>
+                        <span style={{width:76, flexShrink:0, fontSize:12, fontWeight:700, color:'var(--text3)', letterSpacing:'.4px'}}>EVENTS</span>
                       </div>
                       {eoiOccIds.map(id => {
                         const o = occupations.find(x => x.id === id);
@@ -1297,7 +1297,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
                                 <option>N/A</option><option>Level 1</option><option>Level 2</option>
                                 <option>Level 3</option><option>Professional</option><option>Technician</option>
                               </Select>
-                              <input type="number" min="1" className="form-input" value={n}
+                              <input aria-label="Count" type="number" min="1" className="form-input" value={n}
                                 style={{width:76, flexShrink:0}}
                                 onChange={e => setEoiEventsByOcc(prev => ({
                                   ...prev, [id]: Math.max(1, parseInt(e.target.value) || 1),
@@ -1328,14 +1328,14 @@ function ReportsView({ institutes, clients, embedded = false }) {
                 <div style={{display:'flex', flexDirection:'column', gap:16}}>
                   <div style={{display:'flex', gap:16, flexWrap:'wrap'}}>
                     <div>
-                      <div style={{fontSize:11, fontWeight:600, color:'var(--text3)', marginBottom:5}}>LEVEL</div>
+                      <div style={{fontSize:12, fontWeight:600, color:'var(--text3)', marginBottom:5}}>LEVEL</div>
                       <Select className="form-input" style={{width:'auto', minWidth:160}} value={toolsLevel} onChange={e => setToolsLevel(e.target.value)}>
                         <option value="">— Select level —</option>
                         <option>N/A</option><option>Level 1</option><option>Level 2</option><option>Level 3</option><option>Professional</option>
                       </Select>
                     </div>
                     <div>
-                      <div style={{fontSize:11, fontWeight:600, color:'var(--text3)', marginBottom:5}}>LAYOUT</div>
+                      <div style={{fontSize:12, fontWeight:600, color:'var(--text3)', marginBottom:5}}>LAYOUT</div>
                       <Select className="form-input" style={{width:'auto', minWidth:180}} value={toolsLayout} onChange={e => setToolsLayout(e.target.value)}>
                         <option value="combined">Combined table</option>
                         <option value="separate_sections">Separate sections</option>
@@ -1343,8 +1343,8 @@ function ReportsView({ institutes, clients, embedded = false }) {
                       </Select>
                     </div>
                     <div>
-                      <div style={{fontSize:11, fontWeight:600, color:'var(--text3)', marginBottom:5}}>NUMBER OF GROUPS</div>
-                      <input type="number" min="1" className="form-input" style={{width:100}}
+                      <div style={{fontSize:12, fontWeight:600, color:'var(--text3)', marginBottom:5}}>NUMBER OF GROUPS</div>
+                      <input aria-label="Number of groups" type="number" min="1" className="form-input" style={{width:100}}
                         value={numGroups} onChange={e => setNumGroups(Math.max(1, parseInt(e.target.value) || 1))}/>
                     </div>
                   </div>
@@ -1445,7 +1445,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
 
               {allFYs.length > 0 && (
                 <div>
-                  <div style={{fontSize:11, fontWeight:600, color:'var(--text3)', marginBottom:8}}
+                  <div style={{fontSize:12, fontWeight:600, color:'var(--text3)', marginBottom:8}}
                     title={report.hasTurnoverFY ? 'Fiscal years of the assignments shown in the experience sections' : undefined}>
                     {report.hasTurnoverFY ? 'EXPERIENCE FY' : 'FY RANGE'}
                   </div>
@@ -1468,7 +1468,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
 
               {report.hasTurnoverFY && allFYs.length > 0 && (
                 <div>
-                  <div style={{fontSize:11, fontWeight:600, color:'var(--text3)', marginBottom:8}}
+                  <div style={{fontSize:12, fontWeight:600, color:'var(--text3)', marginBottom:8}}
                     title="Fiscal years of the turnover rows in 4(A) Financial Capacity">TURNOVER FY</div>
                   <div style={{display:'flex', alignItems:'center', gap:8}}>
                     <Select className="form-input" style={{width:'auto', minWidth:100}} value={turnFromFY} onChange={e => setTurnFromFY(e.target.value)}>
@@ -1489,7 +1489,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
 
               {report.hasPortfolioFY && allFYs.length > 0 && (
                 <div>
-                  <div style={{fontSize:11, fontWeight:600, color:'var(--text3)', marginBottom:8}}
+                  <div style={{fontSize:12, fontWeight:600, color:'var(--text3)', marginBottom:8}}
                     title="Fiscal years of the assignments shown in B.1 Current Portfolio">PORTFOLIO FY</div>
                   <div style={{display:'flex', alignItems:'center', gap:8}}>
                     <Select className="form-input" style={{width:'auto', minWidth:100}} value={portfolioFromFY} onChange={e => setPortfolioFromFY(e.target.value)}>
@@ -1513,7 +1513,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
                   proof of who is asking. */}
               {restrictedCount > 0 && (
                 <div>
-                  <div style={{fontSize:11, fontWeight:600, color:'var(--text3)', marginBottom:8}}>RESTRICTED ASSIGNMENTS</div>
+                  <div style={{fontSize:12, fontWeight:600, color:'var(--text3)', marginBottom:8}}>RESTRICTED ASSIGNMENTS</div>
                   <label className="multi-select-item" style={{alignItems:'flex-start'}}>
                     <input type="checkbox" checked={includeRestricted}
                       onChange={() => setIncludeRestricted(v => !v)}/>
@@ -1522,7 +1522,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
                         <span className="material-icons-round" style={{fontSize:14, lineHeight:1}}>lock</span>
                         Include {restrictedCount} superadmin-only assignment{restrictedCount > 1 ? 's' : ''}
                       </span>
-                      <span style={{display:'block', fontSize:11, color:'var(--text3)', marginTop:2}}>
+                      <span style={{display:'block', fontSize:12, color:'var(--text3)', marginTop:2}}>
                         {includeRestricted
                           ? 'Uncheck before exporting a copy for anyone outside.'
                           : `Left out of every table, total and export in this report.`}
@@ -1533,7 +1533,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
               )}
 
               <div>
-                <div style={{fontSize:11, fontWeight:600, color:'var(--text3)', marginBottom:8}}
+                <div style={{fontSize:12, fontWeight:600, color:'var(--text3)', marginBottom:8}}
                   title={family.selfFilters ? 'Narrows 3(B) Specific Experience only' : undefined}>TRAINING DURATION</div>
                 <Select className="form-input" style={{width:'auto', minWidth:200}} value={filterDuration} onChange={e => setFilterDuration(e.target.value)}>
                   <option value="">All trainings</option>
@@ -1545,7 +1545,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
 
               {!isMultiInst && fullInst && allTrainingTypes.length > 0 && (
                 <div>
-                  <div style={{fontSize:11, fontWeight:600, color:'var(--text3)', marginBottom:8}}>TRAINING TYPE</div>
+                  <div style={{fontSize:12, fontWeight:600, color:'var(--text3)', marginBottom:8}}>TRAINING TYPE</div>
                   <div className="multi-select-list">
                     {allTrainingTypes.map(t => (
                       <label key={t} className="multi-select-item">
@@ -1559,7 +1559,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
 
               {(fullInst || isMultiInst) && allDonorTypes.length > 0 && (
                 <div>
-                  <div style={{fontSize:11, fontWeight:600, color:'var(--text3)', marginBottom:8}}>DONOR TYPE</div>
+                  <div style={{fontSize:12, fontWeight:600, color:'var(--text3)', marginBottom:8}}>DONOR TYPE</div>
                   <div className="multi-select-list">
                     {allDonorTypes.map(t => (
                       <label key={t} className="multi-select-item">
@@ -1573,7 +1573,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
 
               {!isMultiInst && fullInst && report.id === 'det1' && (
                 <div>
-                  <div style={{fontSize:11, fontWeight:600, color:'var(--text3)', marginBottom:8}}>ARRANGE ASSIGNMENTS</div>
+                  <div style={{fontSize:12, fontWeight:600, color:'var(--text3)', marginBottom:8}}>ARRANGE ASSIGNMENTS</div>
                   <div className="tw-seg" role="group" aria-label="Arrange assignments">
                     {[['fy', 'By fiscal year'], ['client', 'By client']].map(([id, label]) => (
                       <button key={id} type="button" aria-pressed={arrangeBy === id} onClick={() => setArrangeBy(id)}>{label}</button>
@@ -1589,7 +1589,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
 
               {!isMultiInst && fullInst && report.id === 'h2' && (
                 <div>
-                  <div style={{fontSize:11, fontWeight:600, color:'var(--text3)', marginBottom:8}}>SORT BY</div>
+                  <div style={{fontSize:12, fontWeight:600, color:'var(--text3)', marginBottom:8}}>SORT BY</div>
                   <Select className="form-input" style={{width:'auto', minWidth:180}} value={sortBy} onChange={e => setSortBy(e.target.value)}>
                     <option value="default">Data order</option>
                     <option value="alpha">Alphabetical</option>
@@ -1622,7 +1622,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
                       <input type="checkbox"
                         checked={selectedIds === null || selectedIds.includes(exp.id)}
                         onChange={() => toggleSelected(exp.id)}/>
-                      <span>{exp.assignmentName || '(unnamed)'} <span style={{color:'var(--text3)', fontSize:11}}>· {exp.fy}</span>
+                      <span>{exp.assignmentName || '(unnamed)'} <span style={{color:'var(--text3)', fontSize:12}}>· {exp.fy}</span>
                         {/* Which of the listed assignments are the restricted
                             ones, so the export is a considered choice rather
                             than whatever happened to be ticked. */}
@@ -1690,7 +1690,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
                   <div style={{display:'flex', alignItems:'center', gap:10, flexWrap:'wrap'}}>
                     <span style={{fontWeight:600, fontSize:14}}>{report.label}</span>
                     <span style={{fontSize:12, color:'var(--text3)'}}>{fwInstIds.length} firm{fwInstIds.length !== 1 ? 's' : ''}</span>
-                    {fyRangeLabel && <span style={{fontSize:11, color:'var(--primary)', background:'var(--primary-light,#eff6ff)', borderRadius:4, padding:'1px 7px'}}>{fyRangeLabel}</span>}
+                    {fyRangeLabel && <span style={{fontSize:12, color:'var(--primary)', background:'var(--primary-light,#eff6ff)', borderRadius:4, padding:'1px 7px'}}>{fyRangeLabel}</span>}
                     {report.id === 'fw2' && (
                       <div style={{display:'flex', alignItems:'center', gap:10, marginLeft:'auto'}}>
                         <label style={{display:'flex', alignItems:'center', gap:5, fontSize:12, cursor:'pointer', whiteSpace:'nowrap'}}>
@@ -1699,8 +1699,8 @@ function ReportsView({ institutes, clients, embedded = false }) {
                         </label>
                         {nstbComparative && (
                           <div style={{display:'flex', alignItems:'center', gap:5}}>
-                            <label style={{fontSize:12, whiteSpace:'nowrap', color:'var(--text3)'}}>Threshold ≥</label>
-                            <input type="number" min="0" placeholder="e.g. 50" value={nstbThreshold}
+                            <label style={{fontSize:12, whiteSpace:'nowrap', color:'var(--text3)'}} htmlFor="rv-threshold">Threshold ≥</label>
+                            <input id="rv-threshold" type="number" min="0" placeholder="e.g. 50" value={nstbThreshold}
                               onChange={e => setNstbThreshold(e.target.value)}
                               style={{width:70, fontSize:12, padding:'2px 6px', border:'1px solid var(--border)', borderRadius:4}}/>
                           </div>
@@ -1730,8 +1730,8 @@ function ReportsView({ institutes, clients, embedded = false }) {
                     const allOccs = [...new Set(firmData.flatMap(f => Object.keys(f.byOcc)))].sort();
                     if (!allOccs.length) return null;
 
-                    const TH2 = { color:'#111', background:'#dce6f1', padding:'6px 8px', border:'1px solid #aab8c8', fontWeight:600, fontSize:11, textAlign:'center' };
-                    const TD2 = { color:'#111', padding:'5px 8px', border:'1px solid #c8d4e0', fontSize:11 };
+                    const TH2 = { color:'#111', background:'#dce6f1', padding:'6px 8px', border:'1px solid #aab8c8', fontWeight:600, fontSize:12, textAlign:'center' };
+                    const TD2 = { color:'#111', padding:'5px 8px', border:'1px solid #c8d4e0', fontSize:12 };
                     const TDN2 = { ...TD2, textAlign:'right' };
                     const threshold = nstbThreshold !== '' ? parseInt(nstbThreshold) : null;
 
@@ -1739,7 +1739,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
                       <div style={{overflowX:'auto'}}>
                         <div style={{fontWeight:600, fontSize:13, marginBottom:10}}>
                           Comparative — Appeared Trainees by Occupation &amp; Firm
-                          {fyRangeLabel && <span style={{fontWeight:400, fontSize:11, marginLeft:8, color:'var(--text3)'}}>({fyRangeLabel})</span>}
+                          {fyRangeLabel && <span style={{fontWeight:400, fontSize:12, marginLeft:8, color:'var(--text3)'}}>({fyRangeLabel})</span>}
                         </div>
                         <table className="data-table" style={{borderCollapse:'collapse', width:'100%', minWidth: firmData.length * 120 + 200}}>
                           <thead>
@@ -1748,7 +1748,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
                               {firmData.map(f => (
                                 <th key={f.id} style={TH2}>
                                   <div>{f.name}</div>
-                                  <div style={{fontWeight:400, fontSize:11, color:'#555'}}>Appeared</div>
+                                  <div style={{fontWeight:400, fontSize:12, color:'#555'}}>Appeared</div>
                                 </th>
                               ))}
                             </tr>
@@ -1811,7 +1811,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
               <>
                 <div style={{display:'flex', alignItems:'center', gap:10, flexWrap:'wrap'}}>
                   <span style={{fontWeight:600, fontSize:14}}>{report.label}</span>
-                  {fyRangeLabel && <span style={{fontSize:11, color:'var(--primary)', background:'var(--primary-light,#eff6ff)', borderRadius:4, padding:'1px 7px'}}>{fyRangeLabel}</span>}
+                  {fyRangeLabel && <span style={{fontSize:12, color:'var(--primary)', background:'var(--primary-light,#eff6ff)', borderRadius:4, padding:'1px 7px'}}>{fyRangeLabel}</span>}
                   {!isAggregate && <span style={{fontSize:12, color:'var(--text3)'}}>{activeExps.length} assignment{activeExps.length !== 1 ? 's' : ''}</span>}
                 </div>
 
@@ -1839,7 +1839,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
                           return (
                             <tr key={exp.id}>
                               {family.renderRowCells(exp, clients, report.id, i)}
-                              <td style={{fontSize:11}}>
+                              <td style={{fontSize:12}}>
                                 {missing.length > 0
                                   ? <span style={{color:'var(--warning)'}} title={`Missing: ${missing.join(', ')}`}><span className="material-icons-round" style={{fontSize:12,verticalAlign:'middle'}}>warning</span> {missing.length} field{missing.length !== 1 ? 's' : ''}</span>
                                   : <span style={{color:'var(--green)'}}><span className="material-icons-round" style={{fontSize:12,verticalAlign:'middle'}}>check_circle</span></span>}

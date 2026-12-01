@@ -38,9 +38,9 @@ function AgreementUpload({ value, onChange, token }) {
       )}
       <label style={{cursor: uploading ? 'wait' : 'pointer'}}>
         <input type="file" accept="image/*,application/pdf" style={{display:'none'}} onChange={handleFile} disabled={uploading}/>
-        <span className="btn btn-ghost btn-sm" style={{fontSize:11}}>{uploading ? 'Uploading…' : value ? 'Replace' : 'Upload Agreement'}</span>
+        <span className="btn btn-ghost btn-sm" style={{fontSize:12}}>{uploading ? 'Uploading…' : value ? 'Replace' : 'Upload Agreement'}</span>
       </label>
-      {err && <span style={{fontSize:11, color:'#c0391e'}}>{err}</span>}
+      {err && <span style={{fontSize:12, color:'#c0391e'}}>{err}</span>}
     </div>
   );
 }
@@ -253,15 +253,15 @@ export function ContractsPanel({ clientId, clientNameManual, groupRows, canEdit,
                     <div style={{fontWeight:600, fontSize:13, color:'var(--text)'}}>{c.title}</div>
                     {c.description && <div style={{fontSize:12, color:'var(--text3)', marginTop:1}}>{c.description}</div>}
                   </div>
-                  <span style={{fontSize:11, fontWeight:600, padding:'2px 9px', borderRadius:100, background:'var(--primary-light)', color:'var(--primary-dark)', flexShrink:0}}>
+                  <span style={{fontSize:12, fontWeight:600, padding:'2px 9px', borderRadius:100, background:'var(--primary-light)', color:'var(--primary-dark)', flexShrink:0}}>
                     FY {c.fy}
                   </span>
                   {awarded && (
-                    <span style={{fontSize:11, fontWeight:600, padding:'2px 9px', borderRadius:100, background:'var(--success-light)', color:'var(--success)', flexShrink:0}}>
+                    <span style={{fontSize:12, fontWeight:600, padding:'2px 9px', borderRadius:100, background:'var(--success-light)', color:'var(--success)', flexShrink:0}}>
                       Awarded · NPR {Number(awarded.contract_amount || 0).toLocaleString()}
                     </span>
                   )}
-                  <span style={{fontSize:11, color:'var(--text3)', flexShrink:0}}>{c.quotation_count} quote{c.quotation_count !== 1 ? 's' : ''}</span>
+                  <span style={{fontSize:12, color:'var(--text3)', flexShrink:0}}>{c.quotation_count} quote{c.quotation_count !== 1 ? 's' : ''}</span>
                   {canEdit && (
                     <div style={{display:'flex', gap:2, flexShrink:0}} onClick={e => e.stopPropagation()}>
                       <button title="Edit contract" onClick={() => setCModal({type:'edit', data:c})}
@@ -287,11 +287,11 @@ export function ContractsPanel({ clientId, clientNameManual, groupRows, canEdit,
                   <div style={{background:'var(--surface)', borderTop:'1px solid var(--border)'}}>
                     {/* Quotation header */}
                     <div style={{display:'flex', alignItems:'center', gap:8, padding:'7px 32px', background:'var(--bg)', borderBottom:'1px solid var(--border)'}}>
-                      <div style={{flex:2, fontSize:11, fontWeight:700, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'.5px'}}>Firm</div>
-                      <div style={{width:110, fontSize:11, fontWeight:700, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'.5px', flexShrink:0}}>Quote Date</div>
-                      <div style={{width:130, fontSize:11, fontWeight:700, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'.5px', flexShrink:0}}>Quoted (NPR)</div>
-                      <div style={{width:80, fontSize:11, fontWeight:700, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'.5px', flexShrink:0}}>Status</div>
-                      <div style={{flex:1, fontSize:11, fontWeight:700, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'.5px'}}>Contract Amt (ex-VAT)</div>
+                      <div style={{flex:2, fontSize:12, fontWeight:700, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'.5px'}}>Firm</div>
+                      <div style={{width:110, fontSize:12, fontWeight:700, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'.5px', flexShrink:0}}>Quote Date</div>
+                      <div style={{width:130, fontSize:12, fontWeight:700, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'.5px', flexShrink:0}}>Quoted (NPR)</div>
+                      <div style={{width:80, fontSize:12, fontWeight:700, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'.5px', flexShrink:0}}>Status</div>
+                      <div style={{flex:1, fontSize:12, fontWeight:700, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'.5px'}}>Contract Amt (ex-VAT)</div>
                       <div style={{width:90, flexShrink:0}}></div>
                     </div>
 
@@ -309,7 +309,7 @@ export function ContractsPanel({ clientId, clientNameManual, groupRows, canEdit,
                               {q.institute_acronym ? <span style={{color:'var(--text3)', fontWeight:500}}>[{q.institute_acronym}] </span> : null}
                               {q.institute_name}
                             </span>
-                            <span style={{fontSize:11, color:'var(--text3)', marginLeft:6}}>FY {q.shortlist_fy}</span>
+                            <span style={{fontSize:12, color:'var(--text3)', marginLeft:6}}>FY {q.shortlist_fy}</span>
                           </div>
                           <div style={{width:110, fontSize:13, color:'var(--text2)', flexShrink:0}}>
                             {fmtDate(q.quotation_date)}
@@ -318,7 +318,7 @@ export function ContractsPanel({ clientId, clientNameManual, groupRows, canEdit,
                             {q.quoted_amount != null ? Number(q.quoted_amount).toLocaleString() : '—'}
                           </div>
                           <div style={{width:80, flexShrink:0}}>
-                            <span style={{fontSize:11, fontWeight:600, padding:'2px 8px', borderRadius:100, background:sc.bg, color:sc.color}}>
+                            <span style={{fontSize:12, fontWeight:600, padding:'2px 8px', borderRadius:100, background:sc.bg, color:sc.color}}>
                               {q.status}
                             </span>
                           </div>
@@ -330,7 +330,7 @@ export function ContractsPanel({ clientId, clientNameManual, groupRows, canEdit,
                                 </span>
                                 {q.agreement_doc && (
                                   <a href={safeHref(q.agreement_doc)} target="_blank" rel="noreferrer"
-                                    style={{display:'block', fontSize:11, color:'var(--primary)', marginTop:2}}>
+                                    style={{display:'block', fontSize:12, color:'var(--primary)', marginTop:2}}>
                                     <span className="material-icons-round" style={{fontSize:12, verticalAlign:'middle'}}>description</span> Agreement
                                   </a>
                                 )}

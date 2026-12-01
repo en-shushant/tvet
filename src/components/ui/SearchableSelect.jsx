@@ -36,16 +36,16 @@ export function DropdownPanel({ anchor, search, setSearch, filtered, value, onCh
       background:bg, border:`1px solid ${border}`, borderRadius:10,
       boxShadow:'var(--shadow-lg)', overflow:'hidden'}}>
       <div style={{padding:'6px 8px', borderBottom:`1px solid ${border}`}}>
-        <input autoFocus value={search} onChange={e => setSearch(e.target.value)}
+        <input aria-label="Search…" autoFocus value={search} onChange={e => setSearch(e.target.value)}
           onKeyDown={handleKey}
           placeholder="Search…" style={{width:'100%', border:'none', background:'transparent',
             outline:'none', fontSize:13, color:text1, boxSizing:'border-box'}}/>
       </div>
-      <div ref={listRef} style={{maxHeight:220, overflowY:'auto'}}>
+      <div ref={listRef} role="listbox" style={{maxHeight:220, overflowY:'auto'}}>
         {filtered.length === 0
           ? <div style={{padding:'10px 12px', color:text3, fontSize:12}}>No results</div>
           : filtered.map((o, idx) => (
-              <div key={o.value} onClick={() => { onChange(o.value); setOpen(false); }}
+              <div key={o.value} role="option" aria-selected={o.value == value} onClick={() => { onChange(o.value); setOpen(false); }}
                 style={{padding:'7px 12px', cursor:'pointer', fontSize:13,
                   color: text1, fontWeight: o.value == value ? 600 : undefined,
                   background: idx === hlIdx ? hlBg : o.value == value ? bg2 : 'transparent',

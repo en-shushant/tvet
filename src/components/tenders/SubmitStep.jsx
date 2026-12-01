@@ -322,8 +322,8 @@ function VariantForm({ variant, firms, onSave, onClose }) {
         </div>
       </div>
       <div className="form-group">
-        <label>Text</label>
-        <textarea rows={9} value={form.body || ''} onChange={e => set('body', e.target.value)}
+        <label htmlFor="submit-body">Text</label>
+        <textarea id="submit-body" rows={9} value={form.body || ''} onChange={e => set('body', e.target.value)}
           style={{ fontFamily: 'var(--font)', fontSize:13, lineHeight: 1.5 }} />
       </div>
     </Modal>

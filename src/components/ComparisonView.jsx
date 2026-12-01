@@ -130,7 +130,7 @@ function ComparisonView({institutes, clients}) {
           <span style={{fontWeight:700, color:'#fff', fontSize:14}}>{label}</span>
           {!isJV && inst && <StatusBadge status={inst.status}/>}
           {isJV && (
-            <span style={{fontSize:11, color:'rgba(255,255,255,0.6)', marginLeft:4}}>
+            <span style={{fontSize:12, color:'rgba(255,255,255,0.6)', marginLeft:4}}>
               {instList.map(i => i.acronym || i.name.split(' ')[0]).join(' · ')}
             </span>
           )}
@@ -151,7 +151,7 @@ function ComparisonView({institutes, clients}) {
             ...(avgTurnover>0 ? [[isJV?'Combined turnover':'Avg turnover/yr', `NPR ${fmt(avgTurnover)}`, 'var(--amber)']] : []),
           ].map(([lbl,val,color],i) => (
             <div key={i} style={{flex:1, padding:'12px 14px', borderRight:'1px solid var(--border)', textAlign:'center'}}>
-              <div style={{fontSize:11, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'0.5px', marginBottom:4}}>{lbl}</div>
+              <div style={{fontSize:12, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'0.5px', marginBottom:4}}>{lbl}</div>
               <div style={{fontSize:18, fontWeight:700, fontFamily:'var(--font-serif)', color}}>{val||'—'}</div>
             </div>
           ))}
@@ -204,7 +204,7 @@ function ComparisonView({institutes, clients}) {
           <span className="material-icons-round" style={{fontSize:16, color:'var(--text3)'}}>balance</span>
           <span className="filter-panel-header-title">Compare</span>
           {activeFilterCount > 0 && (
-            <span style={{marginLeft:'auto', background:'var(--accent)', color:'#fff', borderRadius:10, fontSize:11, fontWeight:700, padding:'1px 7px'}}>
+            <span style={{marginLeft:'auto', background:'var(--accent)', color:'#fff', borderRadius:10, fontSize:12, fontWeight:700, padding:'1px 7px'}}>
               {activeFilterCount}
             </span>
           )}
@@ -240,15 +240,15 @@ function ComparisonView({institutes, clients}) {
           <div className="filter-section">
             <div className="filter-label">Occupation</div>
             {allOccs.length === 0
-              ? <div style={{fontSize:11, color:'var(--text3)', padding:'4px 0'}}>Select institutes first</div>
+              ? <div style={{fontSize:12, color:'var(--text3)', padding:'4px 0'}}>Select institutes first</div>
               : <>
-                  <input value={occSearch} onChange={e=>setOccSearch(e.target.value)} placeholder="Search…"
+                  <input aria-label="Search…" value={occSearch} onChange={e=>setOccSearch(e.target.value)} placeholder="Search…"
                     style={{width:'100%', fontSize:12, padding:'5px 8px', marginBottom:6, boxSizing:'border-box'}}/>
                   <div className="multi-select-list">
                     {allOccs.filter(o=>!occSearch||o.toLowerCase().includes(occSearch.toLowerCase())).map(o=>(
                       <label key={o} className="multi-select-item">
                         <input type="checkbox" checked={selectedOccs.includes(o)} onChange={()=>toggleOcc(o)}/>
-                        <span style={{fontSize:11, lineHeight:1.3}}>{o}</span>
+                        <span style={{fontSize:12, lineHeight:1.3}}>{o}</span>
                       </label>
                     ))}
                   </div>

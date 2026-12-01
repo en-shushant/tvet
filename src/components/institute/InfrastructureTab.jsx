@@ -105,14 +105,14 @@ export function InfrastructureTab({ instituteId, token, canEdit }) {
               <tr key={row.id}>
                 <td style={tdS}>{i+1}</td>
                 {['particular','description','unit','size'].map(f=>(
-                  <td key={f} style={tdS}><input style={inp} value={editForm[f]} onChange={e=>setEditForm(p=>({...p,[f]:e.target.value}))} /></td>
+                  <td key={f} style={tdS}><input aria-label={f} style={inp} value={editForm[f]} onChange={e=>setEditForm(p=>({...p,[f]:e.target.value}))} /></td>
                 ))}
                 <td style={tdS}>
                   <Select style={inp} value={editForm.ownership} onChange={e=>setEditForm(p=>({...p,ownership:e.target.value}))}>
                     {OWNERSHIP_OPTS.map(o=><option key={o}>{o}</option>)}
                   </Select>
                 </td>
-                <td style={tdS}><input style={inp} value={editForm.remark} onChange={e=>setEditForm(p=>({...p,remark:e.target.value}))} /></td>
+                <td style={tdS}><input aria-label="Remark" style={inp} value={editForm.remark} onChange={e=>setEditForm(p=>({...p,remark:e.target.value}))} /></td>
                 <td style={tdS}>
                   <Btn className="btn btn-primary btn-sm" style={{marginRight:4}} onClick={saveEdit}>Save</Btn>
                   <Btn className="btn btn-ghost btn-sm" onClick={cancelEdit}>Cancel</Btn>
@@ -164,16 +164,16 @@ export function InfrastructureTab({ instituteId, token, canEdit }) {
                 {bulkRows.map((r, i) => (
                   <tr key={i}>
                     <td style={{...tdS, textAlign:'center', color:'var(--text3)', width:36}}>{rows.length + i + 1}</td>
-                    <td style={tdS}><input style={inp} placeholder="e.g. Classroom" value={r.particular} onChange={e=>updateBulk(i,'particular',e.target.value)} /></td>
-                    <td style={tdS}><input style={inp} value={r.description} onChange={e=>updateBulk(i,'description',e.target.value)} /></td>
-                    <td style={tdS}><input style={inp} value={r.unit} onChange={e=>updateBulk(i,'unit',e.target.value)} /></td>
-                    <td style={tdS}><input style={inp} value={r.size} onChange={e=>updateBulk(i,'size',e.target.value)} /></td>
+                    <td style={tdS}><input aria-label="Particular" style={inp} placeholder="e.g. Classroom" value={r.particular} onChange={e=>updateBulk(i,'particular',e.target.value)} /></td>
+                    <td style={tdS}><input aria-label="Description" style={inp} value={r.description} onChange={e=>updateBulk(i,'description',e.target.value)} /></td>
+                    <td style={tdS}><input aria-label="Unit" style={inp} value={r.unit} onChange={e=>updateBulk(i,'unit',e.target.value)} /></td>
+                    <td style={tdS}><input aria-label="Size" style={inp} value={r.size} onChange={e=>updateBulk(i,'size',e.target.value)} /></td>
                     <td style={tdS}>
                       <Select style={inp} value={r.ownership} onChange={e=>updateBulk(i,'ownership',e.target.value)}>
                         {OWNERSHIP_OPTS.map(o=><option key={o}>{o}</option>)}
                       </Select>
                     </td>
-                    <td style={tdS}><input style={inp} value={r.remark} onChange={e=>updateBulk(i,'remark',e.target.value)} /></td>
+                    <td style={tdS}><input aria-label="Remark" style={inp} value={r.remark} onChange={e=>updateBulk(i,'remark',e.target.value)} /></td>
                     <td style={{...tdS, textAlign:'center'}}>
                       <Btn className="btn btn-danger btn-sm" onClick={()=>removeBulkRow(i)} disabled={bulkRows.length===1}><span className="material-icons-round" style={{fontSize:16}}>close</span></Btn>
                     </td>

@@ -92,7 +92,7 @@ function InstituteForm({institute, onSave, onClose, isSuperAdmin}) {
             }}/>
             <span className="btn btn-secondary btn-sm">{form.logo ? <><span className="material-icons-round" style={{fontSize:14,verticalAlign:'middle',marginRight:4}}>sync</span>Change logo</> : <><span className="material-icons-round" style={{fontSize:14,verticalAlign:'middle',marginRight:4}}>photo_camera</span>Upload logo</>}</span>
           </label>
-          {form.logo && <span className="btn btn-ghost btn-sm" style={{cursor:'pointer'}} onClick={()=>set('logo',null)}><span className="material-icons-round" style={{fontSize:14,verticalAlign:'middle',marginRight:4}}>close</span>Remove</span>}
+          {form.logo && <button type="button" className="btn btn-ghost btn-sm" onClick={()=>set('logo',null)}><span className="material-icons-round" style={{fontSize:14,verticalAlign:'middle',marginRight:4}}>close</span>Remove</button>}
         </div>
         <div className="input-hint">PNG or JPG shown on the institute card. Max ~500 KB recommended.</div>
       </div>
@@ -175,7 +175,7 @@ function InstituteForm({institute, onSave, onClose, isSuperAdmin}) {
             onChange={e=>set('longitude',e.target.value)} placeholder="e.g. 85.3240" step="any"/>
         </div>
       </div>
-      <div style={{fontSize:11, color:'var(--text3)', marginTop:-8, marginBottom:16}}>
+      <div style={{fontSize:12, color:'var(--text3)', marginTop:-8, marginBottom:16}}>
         <span className="material-icons-round" style={{fontSize:14,verticalAlign:'middle',marginRight:4}}>lightbulb</span> From Google Maps: right-click your location → copy the coordinates shown at top, or copy from the URL.
       </div>
       </div>}
@@ -215,7 +215,7 @@ function InstituteForm({institute, onSave, onClose, isSuperAdmin}) {
               <span className="material-icons-round" style={{fontSize:16}}>auto_awesome</span>
               Auto-fill templates
             </span>
-            <span style={{fontSize:11, color:'var(--text3)'}}>
+            <span style={{fontSize:12, color:'var(--text3)'}}>
               {showTpl ? <><span className="material-icons-round" style={{fontSize:15, verticalAlign:'middle', marginRight:4}}>expand_less</span>Hide</> : <><span className="material-icons-round" style={{fontSize:15, verticalAlign:'middle', marginRight:4}}>expand_more</span>Show — wording used by this firm’s assignments</>}
             </span>
           </button>
@@ -236,7 +236,7 @@ function InstituteForm({institute, onSave, onClose, isSuperAdmin}) {
                       {slot.variations.map(v => <MdOption key={v.id} value={v.id}>{v.label}</MdOption>)}
                     </MdSelect>
                     {chosen && (
-                      <div style={{fontSize:11, color:'var(--text2)', background:'var(--bg2)',
+                      <div style={{fontSize:12, color:'var(--text2)', background:'var(--bg2)',
                         border:'1px solid var(--border)', borderRadius:'var(--radius)',
                         padding:'7px 10px', marginTop:6, fontStyle:'italic',
                         whiteSpace:'pre-wrap', lineHeight:1.5}}>
@@ -261,7 +261,7 @@ function InstituteForm({institute, onSave, onClose, isSuperAdmin}) {
                   Show the number of events on each job (“Conducted 12 training events for CTEVT.”)
                 </label>
                 {activityPreview && (
-                  <div style={{fontSize:11, color:'var(--text2)', background:'var(--bg2)', border:'1px solid var(--border)',
+                  <div style={{fontSize:12, color:'var(--text2)', background:'var(--bg2)', border:'1px solid var(--border)',
                     borderRadius:'var(--radius)', padding:'7px 10px', marginTop:8, whiteSpace:'pre-wrap', lineHeight:1.5}}>
                     <div style={{fontStyle:'normal', fontWeight:600, marginBottom:4}}>{activityPreview.label}</div>
                     {form.cvShowEvents !== false && <div style={{fontStyle:'italic'}}>• Conducted {'{events}'} training events for {'{clients}'}.</div>}
@@ -289,7 +289,7 @@ function InstituteForm({institute, onSave, onClose, isSuperAdmin}) {
             <span className="material-icons-round" style={{fontSize:16}}>business</span>
             EOI / Bolpatra profile
           </span>
-          <span style={{fontSize:11, color:'var(--text3)'}}>
+          <span style={{fontSize:12, color:'var(--text3)'}}>
             {showEoi ? <><span className="material-icons-round" style={{fontSize:15, verticalAlign:'middle', marginRight:4}}>expand_less</span>Hide</> : <><span className="material-icons-round" style={{fontSize:15, verticalAlign:'middle', marginRight:4}}>expand_more</span>Show — used in the Applicant's Information Form</>}
           </span>
         </button>
@@ -347,9 +347,9 @@ function InstituteForm({institute, onSave, onClose, isSuperAdmin}) {
                 <div style={{display:'flex', flexDirection:'column', gap:8, marginBottom:8}}>
                   {form.keyStaff.map((s, i) => (
                     <div key={i} style={{display:'flex', gap:8, alignItems:'center'}}>
-                      <input className="form-input" style={{flex:1}} placeholder="Name"
+                      <input aria-label="Name" className="form-input" style={{flex:1}} placeholder="Name"
                         value={s.name||''} onChange={e=>updateKeyStaff(i,'name',e.target.value)}/>
-                      <input className="form-input" style={{flex:1}} placeholder="Position — e.g. Team Leader"
+                      <input aria-label="Position" className="form-input" style={{flex:1}} placeholder="Position — e.g. Team Leader"
                         value={s.position||''} onChange={e=>updateKeyStaff(i,'position',e.target.value)}/>
                       <button type="button" onClick={()=>removeKeyStaff(i)} aria-label={`Remove ${s.name || 'staff member'}`}
                         style={{background:'none', border:'none', cursor:'pointer', color:'var(--text3)', padding:4, flexShrink:0}}>

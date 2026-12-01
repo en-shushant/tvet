@@ -4,6 +4,7 @@ import { api } from '../utils/api.js';
 import Modal from './ui/Modal.jsx';
 import { ErrorBanner } from './ui/Modal.jsx';
 import { Btn, MdTextField, MdSelect, MdOption } from '../md.jsx';
+import { pressable } from '../utils/a11y';
 
 function LocationsEditor({token}) {
   const [provinces, setProvinces] = useState([]);
@@ -88,7 +89,7 @@ function LocationsEditor({token}) {
             <Btn className="btn btn-primary btn-sm" onClick={()=>setModal({type:'addProvince'})}>+</Btn>
           </div>
           {provinces.map(p=>(
-            <div key={p.id} onClick={()=>{setSelProvince(p.id);setSelDistrict(null);}}
+            <div key={p.id} {...pressable(()=>{setSelProvince(p.id);setSelDistrict(null);})} aria-pressed={selProvince===p.id}
               style={{padding:'8px 14px',cursor:'pointer',background:selProvince===p.id?'var(--primary-light)':'',borderBottom:'1px solid var(--border)',display:'flex',alignItems:'center',justifyContent:'space-between',gap:6}}>
               <span style={{fontSize:13,fontWeight:selProvince===p.id?600:400}}>{p.name}</span>
               <div style={{display:'flex',gap:4,flexShrink:0}}>
@@ -107,7 +108,7 @@ function LocationsEditor({token}) {
               <Btn className="btn btn-primary btn-sm" onClick={()=>setModal({type:'addDistrict'})}>+</Btn>
             </div>
             {(province.districts||[]).map(d=>(
-              <div key={d.id} onClick={()=>setSelDistrict(d.id)}
+              <div key={d.id} {...pressable(()=>setSelDistrict(d.id))} aria-pressed={selDistrict===d.id}
                 style={{padding:'8px 14px',cursor:'pointer',background:selDistrict===d.id?'var(--primary-light)':'',borderBottom:'1px solid var(--border)',display:'flex',alignItems:'center',justifyContent:'space-between',gap:6}}>
                 <span style={{fontSize:13,fontWeight:selDistrict===d.id?600:400}}>{d.name}</span>
                 <div style={{display:'flex',gap:4,flexShrink:0}}>
@@ -131,9 +132,9 @@ function LocationsEditor({token}) {
               <tbody>
                 {(district.local_levels||[]).map((ll,i)=>(
                   <tr key={ll.id}>
-                    <td className="mono text-muted" style={{fontSize:11}}>{i+1}</td>
+                    <td className="mono text-muted" style={{fontSize:12}}>{i+1}</td>
                     <td style={{fontSize:13}}>{ll.name}</td>
-                    <td><span style={{fontSize:11,background:'var(--primary-light)',borderRadius:4,padding:'1px 6px'}}>{ll.type}</span></td>
+                    <td><span style={{fontSize:12,background:'var(--primary-light)',borderRadius:4,padding:'1px 6px'}}>{ll.type}</span></td>
                     <td style={{display:'flex',gap:4}}>
                       <Btn className="btn btn-ghost btn-sm" onClick={()=>setModal({type:'editLL',item:ll})}><span className="material-icons-round" style={{fontSize:14}}>edit</span></Btn>
                       <Btn className="btn btn-danger btn-sm" onClick={()=>del(`/locations/local-levels/${ll.id}`,load)}><span className="material-icons-round" style={{fontSize:14}}>delete</span></Btn>

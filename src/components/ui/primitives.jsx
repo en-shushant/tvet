@@ -130,7 +130,7 @@ export function PillTabs({ tabs, value, onChange, ariaLabel = 'Sections' }) {
             style={{flex:'0 0 auto', padding:'0 14px', display:'inline-flex', alignItems:'center', gap:6}}>
             {t.label}
             {t.badge != null && (
-              <span style={{fontSize:11, fontWeight:500, opacity: active ? .7 : .6}}>{t.badge}</span>
+              <span style={{fontSize:12, fontWeight:500, opacity: active ? .7 : .6}}>{t.badge}</span>
             )}
           </button>
         );

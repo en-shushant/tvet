@@ -40,27 +40,27 @@ function ShortlistDocUpload({ value, onChange, token }) {
             {isPdf ? (
               <a href={safeHref(value)} target="_blank" rel="noreferrer" style={{ height: 56, width: 56, border: '1px solid var(--border)', borderRadius: 6, background: '#fff8f0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, textDecoration: 'none' }}>
                 <span className="material-icons-round" style={{fontSize:20, color:'var(--text3)'}}>description</span>
-                <span style={{ fontSize:11, color: 'var(--text3)', fontWeight: 600 }}>PDF</span>
+                <span style={{ fontSize:12, color: 'var(--text3)', fontWeight: 600 }}>PDF</span>
               </a>
             ) : (
               <a href={safeHref(value)} target="_blank" rel="noreferrer">
                 <img src={value} alt="" style={{ height: 56, maxWidth: 80, objectFit: 'contain', border: '1px solid var(--border)', borderRadius: 6, background: '#fff', padding: 2 }}/>
               </a>
             )}
-            <button onClick={() => onChange(null)} style={{ position: 'absolute', top: -6, right: -6, width: 18, height: 18, borderRadius: '50%', background: '#e53935', color: '#fff', border: 'none', cursor: 'pointer', fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><span className="material-icons-round" style={{fontSize:12}}>close</span></button>
+            <button onClick={() => onChange(null)} style={{ position: 'absolute', top: -6, right: -6, width: 18, height: 18, borderRadius: '50%', background: '#e53935', color: '#fff', border: 'none', cursor: 'pointer', fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}><span className="material-icons-round" style={{fontSize:12}}>close</span></button>
           </div>
         ) : (
           <div style={{ height: 56, width: 56, border: '1px dashed var(--border)', borderRadius: 6, background: 'var(--bg2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <span style={{ fontSize: 11, color: 'var(--text3)' }}>None</span>
+            <span style={{ fontSize: 12, color: 'var(--text3)' }}>None</span>
           </div>
         )}
         <label style={{ cursor: uploading ? 'wait' : 'pointer' }}>
           <input type="file" accept={ACCEPT} style={{ display: 'none' }} onChange={handleFile} disabled={uploading}/>
           <span className="btn btn-secondary btn-sm">{uploading ? 'Uploading…' : value ? 'Change' : 'Upload'}</span>
         </label>
-        {value && <span className="btn btn-ghost btn-sm" style={{ cursor: 'pointer' }} onClick={() => onChange(null)}><span className="material-icons-round" style={{fontSize:14,verticalAlign:'middle',marginRight:4}}>close</span>Remove</span>}
+        {value && <button type="button" className="btn btn-ghost btn-sm" onClick={() => onChange(null)}><span className="material-icons-round" style={{fontSize:14,verticalAlign:'middle',marginRight:4}}>close</span>Remove</button>}
       </div>
-      {err && <div style={{ fontSize: 11, color: '#c0391e', marginTop: 4 }}>{err}</div>}
+      {err && <div style={{ fontSize: 12, color: '#c0391e', marginTop: 4 }}>{err}</div>}
     </div>
   );
 }
@@ -127,7 +127,7 @@ function ClientCombobox({ clients, value, onChange }) {
           Organization (Client)
         </span>
         <div style={{ display: 'flex', alignItems: 'center', paddingTop: 18, paddingBottom: 6 }}>
-          <input
+          <input aria-label="Search"
             ref={inputRef}
             value={query}
             onChange={e => { setQuery(e.target.value); onChange(''); setOpen(true); }}
@@ -361,7 +361,7 @@ function ShortlistForm({ initial, institutes, clients, onSave, onClose, saving, 
             {/* Search bar */}
             <div style={{display:'flex', alignItems:'center', gap:8, padding:'10px 14px', borderBottom:'1px solid var(--border)', background:'var(--bg)'}}>
               <span className="material-icons-round" style={{color:'var(--text3)', fontSize:17, flexShrink:0}}>search</span>
-              <input
+              <input aria-label="Search firms…"
                 placeholder="Search firms…"
                 value={firmSearch}
                 onChange={e => setFirmSearch(e.target.value)}
@@ -379,7 +379,7 @@ function ShortlistForm({ initial, institutes, clients, onSave, onClose, saving, 
               ) : filteredInstitutes.map(i => {
                 const checked = selectedFirms.includes(i.id);
                 return (
-                  <label key={i.id} onClick={() => toggleFirm(i.id)} style={{
+                  <label key={i.id} style={{
                     display:'flex', alignItems:'center', gap:12, padding:'10px 14px',
                     cursor:'pointer', borderBottom:'1px solid var(--border)',
                     background: checked ? 'color-mix(in srgb, var(--primary) 10%, transparent)' : 'transparent',
@@ -388,7 +388,7 @@ function ShortlistForm({ initial, institutes, clients, onSave, onClose, saving, 
                     onMouseEnter={e=>{ if(!checked) e.currentTarget.style.background='var(--bg)'; }}
                     onMouseLeave={e=>{ if(!checked) e.currentTarget.style.background='transparent'; }}
                   >
-                    <input type="checkbox" checked={checked} onChange={() => {}} onClick={e => e.stopPropagation()}
+                    <input type="checkbox" checked={checked} onChange={() => toggleFirm(i.id)}
                       style={{accentColor:'var(--primary)', flexShrink:0, width:16, height:16}} />
                     <span style={{flex:1, minWidth:0, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap',
                       fontSize:13, color: checked ? 'var(--primary)' : 'var(--text)', fontWeight: checked ? 600 : 400}}>
@@ -884,7 +884,7 @@ export default function Shortlisting({ institutes, clients, isAdmin, isEditor, i
                       {[list.name, list.fy && `FY ${list.fy}`, bsDateLabel(list.list_date)].filter(Boolean).join('  ·  ')}
                     </div>
                   </div>
-                  <span style={{fontSize:11, fontWeight:600, padding:'3px 10px', borderRadius:100,
+                  <span style={{fontSize:12, fontWeight:600, padding:'3px 10px', borderRadius:100,
                     background: firms.length ? 'var(--primary-light)' : 'var(--bg2)',
                     color: firms.length ? 'var(--primary-dark)' : 'var(--text3)', flexShrink:0}}>
                     {firms.length} firm{firms.length === 1 ? '' : 's'}
@@ -996,7 +996,7 @@ export default function Shortlisting({ institutes, clients, isAdmin, isEditor, i
         {/* Search */}
         <div className="search-wrap" style={{flex:1, minWidth:180}}>
           <span className="material-icons-round search-icon" style={{fontSize:18}}>search</span>
-          <input
+          <input aria-label="Search firm, organization, list name…"
             placeholder="Search firm, organization, list name…"
             value={search} onChange={e => setSearch(e.target.value)}
             style={{paddingLeft:36}}
