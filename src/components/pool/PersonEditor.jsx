@@ -64,7 +64,8 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
   // A TOT is nearly always TITI or NAVT: one click adds it with the giver chosen, and the cursor lands on its start date.
   const addTot = (given) => {
     const at = form.qualifications.length;
-    addRow('qualifications', { ...emptyTraining('TOT'), ...given });
+    // The "Training of Trainers" rule already exists once anyone has had a TOT saved: link it, rather than saying it is new.
+    addRow('qualifications', { ...emptyTraining('TOT'), rule_id: ruleNamed('TOT', TOT_TITLE)?.id || '', ...given });
     setTimeout(() => document.getElementById(`tot-start-${at}`)?.focus(), 0);
   };
   const delRow = (key, i) => setForm(f => ({ ...f, [key]: f[key].filter((_, idx) => idx !== i) }));

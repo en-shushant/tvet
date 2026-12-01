@@ -639,7 +639,8 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
         ]}
         value={tab} onChange={setTab} ariaLabel="Trainer pool sections" />
 
-      {tab === 'rules' && (
+      {tab === 'rules' && loading && rules.length === 0 && <div className="tw-empty">Loading…</div>}
+      {tab === 'rules' && !(loading && rules.length === 0) && (
         <RulesTab rules={rules} occupations={occupations} isAdmin={isAdmin} isSuperAdmin={isSuperAdmin}
           onReload={load} token={token} setErr={setErr} />
       )}

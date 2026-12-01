@@ -10,6 +10,7 @@ import { installFetchStub } from './fixtures.js';
 import PersonEditor from '../src/components/pool/PersonEditor.jsx';
 
 let container, root;
+const TOT_RULE = { id: 7, name: 'Training of Trainers', kind: 'TOT', grant_scope: 'occupations', is_active: true };
 
 const button = (text) => [...container.querySelectorAll('button')].find(b => b.textContent.trim() === text);
 const type = async (el, value) => {
@@ -55,6 +56,17 @@ describe('TOT quick entry', () => {
     await type(container.querySelector('#tot-end-0'), '20240215');
     expect(container.querySelector('#tot-end-0').value).toBe('2024-02-15');
     expect(container.textContent).toContain('Counted from the dates');   // 11 days
+  });
+
+  it('links the existing "Training of Trainers" rule, instead of saying a new rule will be made', async () => {
+    await act(async () => { root.unmount(); });
+    root = createRoot(container);
+    await act(async () => {
+      root.render(<PersonEditor person={null} rules={[TOT_RULE]} occupations={[]} onSave={() => {}} onCancel={() => {}} />);
+    });
+    await act(async () => { button('+ TOT · TITI').click(); });
+    expect(container.textContent).not.toContain('is new');
+    expect([...container.querySelectorAll('select')].some(sel => sel.value === '7')).toBe(true);
   });
 
   it('does not ask for a certificate number on a TOT, which has none (other trainings still do)', async () => {
