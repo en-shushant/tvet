@@ -69,6 +69,16 @@ describe('TOT quick entry', () => {
     expect([...container.querySelectorAll('select')].some(sel => sel.value === '7')).toBe(true);
   });
 
+  it('links the rule when the rules arrive after the TOT was added (the pool loads them a few seconds late)', async () => {
+    await act(async () => { button('+ TOT · TITI').click(); });          // rules=[] at this point
+    expect(container.textContent).toContain('is new');
+    await act(async () => {
+      root.render(<PersonEditor person={null} rules={[TOT_RULE]} occupations={[]} onSave={() => {}} onCancel={() => {}} />);
+    });
+    expect(container.textContent).not.toContain('is new');
+    expect([...container.querySelectorAll('select')].some(sel => sel.value === '7')).toBe(true);
+  });
+
   it('does not ask for a certificate number on a TOT, which has none (other trainings still do)', async () => {
     await act(async () => { button('+ TOT · TITI').click(); });
     expect(container.textContent).not.toContain('Certificate number');

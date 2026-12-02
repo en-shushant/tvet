@@ -1,4 +1,4 @@
-import { Fragment, useState, useMemo, useRef } from 'react';
+import { Fragment, useState, useMemo, useRef, useEffect } from 'react';
 import { ErrorBanner } from '../ui/Modal.jsx';
 import { Btn } from '../../md.jsx';
 import { GENERAL_LEVELS, VOCATIONAL_LEVELS, levelOfQualification,
@@ -61,6 +61,15 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
   const setRow = (key, i, k, v) =>
     setForm(f => ({ ...f, [key]: f[key].map((r, idx) => idx === i ? { ...r, [k]: v } : r) }));
   const addRow = (key, row) => setForm(f => ({ ...f, [key]: [...f[key], row] }));
+  // The rules arrive a few seconds after the pool opens, so a TOT added before then has no rule yet. Link the
+  // "Training of Trainers" rule as soon as it is here, for any TOT still on its default title and without a rule.
+  useEffect(() => {
+    const rule = ruleNamed('TOT', TOT_TITLE);
+    if (!rule) return;
+    setForm(f => f.qualifications.some(q => q.kind === 'TOT' && !q.rule_id && String(q.title || '').trim() === TOT_TITLE)
+      ? { ...f, qualifications: f.qualifications.map(q => (q.kind === 'TOT' && !q.rule_id && String(q.title || '').trim() === TOT_TITLE ? { ...q, rule_id: rule.id } : q)) }
+      : f);
+  }, [rules]);
   // A TOT is nearly always TITI or NAVT: one click adds it with the giver chosen, and the cursor lands on its start date.
   const addTot = (given) => {
     const at = form.qualifications.length;
