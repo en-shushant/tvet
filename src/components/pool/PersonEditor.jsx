@@ -24,7 +24,7 @@ import NepaliInput from '../ui/NepaliInput.jsx';
  * degree asks only what a degree needs and an NSTB certificate only what that
  * needs.
  */
-export default function PersonEditor({ person, newType, rules, occupations, onSave, onCancel }) {
+export default function PersonEditor({ person, newType, rules, occupations, onSave, onCancel, onDirtyChange }) {
   const isNew = !person?.id;
   const institutions = useInstitutions(getSession()?.token);
   const [form, setForm] = useState(() => ({
@@ -41,6 +41,11 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
     occupation_overrides: person?.occupation_overrides || [],
   }));
   const [err, setErr] = useState('');
+  // Whether the form holds changes that are not saved: the pool asks before leaving it, and before the tab closes.
+  const baseline = useRef(null);
+  if (baseline.current === null) baseline.current = JSON.stringify(form);
+  useEffect(() => { onDirtyChange?.(JSON.stringify(form) !== baseline.current); }, [form]);
+  useEffect(() => () => onDirtyChange?.(false), []);
   const [saving, setSaving] = useState(false);
   const [occQuery, setOccQuery] = useState('');
   const [newTradeAt, setNewTradeAt] = useState(null);   // qualification index adding a trade

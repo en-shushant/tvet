@@ -39,6 +39,7 @@ function signIn(role) {
 }
 
 beforeEach(() => {
+  window.history.replaceState(null, '', '/hr');   // the pool lives at /hr; earlier tests may have moved the address
   signIn('admin');
   installFetchStub();
   const inner = globalThis.fetch;
@@ -72,6 +73,8 @@ async function mount(props = {}) {
 const tab = (label) => [...container.querySelectorAll('[role=tab]')]
   .find(b => b.textContent.trim().startsWith(label));
 const click = async (el) => { await act(async () => { el.click(); }); await flush(); };
+// A browser's history.back() answers on a later task; wait for it.
+const settleHistory = async () => { await act(async () => { await new Promise(r => setTimeout(r, 30)); }); await flush(); };
 
 describe('the roster', () => {
   it('lists trainers and support staff together', async () => {
@@ -278,6 +281,7 @@ describe('entering someone', () => {
     await click(findBtn('+ Add support staff'));
     expect(roleOf()).toBe('Support Staff');
     await click(findBtn('Cancel'));
+    await settleHistory();
     await click(findBtn('+ Add trainer'));
     expect(roleOf()).toBe('Trainer');
   });
@@ -385,3 +389,85 @@ describe('Verify trainers, from search', () => {
     expect(app).toMatch(/initialView=\{subRoute\}/);
   });
 });
+
+describe('addresses: a person and the form have places of their own', () => {
+  const path = () => window.location.pathname;
+  const labelOf = (b) => [...b.childNodes].filter(n => !(n.classList && n.classList.contains('material-icons-round')))
+    .map(n => n.textContent).join('').trim();
+  const findBtn = (text) => [...container.querySelectorAll('button, [data-md]')]
+    .find(b => labelOf(b).startsWith(text) || labelOf(b).startsWith(text.replace(/^\+ /, '')));
+  const personId = () => hrPeople[0].id;
+  beforeEach(() => {
+    const inner = globalThis.fetch;
+    globalThis.fetch = (url, opts = {}) => {
+      if (/\/hr\/people\/\d+$/.test(String(url)) && (opts.method || 'GET').toUpperCase() === 'GET') {
+        const p = hrPeople[0];
+        return Promise.resolve(new Response(JSON.stringify({ ...p, qualifications: [], experience: [], documents: [],
+          languages: [], occupation_overrides: [], checked_sections: [], eligible_occupations: p.eligible_occupations || [] }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }));
+      }
+      return inner(url, opts);
+    };
+  });
+
+  it('opening someone moves the address to /hr/<id>, and Back returns to the roster', async () => {
+    await mount();
+    const row = [...container.querySelectorAll('tr')].find(r => r.textContent.includes('Ramesh'));
+    await click(row.querySelector('button.pp-person'));
+    expect(path()).toBe(`/hr/${personId()}`);
+    expect(container.textContent).not.toContain('Hari Bahadur');          // the roster is gone: a profile is showing
+    await act(async () => { window.history.back(); });
+    await settleHistory();
+    expect(path()).toBe('/hr');
+    expect(container.textContent).toContain('Hari Bahadur');               // the roster is back
+  });
+
+  it('the profile\'s own back arrow does the same', async () => {
+    await mount();
+    const row = [...container.querySelectorAll('tr')].find(r => r.textContent.includes('Ramesh'));
+    await click(row.querySelector('button.pp-person'));
+    const back = [...container.querySelectorAll('button')].find(b => b.textContent.includes('Trainer pool'));
+    await click(back);
+    await settleHistory();
+    expect(path()).toBe('/hr');
+    expect(container.textContent).toContain('Hari Bahadur');
+  });
+
+  it('the add forms are at /hr/new and /hr/new/support, and Back leaves them without leaving the pool', async () => {
+    await mount();
+    await click(findBtn('+ Add trainer'));
+    expect(path()).toBe('/hr/new');
+    await act(async () => { window.history.back(); });
+    await settleHistory();
+    expect(path()).toBe('/hr');
+    expect(container.textContent).toContain('Hari Bahadur');
+    await click(findBtn('+ Add support staff'));
+    expect(path()).toBe('/hr/new/support');
+  });
+
+  it('an address typed or bookmarked opens what it names', async () => {
+    window.history.replaceState(null, '', `/hr/${personId()}`);
+    await mount();
+    await settleHistory();
+    expect(container.textContent).not.toContain('Hari Bahadur');           // a profile, not the roster
+    window.history.replaceState(null, '', '/hr/new/support');
+    await act(async () => { root.unmount(); });
+    await mount();
+    expect(container.textContent).toContain('Add to the pool');
+  });
+
+  it('a form with changes in it is not left silently', async () => {
+    await mount();
+    await click(findBtn('+ Add trainer'));
+    const name = [...container.querySelectorAll('label')].find(l => l.textContent.includes('Full name')).querySelector('input');
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(name, 'Half typed');
+      name.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await click(findBtn('Cancel'));
+    await settleHistory();
+    expect(path()).toBe('/hr/new');                                         // still on the form: it is waiting for an answer
+    expect(container.textContent).toContain('Add to the pool');
+  });
+});
+

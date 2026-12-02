@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import Modal, { ErrorBanner } from './ui/Modal.jsx';
 import Pagination from './ui/Pagination.jsx';
 import { usePagination } from '../utils/hooks.js';
@@ -16,6 +16,7 @@ import { GENERAL_LEVELS, VOCATIONAL_LEVELS, teachableLevels, teachableByRole, la
 import { useOccupations } from '../utils/useMasterData.js';
 import { api } from '../utils/api.js';
 import { getSession } from '../utils/auth.js';
+import { go, currentPath, onRoute, NAVIGATE } from '../utils/route.js';
 import Select from './ui/Select.jsx';
 
 /**
@@ -477,8 +478,7 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
   useEffect(() => {
     if (initialView === 'review') { setFilters(reviewView); setTab('people'); }
     else if (initialView === 'rules') setTab('rules');
-    else if (initialView === 'new') { setTab('people'); setEditing({ ...BLANK_PERSON }); }
-    if (['review', 'rules', 'new'].includes(initialView)) onViewHandled?.();
+    if (['review', 'rules'].includes(initialView)) onViewHandled?.();
   }, [initialView]);
   const setF = (patch) => setFilters(f => ({ ...f, ...patch }));
   const [sort, setSort] = useState('name');
@@ -488,6 +488,103 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
   // What is on screen: the roster, a profile, or the editor.
   const [profile, setProfile] = useState(null);
   const [editing, setEditing] = useState(null);
+
+  /*
+   * A person, and the form to add or change one, have addresses of their own, so the browser's Back button
+   * goes from the form to where you came from instead of out of the pool, and a person can be bookmarked:
+   *
+   *   /hr                  the roster
+   *   /hr/new              add a trainer        /hr/new/support    add support staff
+   *   /hr/123              a person             /hr/123/edit       change them
+   *
+   * The address is the one source of truth for which of these is on screen; the buttons only move the address
+   * and the effect below shows what it names. A form with changes in it asks before it is left.
+   */
+  const profileRef = useRef(null); profileRef.current = profile;
+  const editingRef = useRef(null); editingRef.current = editing;
+  const dirtyRef = useRef(false);        // the open form has changes that are not saved
+  const editorUrl = useRef('/hr');       // where the open form lives, to put the address back if leaving it is declined
+  const hrPush = (path) => {
+    const url = '/' + path;
+    if (url === window.location.pathname) return;
+    window.history.pushState({ tvetHr: true }, '', url);
+    window.dispatchEvent(new Event(NAVIGATE));
+  };
+  const hrReplace = (path, flagged = true) => {
+    window.history.replaceState(flagged ? { tvetHr: true } : null, '', '/' + path);
+    window.dispatchEvent(new Event(NAVIGATE));
+  };
+  /** Back to where this screen was opened from; when it was opened directly (a bookmark), to `fallback`. */
+  const hrBack = (fallback = 'hr') => {
+    if (window.history.state?.tvetHr) window.history.back();
+    else hrReplace(fallback, fallback !== 'hr');
+  };
+  const parseRoute = () => {
+    const parts = currentPath().split('/');
+    if (parts[0] !== 'hr') return { kind: 'other' };
+    if (parts[1] === 'new') return { kind: 'new', type: parts[2] === 'support' ? 'Support Staff' : 'Trainer' };
+    if (/^\d+$/.test(parts[1] || '')) return { kind: parts[2] === 'edit' ? 'edit' : 'profile', id: Number(parts[1]) };
+    return { kind: 'list' };
+  };
+  useEffect(() => {
+    let seq = 0;
+    const sync = async () => {
+      const mine = ++seq;
+      const r = parseRoute();
+      if (r.kind === 'other') return;                  // another screen: the app is about to replace this one
+      const cur = editingRef.current;
+      const stays = !!cur && ((r.kind === 'new' && !cur.id) || (r.kind === 'edit' && cur.id === r.id));
+      if (cur && !stays && dirtyRef.current) {
+        const leave = await confirmDialog({
+          title: 'Discard your changes?', message: 'This form has changes that are not saved. Leaving it now loses them.',
+          confirmLabel: 'Discard changes', danger: true });
+        if (!leave) { window.history.pushState({ tvetHr: true }, '', editorUrl.current); return; }
+        dirtyRef.current = false;
+      }
+      if (r.kind === 'list') { setEditing(null); setProfile(null); return; }
+      if (r.kind === 'new') {
+        setProfile(null);
+        if (!stays) { editorUrl.current = window.location.pathname; setEditing({ ...BLANK_PERSON, person_type: r.type }); }
+        return;
+      }
+      let full = profileRef.current?.id === r.id ? profileRef.current : null;
+      if (!full) {
+        try { full = await api('GET', `/hr/people/${r.id}`, null, token); }
+        catch (e) {
+          if (mine !== seq) return;
+          setErr(e.message || 'Could not open that record.');
+          hrReplace('hr', false);
+          return;
+        }
+      }
+      if (mine !== seq) return;                        // a newer address arrived while this one was loading
+      setProfile(full);
+      if (r.kind === 'edit') {
+        if (!stays) editorUrl.current = window.location.pathname;
+        setEditing(prev => (prev?.id === r.id ? prev : full));
+      } else setEditing(null);
+      window.scrollTo?.({ top: 0 });
+    };
+    sync();                                            // a bookmark or a reload opens what the address names
+    return onRoute(sync);
+  }, [token]);
+  // Closing the tab or reloading with a form half filled in.
+  useEffect(() => {
+    const warn = (e) => { if (editingRef.current && dirtyRef.current) { e.preventDefault(); e.returnValue = ''; } };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, []);
+  /** Leave the form (its Cancel and back arrow): asks first when it has changes. */
+  const leaveEditor = async () => {
+    if (dirtyRef.current) {
+      const leave = await confirmDialog({
+        title: 'Discard your changes?', message: 'This form has changes that are not saved. Leaving it now loses them.',
+        confirmLabel: 'Discard changes', danger: true });
+      if (!leave) return;
+      dirtyRef.current = false;
+    }
+    hrBack(editingRef.current?.id ? `hr/${editingRef.current.id}` : 'hr');
+  };
 
   /*
    * The whole pool, once — including anyone marked unavailable, since the KPIs
@@ -509,10 +606,13 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
 
   useEffect(() => { load(); }, [load]);
 
-  const openPerson = async (id) => {
+  /** Fetch a record again into the open profile (after a check or an edit), without moving the address. */
+  const loadPerson = async (id) => {
     try { setProfile(await api('GET', `/hr/people/${id}`, null, token)); window.scrollTo?.({ top: 0 }); }
     catch (e) { setErr(e.message); }
   };
+  /** Open someone from the roster: a step forward in the browser's history. */
+  const openPerson = (id) => hrPush(`hr/${id}`);
 
   const savePerson = async (form, { andAnother = false } = {}) => {
     const body = {
@@ -548,9 +648,12 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
     await load();
     // "Save and add another" stays in the editor with a blank form; otherwise
     // the record just saved is shown, which is how the entry gets checked.
-    if (andAnother) return;
-    setEditing(null);
-    await openPerson(form.id || saved?.id);
+    if (andAnother) { dirtyRef.current = false; return; }
+    dirtyRef.current = false;
+    const id = form.id || saved?.id;
+    await loadPerson(id);
+    // A changed record goes back to its profile (the step before the form); a new one takes the form's place.
+    if (form.id) hrBack(`hr/${id}`); else hrReplace(`hr/${id}`);
   };
 
   const deletePerson = async (p) => {
@@ -563,7 +666,8 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
     if (!ok) return;
     try {
       await api('DELETE', `/hr/people/${p.id}`, null, token);
-      setProfile(null); await load();
+      await load();
+      hrReplace('hr', false);
     } catch (e) { setErr(e.message); }
   };
 
@@ -598,20 +702,22 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
     return (
       <PersonEditor key={editing.id || `new-${editing.person_type}`} person={editing.id ? editing : null} newType={editing.person_type} rules={rules}
         occupations={occupations} onSave={savePerson}
-        onCancel={() => setEditing(null)} />
+        onDirtyChange={(d) => { dirtyRef.current = d; }}
+        onCancel={leaveEditor} />
     );
   }
   if (profile) {
     return (
       <PersonProfile person={profile} token={token} canDelete={isSuperAdmin} canVerify={isAdmin}
-        onBack={() => setProfile(null)} onEdit={(p) => setEditing(p)} onDelete={deletePerson}
-        onReload={() => openPerson(profile.id)}
+        onBack={() => hrBack('hr')} onEdit={(p) => hrPush(`hr/${p.id}/edit`)} onDelete={deletePerson}
+        onReload={() => loadPerson(profile.id)}
         pendingLeft={pendingLike(profile.id).length}
         onVerifiedNext={async () => {
           const next = nextPendingAfter(profile.id);
           await load();
-          if (next) await openPerson(next.id);
-          else { toast('No one else of this trade and level is waiting for review.'); await openPerson(profile.id); }
+          // One step through the queue, not a history entry per person: Back still returns to the roster.
+          if (next) hrReplace(`hr/${next.id}`);
+          else { toast('No one else of this trade and level is waiting for review.'); await loadPerson(profile.id); }
         }} />
     );
   }
@@ -625,9 +731,9 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
           ? (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {/* One button for each kind, so the role is already chosen when the form opens. */}
-              <Btn className="btn btn-primary btn-sm" onClick={() => setEditing({ ...BLANK_PERSON, person_type: 'Trainer' })}>
+              <Btn className="btn btn-primary btn-sm" onClick={() => hrPush('hr/new')}>
                 <span className="material-icons-round">add</span>Add trainer</Btn>
-              <Btn className="btn btn-secondary btn-sm" onClick={() => setEditing({ ...BLANK_PERSON, person_type: 'Support Staff' })}>
+              <Btn className="btn btn-secondary btn-sm" onClick={() => hrPush('hr/new/support')}>
                 <span className="material-icons-round">add</span>Add support staff</Btn>
             </div>)
           : null} />
@@ -829,9 +935,9 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
               ? (narrowed > 0 && <Btn className="btn btn-secondary btn-sm" onClick={() => setFilters(BLANK_FILTERS)}>Clear all filters</Btn>)
               : (
               <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-                <Btn className="btn btn-primary btn-sm" onClick={() => setEditing({ ...BLANK_PERSON, person_type: 'Trainer' })}>
+                <Btn className="btn btn-primary btn-sm" onClick={() => hrPush('hr/new')}>
                   <span className="material-icons-round">add</span>Add the first trainer</Btn>
-                <Btn className="btn btn-secondary btn-sm" onClick={() => setEditing({ ...BLANK_PERSON, person_type: 'Support Staff' })}>
+                <Btn className="btn btn-secondary btn-sm" onClick={() => hrPush('hr/new/support')}>
                   <span className="material-icons-round">add</span>Add support staff</Btn>
               </div>
             )} />
