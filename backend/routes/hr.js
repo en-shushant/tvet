@@ -376,18 +376,23 @@ async function plugin(fastify, opts) {
     }
 
     const { rows } = await pool.query(`
-      WITH ${ELIGIBILITY_CTE}
+      WITH ${ELIGIBILITY_CTE},
+      -- Worked out once for everyone and joined below. As a correlated subquery per person the whole
+      -- eligibility set was recomputed for each of them (about a thousand times over), which is what made
+      -- this list take seconds instead of milliseconds.
+      elig_agg AS (
+        SELECT e.person_id, json_agg(json_build_object('id', o.id, 'name', o.name, 'sector', o.sector, 'level', o.level)
+                                     ORDER BY o.name) AS j
+          FROM eligible e JOIN occupations o ON o.id = e.occupation_id AND o.is_active
+         GROUP BY e.person_id),
+      main_agg AS (SELECT person_id, json_agg(DISTINCT occupation_id) AS j FROM main_granted GROUP BY person_id),
+      level_agg AS (SELECT person_id, json_agg(DISTINCT occupation_id) AS j FROM level_ruled GROUP BY person_id)
       SELECT p.*,
-        COALESCE((SELECT json_agg(json_build_object('id', o.id, 'name', o.name, 'sector', o.sector, 'level', o.level)
-                                  ORDER BY o.name)
-                    FROM eligible e JOIN occupations o ON o.id = e.occupation_id AND o.is_active
-                   WHERE e.person_id = p.id), '[]') AS eligible_occupations,
+        COALESCE(ea.j, '[]') AS eligible_occupations,
         -- Occupations a rule explicitly lets them lead as main trainer.
-        COALESCE((SELECT json_agg(DISTINCT m.occupation_id) FROM main_granted m
-                   WHERE m.person_id = p.id), '[]') AS main_occupations,
+        COALESCE(ma.j, '[]') AS main_occupations,
         -- Trades a rule has spelled the levels out for; their main trainers are exactly main_occupations.
-        COALESCE((SELECT json_agg(DISTINCT l.occupation_id) FROM level_ruled l
-                   WHERE l.person_id = p.id), '[]') AS level_ruled_occupations,
+        COALESCE(la.j, '[]') AS level_ruled_occupations,
         (SELECT COUNT(*)::int FROM hr_qualifications x WHERE x.person_id = p.id) AS qualification_count,
         -- Enough of each qualification to check someone against a tender's
         -- stated minimums without a second request per candidate.
@@ -407,6 +412,9 @@ async function plugin(fastify, opts) {
         COALESCE((SELECT array_agg(DISTINCT d.doc_type) FROM hr_documents d WHERE d.person_id = p.id), '{}') AS doc_types,
         (SELECT COUNT(*)::int FROM hr_section_checks c WHERE c.person_id = p.id) AS checked_count
         FROM hr_people p
+        LEFT JOIN elig_agg ea ON ea.person_id = p.id
+        LEFT JOIN main_agg ma ON ma.person_id = p.id
+        LEFT JOIN level_agg la ON la.person_id = p.id
         ${where}
        ORDER BY p.person_type, p.full_name`, params);
     return rows;
