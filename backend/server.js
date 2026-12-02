@@ -39,24 +39,11 @@ fastify.register(require('@fastify/static'), {
 });
 
 /**
- * index.html must never be cached immutably.
- *
- * It is the file that names the hashed bundles, so a cached copy pins a browser
- * to whichever deploy it first saw — new code ships and nobody sees it. The
- * static plugin's setHeaders only fires for paths it resolves itself, so a
- * request for "/" or any SPA route served through the not-found handler was
- * still going out with the plugin-level `immutable, max-age=7 days`.
- *
- * Hashed assets keep the long cache; only the HTML is forced to revalidate.
+ * The page must never be cached by the browser (see lib/pageCache.js: a 304 used to carry the plugin's
+ * `immutable` header and turn a browser's copy of the page into a week-long one).
+ * Hashed assets keep the long cache; only the page is forced to revalidate.
  */
-fastify.addHook('onSend', async (request, reply, payload) => {
-  const type = String(reply.getHeader('content-type') || '');
-  if (type.includes('text/html')) {
-    // no-store, not just no-cache: some browsers served a stale page for a plain address after a deploy.
-    reply.header('Cache-Control', 'no-store, no-cache, must-revalidate');
-  }
-  return payload;
-});
+require('./lib/pageCache').registerPageCaching(fastify);
 
 // ─── STARTUP MIGRATIONS ───────────────────────────────────────────────────────
 async function runMigrations() {
