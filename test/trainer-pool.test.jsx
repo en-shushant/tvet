@@ -282,36 +282,34 @@ describe('entering someone', () => {
     expect(roleOf()).toBe('Trainer');
   });
 
-  it('offers general education by default, with the school-and-university ladder', async () => {
+  it('offers both ladders at once: the school-and-university one and the NSTB one', async () => {
     await mount();
     await click(findBtn('+ Add trainer'));
     const text = container.textContent;
     for (const l of ['+ SLC / SEE', '+ TSLC', '+ JTA', '+ Diploma / PCL', '+ Bachelor', '+ Master', '+ MPhil', '+ PhD']) {
       expect(text, l).toContain(l);
     }
-    expect(text).not.toContain('+ Level 2');
-  });
-
-  it('switches to NSTB levels when the toggle says vocational', async () => {
-    await mount();
-    await click(findBtn('+ Add trainer'));
-    const toggle = [...container.querySelectorAll('[aria-label="Which kind of education"] button')]
-      .find(b => b.textContent.startsWith('Vocational'));
-    await click(toggle);
-    const text = container.textContent;
-    expect(toggle.getAttribute('aria-pressed')).toBe('true');
-    expect(text).toMatch(/National Skill Testing Board/);
     for (const l of ['+ Level 1', '+ Level 2', '+ Level 3', '+ Level 4 (Professional)', '+ Technician certificate']) {
       expect(text, l).toContain(l);
     }
-    expect(text).not.toContain('+ Bachelor');
+    expect(text).toMatch(/National Skill Testing Board|NSTB/);
+    // there is no toggle that hides one of them
+    expect(container.querySelector('[aria-label="Which kind of education"]')).toBeNull();
+  });
+
+  it('lets one person hold both a degree and an NSTB certificate', async () => {
+    await mount();
+    await click(findBtn('+ Add trainer'));
+    await click(findBtn('+ Bachelor'));
+    await click(findBtn('+ Level 2'));
+    const text = container.textContent;
+    expect(text).toContain('Course / faculty');          // the degree row
+    expect(text).toContain('Trade on the certificate');   // the NSTB row, shown beside it
   });
 
   it('asks a vocational row for its trade, not a degree’s course', async () => {
     await mount();
     await click(findBtn('+ Add trainer'));
-    await click([...container.querySelectorAll('[aria-label="Which kind of education"] button')]
-      .find(b => b.textContent.startsWith('Vocational')));
     await click(findBtn('+ Level 2'));
     expect(container.textContent).toContain('Trade on the certificate');
     expect(container.textContent).not.toContain('Course / faculty');

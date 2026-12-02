@@ -109,4 +109,41 @@ describe('the person form', () => {
     await click(chip('Save to the pool'));
     expect(saved).toHaveLength(1);
   });
+
+  it('has no separate "Trainer type" block above Personal, and no toggle that hides general or vocational education', async () => {
+    await mount();
+    expect(container.textContent).not.toContain('Trainer type');
+    expect(container.querySelector('[aria-label="Which kind of education"]')).toBeNull();
+    expect(container.textContent).toContain('General — school and university');
+    expect(container.textContent).toContain('Vocational — NSTB skill tests');
+    // the NSTB symbol-number lookup is one fold away, not in the way
+    const fold = [...container.querySelectorAll('details')].find(d => /symbol/i.test(d.textContent));
+    expect(fold).toBeTruthy();
+    expect(fold.hasAttribute('open')).toBe(false);
+  });
+
+  it('keeps remarks and availability behind "More", open when they matter', async () => {
+    await mount();
+    const more = [...container.querySelectorAll('details')].find(d => d.textContent.includes('Remarks'));
+    expect(more).toBeTruthy();
+    expect(more.hasAttribute('open')).toBe(false);
+    await act(async () => { root.unmount(); }); container.remove();
+    await mount({ person: { id: 9, full_name: 'X', person_type: 'Trainer', remarks: 'Only weekends', qualifications: [], experience: [] } });
+    const open = [...container.querySelectorAll('details')].find(d => d.textContent.includes('Remarks'));
+    expect(open.hasAttribute('open')).toBe(true);
+  });
+
+  it('shows a TOT as one line: who gave it is a button, the title and rule sit behind a fold', async () => {
+    await mount();
+    await click(chip('+ TOT · TITI'));
+    const group = container.querySelector('[aria-label="Given by"]');
+    expect([...group.querySelectorAll('button')].map(b => b.textContent.trim())).toEqual(['TITI', 'NAVT', 'Other']);
+    expect(group.querySelector('[aria-pressed="true"]').textContent.trim()).toBe('TITI');
+    await click([...group.querySelectorAll('button')].find(b => b.textContent.trim() === 'NAVT'));
+    expect(group.querySelector('[aria-pressed="true"]').textContent.trim()).toBe('NAVT');
+    expect(container.textContent).toContain('National Academy of Vocational Training');
+    const fold = [...container.querySelectorAll('details')].find(d => d.textContent.includes('Title and what it qualifies'));
+    expect(fold.hasAttribute('open')).toBe(false);
+  });
 });
+

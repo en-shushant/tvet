@@ -2289,7 +2289,9 @@ md-outlined-button.danger {
 .pf-line-voc  { grid-template-columns: 190px minmax(0, 1fr) 96px 32px; }
 .pf-line-voc2 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .pf-line-trn  { grid-template-columns: 110px minmax(0, 1fr) 120px 96px 32px; }
-.pf-line-trn.is-tot { grid-template-columns: 110px minmax(0, 1fr) 80px 32px; }
+/* A TOT is one line: who gave it, the two dates, the days. Title and rule sit behind "more". */
+.pf-line-tot { grid-template-columns: minmax(200px, 1.3fr) minmax(130px, 170px) minmax(130px, 170px) 84px 32px; }
+.pf-line-trn-more { display: grid; grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; align-items: start; margin-top: 8px; }
 .pf-line-dates { grid-template-columns: repeat(2, minmax(0, 220px)); }
 @media (max-width: 520px) { .pf-line-dates { grid-template-columns: minmax(0, 1fr); } }
 .pf-mirror { display: flex; align-items: center; background: var(--muted); color: var(--text2); }
@@ -2297,7 +2299,7 @@ md-outlined-button.danger {
 .pf-line-lang { grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)) 32px; }
 .pf-x { margin-top: 20px; }
 @media (max-width: 860px) {
-  .pf-grid-3, .pf-grid-2, .pf-line { grid-template-columns: 1fr 1fr !important; }
+  .pf-grid-3, .pf-grid-2, .pf-line, .pf-line-trn-more { grid-template-columns: 1fr 1fr !important; }
   .pf-x { margin-top: 0; }
 }
 
