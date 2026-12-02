@@ -4,6 +4,7 @@ import './index.css';
 import './md.jsx'; // registers all @material/web custom elements
 import App from './App.jsx';
 import { FeedbackHost } from './components/ui/Feedback.jsx';
+import UpdateNotice from './components/ui/UpdateNotice.jsx';
 import { installLegacyRedirect } from './utils/route.js';
 
 installLegacyRedirect();      // an old #link opens at its new address
@@ -32,6 +33,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <App />
     <FeedbackHost />
+    <UpdateNotice />
   </React.StrictMode>
 );
 

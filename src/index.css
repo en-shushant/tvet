@@ -3682,3 +3682,14 @@ thead th { background: var(--brand-softer); color: var(--text2); border-bottom-c
   .btn, .btn-sm, .tw-x, .modal-close, .sel-trigger { min-height: 44px; }
   .btn, .btn-sm, .tw-x, .modal-close { min-width: 44px; }
 }
+
+/* A new build is out: a quiet bar at the bottom of the screen, never a reload without being asked. */
+.update-notice {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 100000;
+  display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border2, var(--border)); border-radius: 12px;
+  box-shadow: var(--shadow-lg); font-size: 13px; max-width: calc(100vw - 24px);
+}
+.update-notice .material-icons-round { font-size: 18px; color: var(--primary); }
+.update-notice-later { background: none; border: none; cursor: pointer; color: var(--text2); font: inherit; padding: 4px 6px; }
+.update-notice-later:hover { color: var(--text); text-decoration: underline; }

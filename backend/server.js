@@ -52,7 +52,8 @@ fastify.register(require('@fastify/static'), {
 fastify.addHook('onSend', async (request, reply, payload) => {
   const type = String(reply.getHeader('content-type') || '');
   if (type.includes('text/html')) {
-    reply.header('Cache-Control', 'no-cache, must-revalidate');
+    // no-store, not just no-cache: some browsers served a stale page for a plain address after a deploy.
+    reply.header('Cache-Control', 'no-store, no-cache, must-revalidate');
   }
   return payload;
 });
