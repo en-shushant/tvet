@@ -897,6 +897,8 @@ async function runMigrations() {
     `ALTER TABLE tender_positions ADD COLUMN IF NOT EXISTS task_role TEXT`,
     // What the client calls this trade in the notice ("Bakery and Pastry" for Baker); NULL = the standard name.
     `ALTER TABLE tender_occupations ADD COLUMN IF NOT EXISTS client_name TEXT`,
+    // The order the notice lists its trades in; 0 (older rows) falls back to name order.
+    `ALTER TABLE tender_occupations ADD COLUMN IF NOT EXISTS sort_order INTEGER NOT NULL DEFAULT 0`,
     // A proposed person's time with the bidding firm, and with other firms of
     // ours, as this bid claims it — each an employment row on the CV.
     `ALTER TABLE tender_people ADD COLUMN IF NOT EXISTS joining_date TEXT`,

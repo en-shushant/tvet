@@ -64,4 +64,12 @@ describe('trade names as the client words them', () => {
     expect(out).toHaveLength(9);
     expect(out[8]).toBe('and 4 more trades');
   });
+
+  it('lists the 4(B) tools in the order the trades were selected, not the master list’s order', () => {
+    const html = render({ selectedOccs: ['Tailoring', 'Baker'] });
+    expect(html.indexOf('for Tailoring Training')).toBeGreaterThan(-1);
+    expect(html.indexOf('for Tailoring Training')).toBeLessThan(html.indexOf('for Baker Training'));
+    const back = render({ selectedOccs: ['Baker', 'Tailoring'] });
+    expect(back.indexOf('for Baker Training')).toBeLessThan(back.indexOf('for Tailoring Training'));
+  });
 });

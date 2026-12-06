@@ -332,7 +332,7 @@ async function plugin(fastify, opts) {
                    WHERE t.id = $1`, [id]),
       pool.query(`SELECT o.id, o.name, o.sector, o.level, x.client_name FROM tender_occupations x
                     JOIN occupations o ON o.id = x.occupation_id WHERE x.tender_id = $1
-                   ORDER BY o.name`, [id]),
+                   ORDER BY x.sort_order, o.name`, [id]),
       pool.query(`SELECT pos.*, o.name AS occupation_name,
                          COALESCE(NULLIF(btrim(xo.client_name), ''), o.name) AS occupation_display
                     FROM tender_positions pos
@@ -462,8 +462,8 @@ async function plugin(fastify, opts) {
       const names = body.occupation_names && typeof body.occupation_names === 'object' ? body.occupation_names : {};
       const called = occIds.map(n => String(names[n] ?? '').trim().slice(0, 200) || null);
       await client.query(
-        `INSERT INTO tender_occupations (tender_id, occupation_id, client_name)
-         SELECT $1, u.id, u.name FROM unnest($2::int[], $3::text[]) AS u(id, name)
+        `INSERT INTO tender_occupations (tender_id, occupation_id, client_name, sort_order)
+         SELECT $1, u.id, u.name, u.ord FROM unnest($2::int[], $3::text[]) WITH ORDINALITY AS u(id, name, ord)
          ON CONFLICT DO NOTHING`, [tenderId, occIds, called]);
     }
     return saveTenderPeople(client, tenderId, body);
@@ -844,8 +844,8 @@ async function plugin(fastify, opts) {
          RETURNING *`, [...vals, request.user.id]);
 
       await client.query(
-        `INSERT INTO tender_occupations (tender_id, occupation_id, client_name)
-         SELECT $1, occupation_id, client_name FROM tender_occupations WHERE tender_id = $2
+        `INSERT INTO tender_occupations (tender_id, occupation_id, client_name, sort_order)
+         SELECT $1, occupation_id, client_name, sort_order FROM tender_occupations WHERE tender_id = $2
          ON CONFLICT DO NOTHING`, [next.id, id]);
 
       const { rows: oldPositions } = await client.query(
@@ -925,8 +925,8 @@ async function plugin(fastify, opts) {
          from.submission_portal, from.client_website, from.association_allowed]);
 
       await client.query(
-        `INSERT INTO tender_occupations (tender_id, occupation_id, client_name)
-         SELECT $1, occupation_id, client_name FROM tender_occupations WHERE tender_id = $2
+        `INSERT INTO tender_occupations (tender_id, occupation_id, client_name, sort_order)
+         SELECT $1, occupation_id, client_name, sort_order FROM tender_occupations WHERE tender_id = $2
          ON CONFLICT DO NOTHING`, [next.id, id]);
       /*
        * The posts carry over, and so does who was put in them.
@@ -1045,7 +1045,7 @@ async function plugin(fastify, opts) {
     const { rows: tradeRows } = await pool.query(
       `SELECT COALESCE(NULLIF(btrim(x.client_name), ''), o.name) AS name
          FROM tender_occupations x JOIN occupations o ON o.id = x.occupation_id
-        WHERE x.tender_id = $1 ORDER BY o.name`, [id]);
+        WHERE x.tender_id = $1 ORDER BY x.sort_order, o.name`, [id]);
     const aliasOf = (n) => aliases[String(n || '').trim().toLowerCase()] || n;
     const tender = {
       ...row,

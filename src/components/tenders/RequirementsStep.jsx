@@ -26,7 +26,13 @@ export default function RequirementsStep({ tender, occupations, variants = [], a
   const [err, setErr] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const selectedOccupations = occupations.filter(o => occIds.some(id => String(id) === String(o.id)));
+  // In the order the notice lists them: the order they were ticked, then moved with the arrows below.
+  const selectedOccupations = occIds.map(id => occupations.find(o => String(o.id) === String(id))).filter(Boolean);
+  const moveOcc = (id, by) => setOccIds(ids => {
+    const i = ids.findIndex(x => String(x) === String(id)), j = i + by;
+    if (i < 0 || j < 0 || j >= ids.length) return ids;
+    const next = [...ids]; [next[i], next[j]] = [next[j], next[i]]; return next;
+  });
   /** The trade as this notice words it. */
   const calledOf = (o) => String(occNames[o.id] || '').trim() || o.name;
   const occupationNames = () => Object.fromEntries(occIds.map(id => [id, String(occNames[id] || '').trim()]).filter(([, v]) => v));
@@ -132,12 +138,23 @@ export default function RequirementsStep({ tender, occupations, variants = [], a
         {selectedOccupations.length > 0 && (
           <div style={{ marginTop: 12 }}>
             <div className="tw-hint" style={{ marginBottom: 6 }}>
-              Does the notice call a trade something else? Type its name here and every document for this bid uses it
-              (CVs, the EOI’s tools and descriptions, the cover). Left blank, the standard name is used.
+              Trades are kept in the order the notice lists them — use the arrows to match it; every document for this bid follows it.
+              If the notice calls a trade something else, type that name and the documents use it too (CVs, the EOI’s tools and descriptions, the cover). Left blank, the standard name is used.
             </div>
-            <div style={{ display: 'grid', gap: 6, gridTemplateColumns: 'minmax(140px, 220px) 1fr', alignItems: 'center' }}>
-              {selectedOccupations.map(o => (
+            <div style={{ display: 'grid', gap: 6, gridTemplateColumns: 'auto minmax(140px, 220px) 1fr', alignItems: 'center' }}>
+              {selectedOccupations.map((o, i) => (
                 <Fragment key={o.id}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                    <span className="tw-hint" style={{ minWidth: 20, textAlign: 'right' }}>{i + 1}.</span>
+                    <button type="button" aria-label={`Move ${o.name} up`} disabled={i === 0} onClick={() => moveOcc(o.id, -1)}
+                      style={{ background: 'none', border: 0, cursor: i === 0 ? 'default' : 'pointer', opacity: i === 0 ? .3 : 1, padding: 2 }}>
+                      <span className="material-icons-round" style={{ fontSize: 18 }}>arrow_upward</span>
+                    </button>
+                    <button type="button" aria-label={`Move ${o.name} down`} disabled={i === selectedOccupations.length - 1} onClick={() => moveOcc(o.id, 1)}
+                      style={{ background: 'none', border: 0, cursor: i === selectedOccupations.length - 1 ? 'default' : 'pointer', opacity: i === selectedOccupations.length - 1 ? .3 : 1, padding: 2 }}>
+                      <span className="material-icons-round" style={{ fontSize: 18 }}>arrow_downward</span>
+                    </button>
+                  </span>
                   <label htmlFor={`called-${o.id}`} style={{ fontSize: 13 }}>{o.name}</label>
                   <input id={`called-${o.id}`} className="tw-in" value={occNames[o.id] || ''} placeholder={`e.g. as the notice words ${o.name}`}
                     onChange={e => setOccNames(m => ({ ...m, [o.id]: e.target.value }))} maxLength={200} />

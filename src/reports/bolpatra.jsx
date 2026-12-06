@@ -555,7 +555,8 @@ function model4bTools(opts = {}) {
   const wantType = (t) => !eoiToolTypes.length || eoiToolTypes.includes(t);
 
   const wanted = selectedOccs.map(s => s.toLowerCase());
-  const chosen = occupations.filter(o => wanted.includes(String(o.name).toLowerCase()));
+  // In the order they were selected, which for a tender is the order its notice lists them.
+  const chosen = [...new Set(wanted)].map(w => occupations.find(o => String(o.name).toLowerCase() === w)).filter(Boolean);
 
   const cellFor = (t, key, i, events) => {
     if (key === 'sn') return String(i + 1);
