@@ -84,7 +84,7 @@ export const isTrainer = (p) => (p.category || 'Key expert') === 'Trainer';
  */
 export const positionBar = (p, { omitOccupation = false } = {}) => [describeAccepted(p),
   p.min_experience_years ? `${p.min_experience_years} yrs` : '',
-  p.required_training, omitOccupation ? '' : p.occupation_name].filter(Boolean).join(' · ');
+  p.required_training, omitOccupation ? '' : (p.occupation_display || p.occupation_name)].filter(Boolean).join(' · ');
 
 /**
  * The posts in the order they are worked through: key experts first, then one
@@ -98,7 +98,7 @@ export function groupPositions(positions = []) {
   for (const p of positions.filter(isTrainer)) {
     const k = String(p.occupation_id || 'any');
     let g = byTrade.find(x => x.key === k);
-    if (!g) byTrade.push(g = { key: k, label: p.occupation_name || 'Any trade', rows: [] });
+    if (!g) byTrade.push(g = { key: k, label: p.occupation_display || p.occupation_name || 'Any trade', rows: [] });
     g.rows.push(p);
   }
   return [

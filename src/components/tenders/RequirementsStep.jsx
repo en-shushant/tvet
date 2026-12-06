@@ -17,6 +17,8 @@ import Select from '../ui/Select.jsx';
  */
 export default function RequirementsStep({ tender, occupations, variants = [], advanced = false, onSave, onSaveProgress, footer, checklist }) {
   const [occIds, setOccIds] = useState(() => (tender.occupations || []).map(o => o.id));
+  // What the client calls each trade in this notice, by occupation id. Blank = the standard name.
+  const [occNames, setOccNames] = useState(() => Object.fromEntries((tender.occupations || []).filter(o => o.client_name).map(o => [o.id, o.client_name])));
   const [positions, setPositions] = useState(() => (tender.positions || []).map(p => ({ ...p,
     // A post saved with one general minimum opens as one alternative, so it is
     // edited the same way as any other and saved in the one shape.
@@ -25,6 +27,9 @@ export default function RequirementsStep({ tender, occupations, variants = [], a
   const [saving, setSaving] = useState(false);
 
   const selectedOccupations = occupations.filter(o => occIds.some(id => String(id) === String(o.id)));
+  /** The trade as this notice words it. */
+  const calledOf = (o) => String(occNames[o.id] || '').trim() || o.name;
+  const occupationNames = () => Object.fromEntries(occIds.map(id => [id, String(occNames[id] || '').trim()]).filter(([, v]) => v));
   const toggleOcc = (id) => setOccIds(ids => ids.some(x => String(x) === String(id))
     ? ids.filter(x => String(x) !== String(id)) : [...ids, id]);
 
@@ -61,7 +66,7 @@ export default function RequirementsStep({ tender, occupations, variants = [], a
    * somebody is already assigned to would lose the assignment with it.
    */
   const trainerGroups = [
-    ...selectedOccupations.map(o => ({ key: String(o.id), label: o.name, occupation_id: o.id,
+    ...selectedOccupations.map(o => ({ key: String(o.id), label: calledOf(o), occupation_id: o.id,
       rows: trainers.filter(({ p }) => sameOcc(p.occupation_id, o.id)) })),
     { key: 'any', label: 'Not tied to a trade', occupation_id: '',
       rows: trainers.filter(({ p }) => !p.occupation_id) },
@@ -72,11 +77,12 @@ export default function RequirementsStep({ tender, occupations, variants = [], a
 
   // Posts typed so far are kept even half-finished; a post with no title waits locally.
   const progress = useProgress({
-    key: `req-${tender.id}`, value: { occIds, positions },
-    restore: (d) => { setOccIds(d.occIds || []); setPositions(d.positions || []); },
+    key: `req-${tender.id}`, value: { occIds, occNames, positions },
+    restore: (d) => { setOccIds(d.occIds || []); setOccNames(d.occNames || {}); setPositions(d.positions || []); },
     persist: async (d) => {
       if (d.positions.some(p => !String(p.title || '').trim())) throw new Error('Name every post to save it on the server — kept on this device meanwhile.');
       const fresh = await onSaveProgress({ occupation_ids: d.occIds,
+        occupation_names: Object.fromEntries(d.occIds.map(id => [id, String((d.occNames || {})[id] || '').trim()]).filter(([, v]) => v)),
         positions: d.positions.map(p => ({ ...p, min_education: null, task_role: p.task_role || null })) });
       // Take the ids the server gave new posts, so the next save updates rather than duplicates them.
       setPositions(ps => ps.map((p, i) => (p.id || !fresh?.positions?.[i] ? p : { ...p, id: fresh.positions[i].id })));
@@ -87,7 +93,7 @@ export default function RequirementsStep({ tender, occupations, variants = [], a
     const unnamed = positions.filter(p => !String(p.title || '').trim()).length;
     if (unnamed) return setErr(`${unnamed} post${unnamed === 1 ? ' has' : 's have'} no title — name ${unnamed === 1 ? 'it' : 'them'} or remove ${unnamed === 1 ? 'it' : 'them'}.`);
     setErr(''); setSaving(true);
-    try { await onSave({ occupation_ids: occIds,
+    try { await onSave({ occupation_ids: occIds, occupation_names: occupationNames(),
       // "Auto" is stored as the role the title matched, so the CV uses exactly what was shown.
       positions: positions.map(p => ({ ...p, min_education: null, task_role: p.task_role || guessRole(p.title, roleNames) || null })) }); }
     catch (e) { setErr(e.message || 'Could not save the requirements.'); }
@@ -121,6 +127,23 @@ export default function RequirementsStep({ tender, occupations, variants = [], a
                 </button>
               </span>
             ))}
+          </div>
+        )}
+        {selectedOccupations.length > 0 && (
+          <div style={{ marginTop: 12 }}>
+            <div className="tw-hint" style={{ marginBottom: 6 }}>
+              Does the notice call a trade something else? Type its name here and every document for this bid uses it
+              (CVs, the EOI’s tools and descriptions, the cover). Left blank, the standard name is used.
+            </div>
+            <div style={{ display: 'grid', gap: 6, gridTemplateColumns: 'minmax(140px, 220px) 1fr', alignItems: 'center' }}>
+              {selectedOccupations.map(o => (
+                <Fragment key={o.id}>
+                  <label htmlFor={`called-${o.id}`} style={{ fontSize: 13 }}>{o.name}</label>
+                  <input id={`called-${o.id}`} className="tw-in" value={occNames[o.id] || ''} placeholder={`e.g. as the notice words ${o.name}`}
+                    onChange={e => setOccNames(m => ({ ...m, [o.id]: e.target.value }))} maxLength={200} />
+                </Fragment>
+              ))}
+            </div>
           </div>
         )}
       </section>

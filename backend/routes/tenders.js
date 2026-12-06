@@ -330,17 +330,22 @@ async function plugin(fastify, opts) {
                     FROM tenders t
                     LEFT JOIN clients c ON c.id = t.client_id
                    WHERE t.id = $1`, [id]),
-      pool.query(`SELECT o.id, o.name, o.sector, o.level FROM tender_occupations x
+      pool.query(`SELECT o.id, o.name, o.sector, o.level, x.client_name FROM tender_occupations x
                     JOIN occupations o ON o.id = x.occupation_id WHERE x.tender_id = $1
                    ORDER BY o.name`, [id]),
-      pool.query(`SELECT pos.*, o.name AS occupation_name FROM tender_positions pos
+      pool.query(`SELECT pos.*, o.name AS occupation_name,
+                         COALESCE(NULLIF(btrim(xo.client_name), ''), o.name) AS occupation_display
+                    FROM tender_positions pos
                     LEFT JOIN occupations o ON o.id = pos.occupation_id
+                    LEFT JOIN tender_occupations xo ON xo.tender_id = pos.tender_id AND xo.occupation_id = pos.occupation_id
                    WHERE pos.tender_id = $1 ORDER BY pos.sort_order, pos.id`, [id]),
       pool.query(`SELECT tp.*, p.full_name, p.person_type, p.designation, p.profession,
-                         o.name AS occupation_name
+                         o.name AS occupation_name,
+                         COALESCE(NULLIF(btrim(xo.client_name), ''), o.name) AS occupation_display
                     FROM tender_people tp
                     JOIN hr_people p ON p.id = tp.person_id
                     LEFT JOIN occupations o ON o.id = tp.occupation_id
+                    LEFT JOIN tender_occupations xo ON xo.tender_id = tp.tender_id AND xo.occupation_id = tp.occupation_id
                    WHERE tp.tender_id = $1 ORDER BY tp.bidder_id, tp.sort_order, tp.id`, [id]),
       pool.query(`SELECT b.*, ${BIDDER_FIRMS_SQL} AS firms
                     FROM tender_bidders b
@@ -453,9 +458,13 @@ async function plugin(fastify, opts) {
     const occIds = [...new Set((body.occupation_ids || [])
       .map(n => parseInt(n, 10)).filter(Number.isInteger))];
     if (occIds.length) {
+      // What the client calls each trade, by occupation id; blank means the standard name.
+      const names = body.occupation_names && typeof body.occupation_names === 'object' ? body.occupation_names : {};
+      const called = occIds.map(n => String(names[n] ?? '').trim().slice(0, 200) || null);
       await client.query(
-        `INSERT INTO tender_occupations (tender_id, occupation_id)
-         SELECT $1, unnest($2::int[]) ON CONFLICT DO NOTHING`, [tenderId, occIds]);
+        `INSERT INTO tender_occupations (tender_id, occupation_id, client_name)
+         SELECT $1, u.id, u.name FROM unnest($2::int[], $3::text[]) AS u(id, name)
+         ON CONFLICT DO NOTHING`, [tenderId, occIds, called]);
     }
     return saveTenderPeople(client, tenderId, body);
   };
@@ -835,8 +844,8 @@ async function plugin(fastify, opts) {
          RETURNING *`, [...vals, request.user.id]);
 
       await client.query(
-        `INSERT INTO tender_occupations (tender_id, occupation_id)
-         SELECT $1, occupation_id FROM tender_occupations WHERE tender_id = $2
+        `INSERT INTO tender_occupations (tender_id, occupation_id, client_name)
+         SELECT $1, occupation_id, client_name FROM tender_occupations WHERE tender_id = $2
          ON CONFLICT DO NOTHING`, [next.id, id]);
 
       const { rows: oldPositions } = await client.query(
@@ -916,8 +925,8 @@ async function plugin(fastify, opts) {
          from.submission_portal, from.client_website, from.association_allowed]);
 
       await client.query(
-        `INSERT INTO tender_occupations (tender_id, occupation_id)
-         SELECT $1, occupation_id FROM tender_occupations WHERE tender_id = $2
+        `INSERT INTO tender_occupations (tender_id, occupation_id, client_name)
+         SELECT $1, occupation_id, client_name FROM tender_occupations WHERE tender_id = $2
          ON CONFLICT DO NOTHING`, [next.id, id]);
       /*
        * The posts carry over, and so does who was put in them.
@@ -1026,8 +1035,22 @@ async function plugin(fastify, opts) {
     // The format this stage of the notice asks for; every bidder and every JV
     // partner uses it. Firms differ only in their wording.
     const format = CV_FORMATS.includes(row.cv_format) ? row.cv_format : defaultCvFormat(row.stage);
+    // What the client calls each trade on this notice, by the standard name. Documents
+    // show the client's word; matching a person to a trade still uses the standard one.
+    const { rows: calledRows } = await pool.query(
+      `SELECT lower(btrim(o.name)) AS std, btrim(x.client_name) AS called
+         FROM tender_occupations x JOIN occupations o ON o.id = x.occupation_id
+        WHERE x.tender_id = $1 AND btrim(COALESCE(x.client_name, '')) <> ''`, [id]);
+    const aliases = Object.fromEntries(calledRows.map(r => [r.std, r.called]));
+    const { rows: tradeRows } = await pool.query(
+      `SELECT COALESCE(NULLIF(btrim(x.client_name), ''), o.name) AS name
+         FROM tender_occupations x JOIN occupations o ON o.id = x.occupation_id
+        WHERE x.tender_id = $1 ORDER BY o.name`, [id]);
+    const aliasOf = (n) => aliases[String(n || '').trim().toLowerCase()] || n;
     const tender = {
       ...row,
+      occupation_aliases: aliases,
+      trades: tradeRows.map(r => r.name),
       // A CV names the firm in full — "World Link Technical Training Institute Pvt. Ltd. + …
       // (JV)" — not by the acronym the app uses on screen. That label stays available.
       institute_name: fullFirmName(shaped.firms) || shaped.display_name,
@@ -1094,8 +1117,8 @@ async function plugin(fastify, opts) {
         position: tp.proposed_position || person.designation || '',
         staffName: person.full_name,
         // The post's trade, else what their NSTB certificate or profession says.
-        occupation: tp.occupation_name
-          || forPerson(quals.rows, tp.person_id).find(q => q.stream === 'Vocational' && q.occupation_name)?.occupation_name
+        occupation: aliasOf(tp.occupation_name
+          || forPerson(quals.rows, tp.person_id).find(q => q.stream === 'Vocational' && q.occupation_name)?.occupation_name)
           || person.profession || '',
         profession: person.profession || '', tender: tender.title,
       };
@@ -1136,8 +1159,8 @@ async function plugin(fastify, opts) {
       ]);
       const trainerLike = person.person_type !== 'Support Staff';
       const tradeNames = new Set([
-        ...forPerson(quals.rows, tp.person_id).filter(q => q.stream === 'Vocational' && q.occupation_name).map(q => q.occupation_name.trim()),
-        ...(tp.occupation_name ? [tp.occupation_name.trim()] : []),
+        ...forPerson(quals.rows, tp.person_id).filter(q => q.stream === 'Vocational' && q.occupation_name).map(q => aliasOf(q.occupation_name.trim())),
+        ...(tp.occupation_name ? [aliasOf(tp.occupation_name.trim())] : []),
       ]);
       const countFromAssignments = (e) => {
         if (!e.institute_id) return e;
@@ -1166,7 +1189,7 @@ async function plugin(fastify, opts) {
         // experience letter states.
         const v = pickFirmVariant(variants.rows, 'activities', leadInst?.id, e.role || e.position, person.person_type, i, leadInst?.cv_activities_set);
         const did = (v ? applyVars(v.body, { ...vars, position: e.position || vars.position,
-          occupation: e.occupation_name || vars.occupation }).replace(/\{occupation\}/g, 'the trade') : '');
+          occupation: aliasOf(e.occupation_name) || vars.occupation }).replace(/\{occupation\}/g, 'the trade') : '');
         // The firm decides whether its CVs state the number of events.
         const events = leadInst?.cv_show_events === false ? '' : eventsLine(e, person.person_type === 'Support Staff' ? 'Supported' : 'Conducted');
         return { ...e, summary: [events, did].filter(Boolean).join('\n') };
@@ -1200,7 +1223,7 @@ async function plugin(fastify, opts) {
           phone: String(person.phone || '').trim() || employerPhone(firmById.get(tp.joined_institute_id || leadInst?.id)) },
         proposed_position: vars.position,
         post_category: tp.post_category || null, task_role: tp.task_role || null,
-        occupation_name: tp.occupation_name || '',
+        occupation_name: aliasOf(tp.occupation_name) || '',
         detailed_tasks: resolve(tp.detailed_tasks, tp.tasks_variant_id, '', 'detailed_tasks'),
         key_qualifications: resolve(tp.key_qualifications, tp.quals_variant_id, person.key_qualifications, 'key_qualifications'),
         // The assignments themselves (post, employer, dates), then the firm's

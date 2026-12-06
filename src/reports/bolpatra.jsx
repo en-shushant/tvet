@@ -164,14 +164,43 @@ const firmLabel = (inst, idx, total) => {
 // ReportsView hands this family unfiltered assignments (family.selfFilters) so
 // occupation and duration can be scoped to 3(B) rather than every section.
 
+/**
+ * What the client calls each trade on this tender ("Bakery and Pastry" for
+ * Baker), keyed by the standard name in lower case. Documents print the
+ * client's word; choosing and matching trades still goes by the standard name.
+ */
+const aliasesOf = (opts) => opts?.tender?.occupationAliases || {};
+const shownOcc = (name, opts) => aliasesOf(opts)[String(name ?? '').trim().toLowerCase()] || name;
+
 /** Display name of an occupation row, resolved through the master list. */
 const occNameOf = (occ, occupations) => {
+  if (occ.stdName) return occ.stdName;
   if (occupations?.length && occ.ctevtOccupationId) {
     const found = occupations.find(o => String(o.id) === String(occ.ctevtOccupationId));
     if (found) return found.name;
   }
   return occ.nameInLetter || '';
 };
+
+/**
+ * The assignments with each trade named as this tender's client names it, so
+ * the narratives written from them ("…followed by Bakery and Pastry…") say what
+ * the notice says. The standard name is kept alongside for filtering.
+ */
+function aliasedExps(exps, opts) {
+  const map = aliasesOf(opts);
+  if (!exps?.length || !Object.keys(map).length) return exps;
+  return exps.map(exp => ({
+    ...exp,
+    occupations: (exp.occupations || []).map(occ => {
+      const std = occNameOf(occ, opts.occupations);
+      const called = map[String(std || '').trim().toLowerCase()];
+      return called ? { ...occ, stdName: std, nameInLetter: called } : occ;
+    }),
+  }));
+}
+const aliasedFirms = (firms, opts) => (Object.keys(aliasesOf(opts)).length
+  ? firms.map(f => ({ ...f, exps: aliasedExps(f.exps, opts) })) : firms);
 
 const meetsDuration = (occ, filterDuration) => {
   if (!filterDuration) return true;
@@ -572,7 +601,7 @@ function model4bTools(opts = {}) {
     const events = eventsFor(o.id);
     const items = (bolpatraTools[o.id] || []).filter(t => wantType(t.type));
     const groups = groupsFor(items, (t, i) => active.map(c => cellFor(t, c.key, i, events)));
-    return { name: o.name, events, groups };
+    return { name: shownOcc(o.name, opts), events, groups };
   });
 
   /**
@@ -597,14 +626,14 @@ function model4bTools(opts = {}) {
         const qty = t.quantity != null ? Number(t.quantity) * events : null;
         const seen = merged.get(key);
         if (!seen) {
-          merged.set(key, { tool: t, quantity: qty, occupations: [o.name] });
+          merged.set(key, { tool: t, quantity: qty, occupations: [shownOcc(o.name, opts)] });
         } else {
           // A null quantity on either side means "not recorded"; adding a
           // number to it would invent one.
           seen.quantity = seen.quantity == null || qty == null
             ? (seen.quantity ?? qty)
             : seen.quantity + qty;
-          if (!seen.occupations.includes(o.name)) seen.occupations.push(o.name);
+          if (!seen.occupations.includes(shownOcc(o.name, opts))) seen.occupations.push(shownOcc(o.name, opts));
         }
       }
     }
@@ -615,11 +644,11 @@ function model4bTools(opts = {}) {
       : cellFor(x.tool, c.key, i, 1)));
 
     return [{
-      name: chosen.length === 1 ? chosen[0].name : 'All selected occupations',
+      name: chosen.length === 1 ? shownOcc(chosen[0].name, opts) : 'All selected occupations',
       // Event counts differ per occupation and are already applied, so showing
       // one number here would be a lie.
       events: null,
-      combinedFrom: chosen.map(o => o.name),
+      combinedFrom: chosen.map(o => shownOcc(o.name, opts)),
       groups,
     }];
   };
@@ -868,6 +897,7 @@ function SectionBody({ section, inst, exps, clients, opts }) {
 }
 
 function renderAggregateTable(inst, exps, clients, reportId, opts = {}) {
+  exps = aliasedExps(exps, opts);
   const sections = sectionsFor(reportId);
   return (
     <div>
@@ -897,6 +927,7 @@ function renderAggregateTable(inst, exps, clients, reportId, opts = {}) {
  * Word ordering so what is reviewed matches what is submitted.
  */
 function renderMultiAggregate(firms, clients, reportId, opts = {}) {
+  firms = aliasedFirms(firms, opts);
   const sections = sectionsFor(reportId);
   return (
     <div>
@@ -1122,6 +1153,7 @@ const printBlock = (s, inst, exps, clients, opts, heading) => `
     </div>`;
 
 function buildPrintHTML(inst, exps, clients, reportId, fyRange, opts = {}) {
+  exps = aliasedExps(exps, opts);
   const cover = withCover(reportId, opts) ? coverHTML(coverModel([{ inst, exps }], opts)) + '<div class="page-break"></div>' : '';
   const body = cover + sectionsFor(reportId)
     .map(s => printBlock(s, inst, exps, clients, opts, inst?.name || ''))
@@ -1135,6 +1167,7 @@ function buildPrintHTML(inst, exps, clients, reportId, fyRange, opts = {}) {
  * Word export, so the review view and the submitted document agree.
  */
 function buildMultiPrintHTML(firms, clients, reportId, fyRange, opts = {}) {
+  firms = aliasedFirms(firms, opts);
   const blocks = [];
   if (withCover(reportId, opts)) blocks.push(coverHTML(coverModel(firms, opts)));
   sectionsFor(reportId).forEach(s => {
@@ -1434,6 +1467,7 @@ function docxSection(D, kit, section, inst, exps, clients, opts) {
  * @param firms [{ inst, exps }] — one entry per selected institute
  */
 async function downloadMultiDOCX(firms, clients, reportId, opts = {}) {
+  firms = aliasedFirms(firms, opts);
   const D = await loadDocx();
   const { Document, Packer, Paragraph, TextRun, AlignmentType, PageOrientation } = D;
   const { saveAs } = await loadFileSaver();
@@ -1572,4 +1606,4 @@ const bolpatra = {
 };
 
 export default bolpatra;
-export { model3b, captionOf, model1, model5, keyExpertsFrom };
+export { model3b, captionOf, model1, model5, keyExpertsFrom, aliasedExps };

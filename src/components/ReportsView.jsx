@@ -275,13 +275,14 @@ function ReportsView({ institutes, clients, embedded = false }) {
           setTenderReport({
             title: t.title || ctx.title, applicant: t.institute_name || ctx.bidderName,
             reference: t.reference_no, stage: t.stage, portal: t.submission_portal,
+            occupationAliases: t.occupation_aliases || {}, trades: t.trades || [],
             submissionDate: t.submission_date, submissionTime: t.submission_time,
             client: c ? { fullName: c.fullName, address: c.address, phone: c.phone, fax: c.fax, email: c.email, logo: clientLogoOf(c), gon: !!c.useGonLogo }
                       : { fullName: t.client_name_manual || '' },
             keyExperts: keyExpertsFrom(pack),
           });
         })
-        .catch(() => setTenderReport({ title: ctx.title, applicant: ctx.bidderName, client: {}, keyExperts: null }));
+        .catch(() => setTenderReport({ title: ctx.title, applicant: ctx.bidderName, client: {}, keyExperts: null, occupationAliases: {}, trades: [] }));
     }
     // Waits for the firm list: taking the id from it is what keeps the picker's
     // comparison working, and on a cold load it arrives after the first render.

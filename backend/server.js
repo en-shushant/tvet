@@ -895,6 +895,8 @@ async function runMigrations() {
     `ALTER TABLE clients ADD COLUMN IF NOT EXISTS fax TEXT`,
     // Which CV wording a required post takes, whatever the notice calls it.
     `ALTER TABLE tender_positions ADD COLUMN IF NOT EXISTS task_role TEXT`,
+    // What the client calls this trade in the notice ("Bakery and Pastry" for Baker); NULL = the standard name.
+    `ALTER TABLE tender_occupations ADD COLUMN IF NOT EXISTS client_name TEXT`,
     // A proposed person's time with the bidding firm, and with other firms of
     // ours, as this bid claims it — each an employment row on the CV.
     `ALTER TABLE tender_people ADD COLUMN IF NOT EXISTS joining_date TEXT`,

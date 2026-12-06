@@ -21,7 +21,7 @@ export function todosFor(t, railSteps) {
     for (const pos of positions) {
       const have = people.filter(p => p.bidder_id === b.id && p.position_id === pos.id).length;
       const more = need(pos) - have;
-      if (more > 0) left[3].push(`${bidders.length > 1 ? `${b.display_name}: ` : ''}${pos.title}${pos.occupation_name ? ` · ${pos.occupation_name}` : ''} — ${more} more to pick`);
+      if (more > 0) left[3].push(`${bidders.length > 1 ? `${b.display_name}: ` : ''}${pos.title}${(pos.occupation_display || pos.occupation_name) ? ` · ${pos.occupation_display || pos.occupation_name}` : ''} — ${more} more to pick`);
     }
     if (!positions.length && !people.some(p => p.bidder_id === b.id)) left[3].push(`${b.display_name}: add the people you are proposing.`);
   }

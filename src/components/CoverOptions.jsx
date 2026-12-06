@@ -54,8 +54,14 @@ export default function CoverOptions({ value, onChange, firms, tender, assets })
                   {COVER_COPIES.map(c => <option key={c} value={c}>{c || 'Not marked'}</option>)}
                 </select>
               </div>
+              {(tender?.trades || []).length > 0 && (
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                  <input type="checkbox" checked={v.trades !== false} onChange={e => set({ trades: e.target.checked })} />
+                  List the notice’s trades on the cover, named as the client names them
+                </label>
+              )}
               <div>
-                <label style={lbl} htmlFor="cv-lines">Package, lot or trades (one line each, optional)</label>
+                <label style={lbl} htmlFor="cv-lines">Package or lot lines (one line each; replaces the trade list if filled)</label>
                 <textarea id="cv-lines" rows={3} style={box} value={v.lines || ''} placeholder={'Package 1: Koshi and Bagmati Provinces\nBuilding Electrician – 390 hrs'}
                   onChange={e => set({ lines: e.target.value })} />
               </div>

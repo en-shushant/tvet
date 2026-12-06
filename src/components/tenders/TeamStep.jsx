@@ -328,7 +328,7 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
       <div className="tw-hint" style={{ marginTop: 6 }}>
         {targetPosition
           ? `Showing who meets every minimum the notice sets for ${targetPosition.title}`
-            + `${targetPosition.occupation_name ? ` (${targetPosition.occupation_name})` : ''}`
+            + `${(targetPosition.occupation_display || targetPosition.occupation_name) ? ` (${targetPosition.occupation_display || targetPosition.occupation_name})` : ''}`
             + `${criteriaChecks({}, targetPosition, allOccupations).length
               ? `: ${criteriaChecks({}, targetPosition, allOccupations).map(c => c.label).join(' · ')}.` : '.'}`
           : 'Anyone in the pool who can cover a trade this notice asks for.'}

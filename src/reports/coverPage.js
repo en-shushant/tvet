@@ -30,6 +30,12 @@ export function clientLinesOf(tenderClient = {}, override) {
     [c.phone && `Tel: ${c.phone}`, c.email && `Email: ${c.email}`].filter(Boolean).join(', ')].filter(Boolean);
 }
 
+/** The notice's trades, as the client names them, one per line (a long list is cut short). */
+export function tradeLines(trades = []) {
+  const all = linesOf(trades);
+  return all.length > 8 ? [...all.slice(0, 8), `and ${all.length - 8} more trades`] : all;
+}
+
 /** The model both renderers read. Pure, so it is tested. */
 export function coverModel(firms = [], opts = {}) {
   const t = opts.tender || {};
@@ -52,7 +58,7 @@ export function coverModel(firms = [], opts = {}) {
     title: clean(t.title),
     refLabel: refLabel(kind),
     reference: clean(t.reference),
-    extras: linesOf(c.lines),
+    extras: linesOf(c.lines).length ? linesOf(c.lines) : (c.trades === false ? [] : tradeLines(t.trades)),
     client: { lines: clientLinesOf(t.client, c.clientLines), crest: assets.crest || t.client?.logo || '' },
     by: {
       name: clean(t.applicant) || (isJv ? `${names.join(' – ')} JV` : names[0] || ''),
