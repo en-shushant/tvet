@@ -14,50 +14,65 @@ import { sectionOf, totProviderOf } from './common.js';
 
 const blank = (v) => v === null || v === undefined || String(v).trim() === '';
 
+const ICONS = { id: 'badge', q: 'school', v: 'workspace_premium', t: 'model_training', e: 'work' };
+const iconOf = (id, title) => (id === 'id' ? ICONS.id : id[0] === 'e' ? ICONS.e
+  : /^NSTB/.test(title) ? ICONS.v : /^(TOT|Training)/.test(title) ? ICONS.t : ICONS.q);
+
 function Section({ id, title, rows, docs, onOpen, checked, onToggle, busy, canCheck, showAll }) {
   const missing = rows.filter(r => r.need && blank(r.value)).length;
-  // A verified section folds to its title: what is left to check stays in view. Click the title to unfold it.
+  // A verified section folds to its heading: what is left to check stays in view. Click the heading to unfold it.
   const [open, setOpen] = useState(!checked);
   useEffect(() => { if (checked) setOpen(false); }, [checked]);
   const shown = open || showAll;
+  const state = checked ? 'is-checked' : missing ? 'is-gaps' : '';
   return (
-    <section className={`rv-sec${checked ? ' is-checked' : ''}${shown ? '' : ' is-folded'}`} aria-labelledby={`rv-${id}`} data-rv={id}>
-      <header className="rv-sec-head">
+    <section className={`rv-sec rv-card ${state}${shown ? '' : ' is-folded'}`} aria-labelledby={`rv-${id}`} data-rv={id}>
+      <header className="rv-card-head">
         <button type="button" className="rv-fold" aria-expanded={shown} onClick={() => setOpen(o => !(o || showAll))}>
-          <span className="material-icons-round" aria-hidden="true">{shown ? 'expand_more' : 'chevron_right'}</span>
-          <span id={`rv-${id}`} className="rv-sec-title">{title}</span>
+          <span className="rv-badge" aria-hidden="true"><span className="material-icons-round">{checked ? 'check' : iconOf(id, title)}</span></span>
+          <span className="rv-card-title">
+            <span id={`rv-${id}`} className="rv-sec-title">{title}</span>
+            <span className="rv-card-sub">
+              {checked ? 'Checked against its document' : missing ? `${missing} value${missing === 1 ? '' : 's'} missing` : docs.length ? `${docs.length} document${docs.length === 1 ? '' : 's'} to compare` : 'No document attached'}
+            </span>
+          </span>
+          <span className="material-icons-round rv-chev" aria-hidden="true">{shown ? 'expand_less' : 'expand_more'}</span>
         </button>
-        {missing > 0 && <span className="rv-miss-count">{missing} missing</span>}
-        {!docs.length && <span className="material-icons-round rv-nofile" title="No document attached" aria-label="No document attached">attach_file</span>}
-        {canCheck && (
-          <button type="button" className={`rv-verify${checked ? ' is-on' : ''}`} disabled={busy}
-            aria-pressed={checked} onClick={() => onToggle(!checked)}
-            title={checked ? 'Verified — click to undo' : 'Mark this section as checked against its document'}>
-            <span className="material-icons-round" aria-hidden="true">{checked ? 'check_circle' : 'radio_button_unchecked'}</span>
-            {checked ? 'Verified' : 'Verify'}
-          </button>
-        )}
       </header>
       {shown && (
         <>
-          <dl className="rv-rows">
+          <dl className="rv-tiles">
             {rows.filter(r => r.need || !blank(r.value)).map(r => (
-              <div key={r.label} className={blank(r.value) ? 'is-missing' : undefined}>
+              <div key={r.label} className={`rv-tile${blank(r.value) ? ' is-missing' : ''}`}>
                 <dt>{r.label}</dt>
                 <dd>{blank(r.value) ? 'Missing' : r.value}</dd>
               </div>
             ))}
           </dl>
-          {docs.length > 0 && (
+          <footer className="rv-card-foot">
             <div className="rv-docs">
+              {docs.length === 0 && <span className="rv-nodoc"><span className="material-icons-round" aria-hidden="true">attach_file</span>No document attached</span>}
               {docs.map(d => (
                 <button key={d.id} type="button" className="rv-doc" onClick={() => onOpen(d)} title={`Open ${d.file_name} in a new tab`}>
-                  <span className="material-icons-round" aria-hidden="true">open_in_new</span>{d.doc_type}: {d.file_name}
+                  <span className="material-icons-round" aria-hidden="true">description</span>{d.doc_type}
                 </button>
               ))}
             </div>
-          )}
+            {canCheck && (
+              <button type="button" className={`rv-verify rv-verify-big${checked ? ' is-on' : ''}`} disabled={busy}
+                aria-pressed={checked} onClick={() => onToggle(!checked)}
+                title={checked ? 'Verified — click to undo' : 'Mark this section as checked against its document'}>
+                <span className="material-icons-round" aria-hidden="true">{checked ? 'check_circle' : 'radio_button_unchecked'}</span>
+                {checked ? 'Verified' : 'Verify'}
+              </button>
+            )}
+          </footer>
         </>
+      )}
+      {!shown && canCheck && !checked && (
+        <button type="button" className="rv-verify rv-verify-big" disabled={busy} onClick={() => onToggle(true)}>
+          <span className="material-icons-round" aria-hidden="true">radio_button_unchecked</span>Verify
+        </button>
       )}
     </section>
   );

@@ -3716,3 +3716,41 @@ button:disabled, .btn:disabled { cursor: not-allowed; }
   button, a, input, select, textarea, summary { transition: none; }
   button:not(:disabled):active, .btn:not(:disabled):active { transform: none; }
 }
+
+/* ── Review cards ───────────────────────────────────────────────────────
+   Each thing a reviewer checks is one card: an icon and plain heading, its values as
+   labelled tiles, and the documents and the Verify button along the bottom. */
+.rv-grid { display: block; column-count: auto; column-width: 370px; column-gap: 14px; }
+.rv-card { display: flex; flex-direction: column; gap: 12px; padding: 14px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 1px 2px rgba(17,24,39,.04), 0 4px 14px rgba(17,24,39,.04);
+  break-inside: avoid; margin-bottom: 14px; transition: border-color .15s ease, box-shadow .15s ease; }
+.rv-card:hover { box-shadow: 0 2px 4px rgba(17,24,39,.05), 0 8px 22px rgba(17,24,39,.07); }
+.rv-card.is-checked { border-color: color-mix(in srgb, var(--success) 45%, var(--border)); }
+.rv-card.is-gaps { border-color: color-mix(in srgb, var(--warning) 45%, var(--border)); }
+.rv-card.is-folded { gap: 10px; }
+.rv-card-head { display: flex; }
+.rv-card .rv-fold { width: 100%; gap: 12px; align-items: center; }
+.rv-badge { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--bg2); color: var(--text2); }
+.rv-badge .material-icons-round { font-size: 22px; color: inherit; }
+.rv-card.is-checked .rv-badge { background: var(--success-light); color: var(--success-dark); }
+.rv-card.is-gaps .rv-badge { background: var(--warning-light); color: var(--warning); }
+.rv-card-title { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
+.rv-card-title .rv-sec-title { font-size: 15px; font-weight: 600; }
+.rv-card-sub { font-size: 12.5px; color: var(--text3); }
+.rv-card.is-gaps .rv-card-sub { color: var(--warning); font-weight: 500; }
+.rv-card.is-checked .rv-card-sub { color: var(--success-dark); }
+.rv-chev { color: var(--text3); font-size: 22px; }
+.rv-tiles { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.rv-tile { background: var(--muted); border-radius: 10px; padding: 8px 10px; min-width: 0; }
+.rv-tile dt { font-size: 11.5px; color: var(--text3); margin-bottom: 2px; }
+.rv-tile dd { margin: 0; font-size: 14px; font-weight: 500; color: var(--text); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.rv-tile.is-missing { background: var(--warning-light); }
+.rv-tile.is-missing dd { color: var(--warning); font-weight: 600; }
+.rv-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.rv-card .rv-docs { margin: 0; flex: 1 1 auto; }
+.rv-card .rv-nodoc { display: inline-flex; align-items: center; gap: 4px; }
+.rv-card .rv-nodoc .material-icons-round { font-size: 15px; }
+.rv-verify-big { padding: 8px 16px 8px 10px; font-size: 13.5px; }
+.rv-verify-big .material-icons-round { font-size: 20px; }
+.rv-card > .rv-verify-big { align-self: flex-start; }
+@media (max-width: 520px) { .rv-tiles { grid-template-columns: 1fr; } .rv-card-foot { flex-direction: column; align-items: stretch; } .rv-verify-big { justify-content: center; } }
