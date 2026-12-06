@@ -58,7 +58,9 @@ function InstituteForm({institute, onSave, onClose, isSuperAdmin, focus}) {
     if (!focus?.edit) return;
     const t = setTimeout(() => {
       const want = focus.edit.toLowerCase();
-      const el = [...document.querySelectorAll('[label]')].find(e => String(e.getAttribute('label')).toLowerCase().startsWith(want))
+      // The Material fields carry their label as a property, not an attribute.
+      const el = [...document.querySelectorAll('md-outlined-text-field, md-filled-text-field, md-outlined-select, md-filled-select')]
+          .find(e => String(e.label ?? e.getAttribute('label') ?? '').toLowerCase().startsWith(want))
         || [...document.querySelectorAll('label')].find(e => e.textContent.trim().toLowerCase().startsWith(want));
       if (el) { el.scrollIntoView({ block: 'center' }); try { el.focus?.(); } catch { /* not focusable */ } }
     }, 250);
