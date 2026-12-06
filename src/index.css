@@ -3693,3 +3693,26 @@ thead th { background: var(--brand-softer); color: var(--text2); border-bottom-c
 .update-notice .material-icons-round { font-size: 18px; color: var(--primary); }
 .update-notice-later { background: none; border: none; cursor: pointer; color: var(--text2); font: inherit; padding: 4px 6px; }
 .update-notice-later:hover { color: var(--text); text-decoration: underline; }
+
+/* ── System-wide finish ────────────────────────────────────────────────
+   Small, global touches that apply to every screen without changing layout:
+   a visible focus ring wherever one is missing, steady digits in tables,
+   balanced headings, and gentle state changes. */
+a:focus-visible, button:focus-visible, [role="button"]:focus-visible,
+input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+table td, table th { font-variant-numeric: tabular-nums; }
+h1, h2, h3, .page-title, .card-title { text-wrap: balance; }
+p, li { text-wrap: pretty; }
+::selection { background: var(--primary-mid); color: var(--text); }
+button, a, input, select, textarea, summary {
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+button:not(:disabled):active, .btn:not(:disabled):active { transform: translateY(1px); }
+button:disabled, .btn:disabled { cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+  button, a, input, select, textarea, summary { transition: none; }
+  button:not(:disabled):active, .btn:not(:disabled):active { transform: none; }
+}

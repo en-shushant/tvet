@@ -338,7 +338,9 @@ async function plugin(fastify, opts) {
                     FROM tender_positions pos
                     LEFT JOIN occupations o ON o.id = pos.occupation_id
                     LEFT JOIN tender_occupations xo ON xo.tender_id = pos.tender_id AND xo.occupation_id = pos.occupation_id
-                   WHERE pos.tender_id = $1 ORDER BY pos.sort_order, pos.id`, [id]),
+                   WHERE pos.tender_id = $1
+                   -- Key experts first, then the trainers trade by trade in the order the notice lists the trades.
+                   ORDER BY (pos.category = 'Trainer'), COALESCE(xo.sort_order, 2147483647), pos.sort_order, pos.id`, [id]),
       pool.query(`SELECT tp.*, p.full_name, p.person_type, p.designation, p.profession,
                          o.name AS occupation_name,
                          COALESCE(NULLIF(btrim(xo.client_name), ''), o.name) AS occupation_display
@@ -346,7 +348,9 @@ async function plugin(fastify, opts) {
                     JOIN hr_people p ON p.id = tp.person_id
                     LEFT JOIN occupations o ON o.id = tp.occupation_id
                     LEFT JOIN tender_occupations xo ON xo.tender_id = tp.tender_id AND xo.occupation_id = tp.occupation_id
-                   WHERE tp.tender_id = $1 ORDER BY tp.bidder_id, tp.sort_order, tp.id`, [id]),
+                    LEFT JOIN tender_positions tpos ON tpos.id = tp.position_id
+                   WHERE tp.tender_id = $1
+                   ORDER BY tp.bidder_id, (tpos.category = 'Trainer'), COALESCE(xo.sort_order, 2147483647), tp.sort_order, tp.id`, [id]),
       pool.query(`SELECT b.*, ${BIDDER_FIRMS_SQL} AS firms
                     FROM tender_bidders b
                    WHERE b.tender_id = $1 ORDER BY b.sort_order, b.id`, [id]),
@@ -1065,8 +1069,10 @@ async function plugin(fastify, opts) {
       SELECT tp.*, o.name AS occupation_name, pos.task_role, pos.category AS post_category FROM tender_people tp
         LEFT JOIN occupations o ON o.id = tp.occupation_id
         LEFT JOIN tender_positions pos ON pos.id = tp.position_id
+        LEFT JOIN tender_occupations xo ON xo.tender_id = tp.tender_id AND xo.occupation_id = tp.occupation_id
        WHERE tp.tender_id = $1 AND tp.bidder_id = $2
-       ORDER BY tp.sort_order, tp.id`, [id, bidderId]);
+       -- Key experts first, then the trainers trade by trade in the notice's order.
+       ORDER BY (pos.category = 'Trainer'), COALESCE(xo.sort_order, 2147483647), tp.sort_order, tp.id`, [id, bidderId]);
     if (!proposed.length) return { tender, format, cvs: [] };
 
     const ids = proposed.map(p => p.person_id);
