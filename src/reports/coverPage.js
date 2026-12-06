@@ -94,32 +94,32 @@ export const COVER_CSS = `
   .cv-bg { position: absolute; inset: 0; }
   .cv-bg svg { width: 100%; height: 100%; display: block; }
   .cv-in { position: relative; height: 100%; box-sizing: border-box; padding: 20mm 22mm 20mm;
-           display: flex; flex-direction: column; align-items: center; text-align: center; }
-  .cv-crest { display: block; height: 26mm; margin: 0 auto 4mm; }
-  .cv-client p { margin: 0 0 1mm; font-size: 14px; font-weight: 700; line-height: 1.35; }
-  .cv-client p.sm { font-weight: 400; font-size: 12px; }
-  .cv-head { margin: 12mm 0 6mm; }
-  .cv-kind { font-size: 32px; font-weight: 700; color: var(--cv-head); line-height: 1.1; letter-spacing: -.01em; }
+           display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; }
+  .cv-crest { display: block; height: 30mm; margin: 0 auto 4mm; }
+  .cv-client p { margin: 0 0 1mm; font-size: 16px; font-weight: 700; line-height: 1.35; }
+  .cv-client p.sm { font-weight: 400; font-size: 14px; }
+  .cv-head { margin: 0; }
+  .cv-kind { font-size: 40px; font-weight: 700; color: var(--cv-head); line-height: 1.1; letter-spacing: -.01em; }
   .cv-copy { display: inline-block; margin-top: 3mm; padding: 1mm 3.5mm; font-size: 11px; font-weight: 700; letter-spacing: .22em;
              text-transform: uppercase; color: var(--cv-label); border: 1px solid currentColor; }
-  .cv-for { margin: 5mm 0 2mm; font-size: 13px; font-style: italic; }
-  .cv-title { font-size: 22px; font-weight: 700; line-height: 1.25; letter-spacing: -.005em; color: var(--cv-head); max-width: 150mm; margin: 0 auto 2mm; text-wrap: balance; }
-  .cv-ref { font-size: 14px; font-weight: 700; margin: 2mm 0; }
-  .cv-extra { font-size: 14px; font-weight: 700; margin: 0; padding: 1.6mm 0; width: 120mm; max-width: 100%; border-bottom: .3mm solid currentColor; border-bottom-color: color-mix(in srgb, currentColor 35%, transparent); }
+  .cv-for { margin: 7mm 0 3mm; font-size: 15px; font-style: italic; }
+  .cv-title { font-size: 27px; font-weight: 700; line-height: 1.25; letter-spacing: -.005em; color: var(--cv-head); max-width: 165mm; margin: 0 auto 3mm; text-wrap: balance; }
+  .cv-ref { font-size: 16px; font-weight: 700; margin: 2mm 0; }
+  .cv-extra { font-size: 17px; font-weight: 700; margin: 0; padding: 1.6mm 0; width: 135mm; max-width: 100%; border-bottom: .3mm solid currentColor; border-bottom-color: color-mix(in srgb, currentColor 35%, transparent); }
   .cv-extra.first { margin-top: 5mm; border-top: .3mm solid currentColor; border-top-color: color-mix(in srgb, currentColor 35%, transparent); }
-  .cv-sec { margin-top: 7mm; width: 100%; }
-  .cv-label { display: table; margin: 0 auto 2mm; font-size: 15px; font-weight: 700; color: var(--cv-label); }
-  .cv-sec p { margin: 0 0 1mm; font-size: 12.5px; line-height: 1.4; }
-  .cv-sec p.strong { font-size: 15px; font-weight: 700; }
+  .cv-sec { margin-top: 0; width: 100%; }
+  .cv-label { display: table; margin: 0 auto 3mm; font-size: 18px; font-weight: 700; color: var(--cv-label); }
+  .cv-sec p { margin: 0 0 1.2mm; font-size: 14px; line-height: 1.4; }
+  .cv-sec p.strong { font-size: 18px; font-weight: 700; }
   .cv-sec .tag { font-style: italic; }
   .cv-logos { display: flex; gap: 8mm; justify-content: center; align-items: center; margin-bottom: 3mm; }
   .cv-logos img { max-height: 24mm; max-width: 60mm; object-fit: contain; }
   .cv-member { margin-bottom: 2mm; }
   .cv-member p.strong { font-size: 13px; }
   .cv-member p { font-size: 11.5px; margin-bottom: .5mm; }
-  .cv-foot { margin-top: auto; width: 100%; }
-  .cv-open { font-size: 12.5px; font-weight: 700; color: var(--cv-label); margin-bottom: 3mm; }
-  .cv-date { font-size: 14px; font-weight: 700; }
+  .cv-foot { margin-top: 0; width: 100%; }
+  .cv-open { font-size: 15px; font-weight: 700; color: var(--cv-label); margin-bottom: 3mm; }
+  .cv-date { font-size: 17px; font-weight: 700; }
   /* Solid colour, double frame: the client first, the bidder in a box, the date on a tab. */
   .cv-frame { --cv-ink: var(--cv-on); --cv-head: var(--cv-on); --cv-label: var(--cv-on); }
   .cv-frame .cv-sec.by { border: 2px solid var(--cv-on); text-align: left; padding: 4mm 5mm; display: flex; gap: 5mm; align-items: center; width: calc(100% - 6mm); }
@@ -241,10 +241,13 @@ export function coverDocx(D, m, assets = {}) {
   const label = hex6(onColour ? th.onBg : L === 'ruled' ? th.accent2 : L === 'plain' || L === 'frame' ? th.ink : th.accent);
   const C = AlignmentType.CENTER;
 
+  const build = (gap, est) => {
+  const g = (k) => { est.w += k; return Math.round(gap * k); };
   const run = (text, o = {}) => new TextRun({ text, font, size: o.size || 24, bold: !!o.bold, italics: !!o.italic, color: o.color || ink, underline: o.underline ? {} : undefined, allCaps: !!o.caps });
-  const para = (text, o = {}) => new Paragraph({
+  const para = (text, o = {}) => { est.h += Math.max(1, Math.ceil(String(text).length * (o.size || 24) * 5.2 / 9000)) * (o.size || 24) * 12 + (o.before || 0) + (o.after ?? 60); return paraP(text, o); };
+  const paraP = (text, o = {}) => new Paragraph({
     alignment: o.align ?? C, keepNext: true,
-    spacing: { before: o.before || 0, after: o.after ?? 60 },
+    spacing: { before: (o.before || 0) + (o.gap ? g(o.gap) : 0), after: o.after ?? 60 },
     indent: o.indent ? { left: o.indent, right: o.indent } : undefined,
     border: o.box ? { top: o.box, bottom: o.box, left: o.box, right: o.box }
       : o.lines ? { ...(o.first ? { top: o.lines } : {}), bottom: o.lines }
@@ -252,7 +255,7 @@ export function coverDocx(D, m, assets = {}) {
     shading: o.shade ? { type: ShadingType.CLEAR, fill: o.shade, color: 'auto' } : undefined,
     children: text === '' ? [] : [run(text, o)],
   });
-  const labelPara = (text) => para(text, { bold: true, size: 28, color: label, underline: L === 'wave' || L === 'plain', shade: L === 'panel' ? hex6(th.tint) : undefined, before: 220, after: 100, rule: L === 'ruled' });
+  const labelPara = (text) => para(text, { bold: true, size: 28, color: label, underline: L === 'wave' || L === 'plain', shade: L === 'panel' ? hex6(th.tint) : undefined, before: 120, gap: 1, after: 100, rule: L === 'ruled' });
   const pic = (img, maxW, maxH, name) => new ImageRun({ type: img.type === 'png' ? 'png' : 'jpg', data: img.data, transformation: fit(img, maxW, maxH), altText: { title: name, description: name, name } });
 
   const out = [];
@@ -280,7 +283,7 @@ export function coverDocx(D, m, assets = {}) {
 
   if (L === 'frame' && m.client.lines.length) out.push(...clientBlock());
 
-  out.push(para(m.kind, { bold: true, size: L === 'frame' ? 48 : 56, color: head, caps: L === 'frame' || L === 'ruled' || L === 'plain', before: 900, after: 80, shade: L === 'panel' ? hex6(th.tint) : undefined }));
+  out.push(para(m.kind, { bold: true, size: L === 'frame' ? 48 : 56, color: head, caps: L === 'frame' || L === 'ruled' || L === 'plain', before: 200, gap: 0.6, after: 80, shade: L === 'panel' ? hex6(th.tint) : undefined }));
   if (m.copy) {
     // A thin box round the marking, as on the printed cover; Word boxes the whole line, so keep it narrow.
     const edge = { style: BorderStyle.SINGLE, size: 6, color: label, space: 3 };
@@ -318,7 +321,7 @@ export function coverDocx(D, m, assets = {}) {
       const box = { top: side, bottom: side, left: side, right: side };
       const none = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
       const hasLogo = !!assets.logos?.length;
-      out.push(para('', { before: 400, after: 0 }));
+      out.push(para('', { before: 200, gap: 1, after: 0 }));
       out.push(new Table({
         width: { size: 9400, type: WidthType.DXA },
         columnWidths: hasLogo ? [2800, 6600] : [9400],
@@ -337,7 +340,13 @@ export function coverDocx(D, m, assets = {}) {
     out.push(...textRows);
   }
 
-  if (m.doNotOpen) out.push(para(m.doNotOpen, { bold: true, size: 24, color: label, before: 1300, after: 80, rule: L === 'ruled' }));
-  out.push(para(m.date, { bold: true, size: 28, before: m.doNotOpen ? 60 : 1300, shade: onColour ? hex6(th.tab) : undefined, rule: L === 'ruled' && !m.doNotOpen }));
+  if (m.doNotOpen) out.push(para(m.doNotOpen, { bold: true, size: 24, color: label, before: 200, gap: 1.6, after: 80, rule: L === 'ruled' }));
+  out.push(para(m.date, { bold: true, size: 28, before: m.doNotOpen ? 60 : 200, gap: m.doNotOpen ? 0 : 1.6, shade: onColour ? hex6(th.tab) : undefined, rule: L === 'ruled' && !m.doNotOpen }));
   return out;
+  };
+  // First pass measures the content, the second spreads the spare page height between the sections.
+  const probe = { h: 0, w: 0 };
+  build(0, probe);
+  const gap = probe.w ? Math.max(100, Math.min(2100, (15000 - probe.h * 0.6) / probe.w)) : 0;
+  return build(gap, { h: 0, w: 0 });
 }

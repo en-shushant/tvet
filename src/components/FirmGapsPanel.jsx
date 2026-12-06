@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { getSession } from '../utils/auth.js';
 import { useFirmFacts } from '../utils/useFirmFacts.js';
-import { firmGaps, gapsByForm } from '../utils/firmGaps.js';
+import { firmGaps, gapsByForm, gapWhere } from '../utils/firmGaps.js';
 import { EmptyState } from './ui/primitives.jsx';
 
 /**
@@ -50,7 +50,13 @@ export default function FirmGapsPanel({ institutes = [], onOpen }) {
                 {openId === inst.id && gapsByForm(f).map(g => (
                   <div key={g.form} className="tw-firmgap-group">
                     <span className="tw-firmgap-form">{g.title}</span>
-                    <span className="tw-firmgap-items">{g.items.map(x => x.label).join(' · ')}</span>
+                    <span className="tw-firmgap-items">
+                      {g.items.map((x, i) => (
+                        <span key={x.key}>{i ? ' · ' : ''}
+                          <button type="button" className="tw-link" onClick={() => onOpen(inst, gapWhere(x.key))}>{x.label}</button>
+                        </span>
+                      ))}
+                    </span>
                   </div>
                 ))}
               </div>

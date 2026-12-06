@@ -11,7 +11,7 @@ import { getSession } from '../utils/auth.js';
 import CoverStyleEditor from './CoverStyleEditor.jsx';
 
 
-function InstituteForm({institute, onSave, onClose, isSuperAdmin}) {
+function InstituteForm({institute, onSave, onClose, isSuperAdmin, focus}) {
   const [form, setForm] = useState(institute || {
     name:'', acronym:'', regNo:'', regDate:'', pan:'', permanentAccountNo:'',
     contactPerson:'', phone:'', mobile:'', email:'', address:'',
@@ -24,7 +24,7 @@ function InstituteForm({institute, onSave, onClose, isSuperAdmin}) {
     orgProfile:'', totalStaff:'', professionalStaff:'', keyStaff:[],
     descTemplateId:'', narrativeTemplateId:'', servicesTemplateId:'', cvFormat:'', cvActivitiesSet:'', cvShowEvents:true, coverStyle:null,
   });
-  const [showEoi, setShowEoi] = useState(false);
+  const [showEoi, setShowEoi] = useState(!!focus?.eoi);
   const [showTpl, setShowTpl] = useState(false);
   const [showCover, setShowCover] = useState(false);
   const _role = getSession()?.role;
@@ -53,6 +53,17 @@ function InstituteForm({institute, onSave, onClose, isSuperAdmin}) {
   const updateKeyStaff = (i, k, v) => { markDirty(); setForm(f => ({...f, keyStaff:(f.keyStaff||[]).map((s, j) => j===i ? {...s,[k]:v} : s)})); };
   const removeKeyStaff = (i) => { markDirty(); setForm(f => ({...f, keyStaff:(f.keyStaff||[]).filter((_, j) => j!==i)})); };
   const [err, setErr] = useState('');
+  // Scroll to the field we were sent for, and put the cursor in it.
+  useEffect(() => {
+    if (!focus?.edit) return;
+    const t = setTimeout(() => {
+      const want = focus.edit.toLowerCase();
+      const el = [...document.querySelectorAll('[label]')].find(e => String(e.getAttribute('label')).toLowerCase().startsWith(want))
+        || [...document.querySelectorAll('label')].find(e => e.textContent.trim().toLowerCase().startsWith(want));
+      if (el) { el.scrollIntoView({ block: 'center' }); try { el.focus?.(); } catch { /* not focusable */ } }
+    }, 250);
+    return () => clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [fieldErr, setFieldErr] = useState({});
   const [showWhere, setShowWhere] = useState(!!(form.website || form.googleMapLink || form.latitude || form.longitude));
   const handleSave = () => {

@@ -66,3 +66,35 @@ export function gapsByForm(facts) {
   return FORM_ORDER.map(f => ({ form: f, title: FORM_TITLES[f], items: gaps.filter(g => g.form === f) }))
     .filter(g => g.items.length);
 }
+
+/**
+ * Where a gap is put right: a field in the firm's edit form (`edit`, the field's label, with `eoi`
+ * when it sits in the EOI-details fold), or a tab of the firm's page (`tab`).
+ */
+const WHERE = {
+  name: { edit: 'Institute name' }, address: { edit: 'Address' },
+  contact_person: { edit: 'Contact person' },
+  contact_designation: { edit: 'Contact person designation', eoi: true },
+  sign: { tab: 'documents' }, stamp: { tab: 'documents' },
+  reg_no: { edit: 'Registration number' }, reg_date: { edit: 'Registration date' },
+  pan: { edit: 'PAN / VAT' }, constitution_type: { edit: 'Type of constitution', eoi: true },
+  email: { edit: 'Email' }, phone: { edit: 'Phone' },
+  org_profile: { edit: "Consultant's organization", eoi: true },
+  total_staff: { edit: 'Total number of staff', eoi: true },
+  professional_staff: { edit: 'Regular professional staff', eoi: true },
+  key_staff: { edit: 'Key staff', eoi: true },
+  turnover: { tab: 'tax' }, tax_clearance: { tab: 'tax' }, infrastructure: { tab: 'infrastructure' },
+  ocr_registration: { tab: 'documents' }, vat_registration: { tab: 'documents' },
+  assignments: { tab: 'experience' }, incomplete: { tab: 'experience' },
+};
+export const gapWhere = (key) => WHERE[key] || { tab: 'profile' };
+
+/** Open a firm's page where a gap is fixed: its tab, or its edit form at the field. */
+export function openGap(go, instituteId, key) {
+  const w = gapWhere(key);
+  try {
+    if (w.edit) sessionStorage.setItem(`inst_edit_${instituteId}`, JSON.stringify(w));
+    else sessionStorage.setItem(`inst_tab_${instituteId}`, w.tab);
+  } catch { /* the page opens on its default tab */ }
+  go(`detail/${instituteId}`);
+}

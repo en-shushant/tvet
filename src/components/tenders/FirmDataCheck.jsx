@@ -1,5 +1,5 @@
-import { gapsByForm, firmGaps } from '../../utils/firmGaps.js';
-import { linkTo } from '../../utils/route.js';
+import { gapsByForm, firmGaps, openGap } from '../../utils/firmGaps.js';
+import { linkTo, go } from '../../utils/route.js';
 
 /** The firms bidding on this tender that the check knows about. */
 export function bidderFirms(tender, facts) {
@@ -35,12 +35,19 @@ export default function FirmDataCheck({ tender, facts }) {
               <div className="tw-firmgap-head">
                 <strong>{f.acronym || f.name}</strong>
                 <span className="tw-hint">{n ? `${n} missing` : 'Complete'}</span>
-                {n > 0 && <a className="tw-link" href="/institutes" onClick={linkTo('institutes')}>Open Institutes</a>}
+                {n > 0 && <a className="tw-link" href={`/detail/${f.id}`} onClick={linkTo(`detail/${f.id}`)}>Open firm</a>}
               </div>
               {groups.map(g => (
                 <div key={g.form} className="tw-firmgap-group">
                   <span className="tw-firmgap-form">{g.title}</span>
-                  <span className="tw-firmgap-items">{g.items.map(x => x.label).join(' · ')}</span>
+                  <span className="tw-firmgap-items">
+                    {g.items.map((x, i) => (
+                      <span key={x.key}>{i ? ' · ' : ''}
+                        <a className="tw-link" href={`/detail/${f.id}`} title="Open this to fill it in"
+                          onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; e.preventDefault(); openGap(go, f.id, x.key); }}>{x.label}</a>
+                      </span>
+                    ))}
+                  </span>
                 </div>
               ))}
             </li>

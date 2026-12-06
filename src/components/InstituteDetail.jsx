@@ -40,7 +40,14 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
   const savedTab = sessionStorage.getItem(tabKey);
   const defaultTab = isShortlistOnly ? 'documents' : (jumpToTab || (VALID_TABS.includes(savedTab) ? savedTab : 'profile'));
   const [tab, setTab] = useState(defaultTab);
-  const [modal, setModal] = useState(null);
+  // Sent here from a "firm data check" item: open the edit form at that field.
+  const [formFocus] = useState(() => {
+    try {
+      const k = `inst_edit_${institute.id}`; const v = sessionStorage.getItem(k); sessionStorage.removeItem(k);
+      return v ? JSON.parse(v) : null;
+    } catch { return null; }
+  });
+  const [modal, setModal] = useState(() => (formFocus && (isAdmin || isEditor || isSuperAdmin) ? { type: 'editInstitute' } : null));
   const [saving, setSaving] = useState(false);
   const [confirmModal, setConfirmModal] = useState(null); // {message, onConfirm}
   // Writers (admin + editor + shortlist) can edit documents; viewers are read-only.
@@ -873,7 +880,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
       )}
 
       {/* Modals */}
-      {modal?.type === 'editInstitute' && <InstituteForm institute={institute} onSave={saveProfile} onClose={()=>setModal(null)} isSuperAdmin={isAdmin || isSuperAdmin}/>}
+      {modal?.type === 'editInstitute' && <InstituteForm institute={institute} focus={formFocus} onSave={saveProfile} onClose={()=>setModal(null)} isSuperAdmin={isAdmin || isSuperAdmin}/>}
       {modal?.type === 'deleteInstitute' && ReactDOM.createPortal(
         <div className="modal-overlay" onClick={()=>setModal(null)}>
           <div className="modal" style={{maxWidth:420}} onClick={e=>e.stopPropagation()}>

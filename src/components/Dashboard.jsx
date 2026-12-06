@@ -293,7 +293,7 @@ function Dashboard({ institutes, isEditor, onNavigate }) {
         </div>
       </section>
 
-      <FirmGapsPanel institutes={alertable} onOpen={(inst) => onNavigate('detail', inst, 'profile')} />
+      <FirmGapsPanel institutes={alertable} onOpen={(inst, w) => { if (w?.edit) { try { sessionStorage.setItem(`inst_edit_${inst.id}`, JSON.stringify(w)); } catch { /* ignore */ } } onNavigate('detail', inst, w?.tab || 'profile'); }} />
     </div>
   );
 }

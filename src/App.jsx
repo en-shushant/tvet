@@ -688,6 +688,7 @@ function App() {
           {screen === 'institutes' && <InstituteList institutes={(isShortlistOnly ? institutes : isAdmin ? institutes : institutes.filter(i => !i.isShortlistingOnly))} onSelect={handleSelectInstitute} onAdd={(isAdmin || isShortlistOnly) ? ()=>setShowAddInstitute(true) : null} initialSearch={globalSearch} isShortlistOnly={isShortlistOnly}/>}
           {screen === 'detail' && selectedInstitute && (
             <InstituteDetail
+              key={selectedInstitute.id}
               institute={selectedInstitute}
               clients={clients}
               onUpdateClients={handleUpdateClients}
