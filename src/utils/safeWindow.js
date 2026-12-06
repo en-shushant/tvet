@@ -61,8 +61,29 @@ export function isSafeFileUrl(src) {
 }
 
 /** Open an uploaded file (PDF, image) in a new tab, full-window. */
+/**
+ * A PDF or picture held as a data: address, as a blob: address the browser can show on its own. Only
+ * those types: anything else (an HTML page, say) would run as the app if it were opened directly.
+ */
+export function viewableBlobUrl(src) {
+  const m = /^data:(application\/pdf|image\/(?:png|jpe?g|gif|webp));base64,([A-Za-z0-9+/=\s]+)$/i.exec(String(src ?? '').trim());
+  if (!m || typeof atob !== 'function' || typeof URL?.createObjectURL !== 'function') return null;
+  try {
+    const bin = atob(m[2].replace(/\s+/g, ''));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return URL.createObjectURL(new Blob([bytes], { type: m[1].toLowerCase() }));
+  } catch { return null; }
+}
+
 export function openFileViewer(src) {
   if (!isSafeFileUrl(src)) return null;
+  // A PDF shown inside the wrapper page below loses the browser's own viewer (scrolling, save, print),
+  // because that page forbids plug-ins. Opened directly, the browser shows it with its toolbar.
+  const direct = viewableBlobUrl(src);
+  if (direct) return window.open(direct, '_blank');
+  // A stored upload is served by the app with safe headers (see backend/lib/safeDownload.js), so it opens as it is.
+  if (/^(https?:\/\/|\/(?!\/))/i.test(String(src).trim())) return window.open(String(src).trim(), '_blank');
   const w = window.open('', '_blank');
   if (!w) return null;
   const doc = w.document;

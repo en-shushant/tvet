@@ -101,3 +101,21 @@ describe('links built from stored values', () => {
     }
   });
 });
+
+describe('a stored PDF opens in the browser’s own viewer', () => {
+  it('turns a PDF or picture data address into a blob address, and nothing else', async () => {
+    const { viewableBlobUrl } = await import('../src/utils/safeWindow.js');
+    URL.createObjectURL = URL.createObjectURL || (() => 'blob:test');
+    expect(viewableBlobUrl('data:application/pdf;base64,JVBERi0=')).toMatch(/^blob:/);
+    expect(viewableBlobUrl('data:image/png;base64,iVBORw0=')).toMatch(/^blob:/);
+    expect(viewableBlobUrl('data:text/html;base64,PGI+')).toBeNull();
+    expect(viewableBlobUrl('https://x/y.pdf')).toBeNull();
+  });
+  it('opens it directly instead of inside the wrapper page', () => {
+    URL.createObjectURL = () => 'blob:abc';
+    const open = vi.spyOn(window, 'open').mockReturnValue({});
+    openFileViewer('data:application/pdf;base64,JVBERi0=');
+    expect(open).toHaveBeenCalledWith('blob:abc', '_blank');
+    open.mockRestore();
+  });
+});
