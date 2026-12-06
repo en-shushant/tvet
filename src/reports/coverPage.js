@@ -99,13 +99,14 @@ export const COVER_CSS = `
   .cv-client p { margin: 0 0 1mm; font-size: 14px; font-weight: 700; line-height: 1.35; }
   .cv-client p.sm { font-weight: 400; font-size: 12px; }
   .cv-head { margin: 12mm 0 6mm; }
-  .cv-kind { font-size: 28px; font-weight: 700; color: var(--cv-head); line-height: 1.15; }
-  .cv-copy { display: inline-block; margin-top: 3mm; font-size: 13px; font-weight: 700; letter-spacing: .14em;
-             text-transform: uppercase; color: var(--cv-label); }
+  .cv-kind { font-size: 32px; font-weight: 700; color: var(--cv-head); line-height: 1.1; letter-spacing: -.01em; }
+  .cv-copy { display: inline-block; margin-top: 3mm; padding: 1mm 3.5mm; font-size: 11px; font-weight: 700; letter-spacing: .22em;
+             text-transform: uppercase; color: var(--cv-label); border: 1px solid currentColor; }
   .cv-for { margin: 5mm 0 2mm; font-size: 13px; font-style: italic; }
-  .cv-title { font-size: 19px; font-weight: 700; line-height: 1.35; color: var(--cv-head); max-width: 150mm; margin: 0 auto 2mm; }
+  .cv-title { font-size: 22px; font-weight: 700; line-height: 1.25; letter-spacing: -.005em; color: var(--cv-head); max-width: 150mm; margin: 0 auto 2mm; text-wrap: balance; }
   .cv-ref { font-size: 14px; font-weight: 700; margin: 2mm 0; }
-  .cv-extra { font-size: 13.5px; font-weight: 700; margin: 1mm 0; }
+  .cv-extra { font-size: 14px; font-weight: 700; margin: 0; padding: 1.6mm 0; width: 120mm; max-width: 100%; border-bottom: .3mm solid currentColor; border-bottom-color: color-mix(in srgb, currentColor 35%, transparent); }
+  .cv-extra.first { margin-top: 5mm; border-top: .3mm solid currentColor; border-top-color: color-mix(in srgb, currentColor 35%, transparent); }
   .cv-sec { margin-top: 7mm; width: 100%; }
   .cv-label { display: table; margin: 0 auto 2mm; font-size: 15px; font-weight: 700; color: var(--cv-label); }
   .cv-sec p { margin: 0 0 1mm; font-size: 12.5px; line-height: 1.4; }
@@ -163,7 +164,7 @@ export function coverHTML(m) {
       ${m.copy ? `<div class="cv-copy">${esc(m.copy)}</div>` : ''}
       ${m.title ? `<div class="cv-for">for</div><div class="cv-title">${esc(m.title)}</div>` : ''}
       ${m.reference ? `<div class="cv-ref">(${esc(m.refLabel)} ${esc(m.reference)})</div>` : ''}
-      ${m.extras.map(l => `<div class="cv-extra">${esc(l)}</div>`).join('')}
+      ${m.extras.map((l, i) => `<div class="cv-extra${i ? '' : ' first'}">${esc(l)}</div>`).join('')}
     </header>`;
 
   const to = m.client.lines.length && L !== 'frame'
