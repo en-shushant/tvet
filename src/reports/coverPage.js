@@ -265,7 +265,7 @@ export function coverDocx(D, m, assets = {}) {
   const cut = () => { if (cur.length) groups.push({ items: cur, h: est.h - mark }); cur = []; mark = est.h; };
   if (assets.bg) {
     lead.push(new Paragraph({
-      spacing: { after: 0 },
+      spacing: { before: 0, after: 0, line: 20, lineRule: 'exact' },
       children: [new ImageRun({
         type: 'png', data: assets.bg.data, transformation: { width: 794, height: 1123 },
         floating: {
@@ -352,7 +352,8 @@ export function coverDocx(D, m, assets = {}) {
   cut();
   // Each part of the cover is a row of one borderless table, and the rows add up to the page, so the
   // cover fills it whatever the content (Word has no "spread evenly"). A row grows if its content needs more.
-  const PAGE_USABLE = 15258 - 450;
+  // Page height less what is not in a row: the anchor line, the line after the table, and the paragraph Word needs to hold the section break.
+  const PAGE_USABLE = 15250 - 950;
   const K = 0.85;
   const spare = Math.max(0, PAGE_USABLE - K * groups.reduce((n, x) => n + x.h, 0));
   const none = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
