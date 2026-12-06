@@ -271,14 +271,12 @@ function ReportsView({ institutes, clients, embedded = false }) {
       api('GET', `/tenders/${ctx.tenderId}/cv?bidder_id=${ctx.bidderId}`, null, getSession()?.token)
         .then(pack => {
           const t = pack?.tender || {};
-          const c = (clients || []).find(x => String(x.id) === String(t.client_id));
           setTenderReport({
             title: t.title || ctx.title, applicant: t.institute_name || ctx.bidderName,
             reference: t.reference_no, stage: t.stage, portal: t.submission_portal,
             occupationAliases: t.occupation_aliases || {}, trades: t.trades || [],
             submissionDate: t.submission_date, submissionTime: t.submission_time,
-            client: c ? { fullName: c.fullName, address: c.address, phone: c.phone, fax: c.fax, email: c.email, logo: clientLogoOf(c), gon: !!c.useGonLogo }
-                      : { fullName: t.client_name_manual || '' },
+            clientId: t.client_id ?? null, clientManual: t.client_name_manual || '',
             keyExperts: keyExpertsFrom(pack),
           });
         })
@@ -674,16 +672,25 @@ function ReportsView({ institutes, clients, embedded = false }) {
     return n;
   }, [familyId, fullInst, activeExps]);
 
+  // The tender, with its client looked up here so it is found even if the client list arrives after the tender.
+  const tenderView = useMemo(() => {
+    if (!tenderReport) return null;
+    const c = (clients || []).find(x => String(x.id) === String(tenderReport.clientId));
+    return { ...tenderReport,
+      client: c ? { fullName: c.fullName, address: c.address, phone: c.phone, fax: c.fax, email: c.email, logo: clientLogoOf(c), gon: !!c.useGonLogo }
+                : { fullName: tenderReport.clientManual || '' } };
+  }, [tenderReport, clients]);
+
   useEffect(() => {
     if (familyId !== 'bolpatra') return undefined;
     let live = true;
     const insts = [fullInst, ...Object.values(fwFullInsts)].filter(i => i?.id && i.logo);
     Promise.all([
       Promise.all(insts.map(async i => [i.id, await toDataUrl(i.logo)])),
-      toDataUrl(tenderReport?.client?.logo),
+      toDataUrl(tenderView?.client?.logo),
     ]).then(([logos, crest]) => { if (live) setCoverAssets({ logos: Object.fromEntries(logos), crest: crest || '' }); });
     return () => { live = false; };
-  }, [familyId, fullInst, fwFullInsts, tenderReport]);
+  }, [familyId, fullInst, fwFullInsts, tenderView]);
 
   const opts = { fromFY, toFY, turnoverFromFY: turnFromFY, turnoverToFY: turnToFY,
     portfolioFromFY, portfolioToFY,
@@ -691,7 +698,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
     specificOccs: eoiSpecificOccs, eoiCombineTools, eoiSingleTable, occupations, sortBy,
     toolsOccIds, toolsLevel, toolsTypeFilter, toolsColumns, toolsLayout, toolsData, numGroups,
     enssureOccs, enssureOccIds, enssureToolsData, enssureToolsOccId, enssureToolsLevel, enssureEvents,
-    filterDuration, clients, groupBy: arrangeBy, tender: tenderReport || undefined,
+    filterDuration, clients, groupBy: arrangeBy, tender: tenderView || undefined,
     cover: { ...coverOpts, assets: coverAssets } };
 
   // Assignments for one firm in multi-institute mode, with the sidebar filters
@@ -1120,7 +1127,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
               )}
 
               {familyId === 'bolpatra' && report.id === 'full' && (
-                <CoverOptions value={coverOpts} onChange={setCoverOpts} tender={tenderReport || undefined} assets={coverAssets}
+                <CoverOptions value={coverOpts} onChange={setCoverOpts} tender={tenderView || undefined} assets={coverAssets}
                   firms={isMultiInst ? fwSelectedFirms() : (fullInst ? [{ inst: fullInst, exps: [] }] : [])} />
               )}
 

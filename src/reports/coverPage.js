@@ -258,9 +258,13 @@ export function coverDocx(D, m, assets = {}) {
   const labelPara = (text) => para(text, { bold: true, size: 28, color: label, underline: L === 'wave' || L === 'plain', shade: L === 'panel' ? hex6(th.tint) : undefined, before: 120, gap: 1, after: 100, rule: L === 'ruled' });
   const pic = (img, maxW, maxH, name) => new ImageRun({ type: img.type === 'png' ? 'png' : 'jpg', data: img.data, transformation: fit(img, maxW, maxH), altText: { title: name, description: name, name } });
 
-  const out = [];
+  const lead = [];
+  let cur = [], mark = 0;
+  const groups = [];
+  const out = { push: (...a) => { cur.push(...a); } };
+  const cut = () => { if (cur.length) groups.push({ items: cur, h: est.h - mark }); cur = []; mark = est.h; };
   if (assets.bg) {
-    out.push(new Paragraph({
+    lead.push(new Paragraph({
       spacing: { after: 0 },
       children: [new ImageRun({
         type: 'png', data: assets.bg.data, transformation: { width: 794, height: 1123 },
@@ -298,11 +302,13 @@ export function coverDocx(D, m, assets = {}) {
   const fine = { style: BorderStyle.SINGLE, size: 4, color: 'A0A0A0', space: 4 };
   m.extras.forEach((l, i) => out.push(para(l, { bold: true, size: 28, before: i ? 0 : 200, after: 60, lines: fine, first: i === 0, indent: 2200 })));
 
+  cut();
   if (L !== 'frame' && m.client.lines.length) {
     out.push(labelPara('Submitted to:'));
     out.push(...clientBlock());
   }
 
+  cut();
   const logoRun = (maxW, maxH) => (assets.logos || []).slice(0, 3).flatMap((l, i) => [...(i ? [run('    ')] : []), pic(l, maxW, maxH, 'Firm logo')]);
   const al = L === 'frame' ? AlignmentType.LEFT : C;
   const textRows = [];
@@ -340,13 +346,31 @@ export function coverDocx(D, m, assets = {}) {
     out.push(...textRows);
   }
 
+  cut();
   if (m.doNotOpen) out.push(para(m.doNotOpen, { bold: true, size: 24, color: label, before: 200, gap: 1.6, after: 80, rule: L === 'ruled' }));
   out.push(para(m.date, { bold: true, size: 28, before: m.doNotOpen ? 60 : 200, gap: m.doNotOpen ? 0 : 1.6, shade: onColour ? hex6(th.tab) : undefined, rule: L === 'ruled' && !m.doNotOpen }));
-  return out;
+  cut();
+  // Each part of the cover is a row of one borderless table, and the rows add up to the page, so the
+  // cover fills it whatever the content (Word has no "spread evenly"). A row grows if its content needs more.
+  const PAGE_USABLE = 15258 - 450;
+  const K = 0.85;
+  const spare = Math.max(0, PAGE_USABLE - K * groups.reduce((n, x) => n + x.h, 0));
+  const none = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+  const noBorders = { top: none, bottom: none, left: none, right: none };
+  const rows = groups.map((x, i) => new TableRow({
+    cantSplit: true,
+    height: { value: Math.round(K * x.h + spare / groups.length), rule: D.HeightRule.ATLEAST },
+    children: [new TableCell({
+      width: { size: 9800, type: WidthType.DXA }, borders: noBorders, margins: { top: 0, bottom: 0, left: 0, right: 0 },
+      verticalAlign: i === groups.length - 1 ? VerticalAlign.BOTTOM : VerticalAlign.CENTER,
+      children: x.items,
+    })],
+  }));
+  return [...lead, new Table({
+    width: { size: 9800, type: WidthType.DXA }, columnWidths: [9800],
+    borders: { ...noBorders, insideHorizontal: none, insideVertical: none },
+    rows,
+  }), new Paragraph({ spacing: { before: 0, after: 0, line: 20, lineRule: 'exact' }, children: [] })];
   };
-  // First pass measures the content, the second spreads the spare page height between the sections.
-  const probe = { h: 0, w: 0 };
-  build(0, probe);
-  const gap = probe.w ? Math.max(100, Math.min(2100, (15000 - probe.h * 0.6) / probe.w)) : 0;
-  return build(gap, { h: 0, w: 0 });
+  return build(0, { h: 0, w: 0 });
 }
