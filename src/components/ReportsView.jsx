@@ -1,7 +1,9 @@
 import { go } from '../utils/route.js';
 import { useState, useEffect, useMemo } from 'react';
 import { getSession } from '../utils/auth.js';
-import { api, normInst } from '../utils/api.js';
+import { api, normInst, clientLogoOf } from '../utils/api.js';
+import CoverOptions from './CoverOptions.jsx';
+import { toDataUrl } from '../reports/coverPage.js';
 import { exportToCSV } from '../utils/export.js';
 import { Btn } from '../md.jsx';
 import { toast } from './ui/Feedback.jsx';
@@ -204,6 +206,11 @@ function ReportsView({ institutes, clients, embedded = false }) {
   const [savedToTender, setSavedToTender] = useState(false);
   // The tender's client, title and key experts, for the EOI's Forms 1 and 5.
   const [tenderReport, setTenderReport] = useState(null);
+  // What the cover page of the complete EOI says, beyond what the tender gives it.
+  const [coverOpts, setCoverOpts] = useState({});
+  // The firms' logos and the client's crest as data URLs, so the cover carries
+  // them into a print window and into Word without fetching again.
+  const [coverAssets, setCoverAssets] = useState({ logos: {}, crest: '' });
 
   /**
    * Open on a tender's choices, when Tenders sent us here.
@@ -267,7 +274,9 @@ function ReportsView({ institutes, clients, embedded = false }) {
           const c = (clients || []).find(x => String(x.id) === String(t.client_id));
           setTenderReport({
             title: t.title || ctx.title, applicant: t.institute_name || ctx.bidderName,
-            client: c ? { fullName: c.fullName, address: c.address, phone: c.phone, fax: c.fax, email: c.email }
+            reference: t.reference_no, stage: t.stage, portal: t.submission_portal,
+            submissionDate: t.submission_date, submissionTime: t.submission_time,
+            client: c ? { fullName: c.fullName, address: c.address, phone: c.phone, fax: c.fax, email: c.email, logo: clientLogoOf(c), gon: !!c.useGonLogo }
                       : { fullName: t.client_name_manual || '' },
             keyExperts: keyExpertsFrom(pack),
           });
@@ -664,13 +673,25 @@ function ReportsView({ institutes, clients, embedded = false }) {
     return n;
   }, [familyId, fullInst, activeExps]);
 
+  useEffect(() => {
+    if (familyId !== 'bolpatra') return undefined;
+    let live = true;
+    const insts = [fullInst, ...Object.values(fwFullInsts)].filter(i => i?.id && i.logo);
+    Promise.all([
+      Promise.all(insts.map(async i => [i.id, await toDataUrl(i.logo)])),
+      toDataUrl(tenderReport?.client?.logo),
+    ]).then(([logos, crest]) => { if (live) setCoverAssets({ logos: Object.fromEntries(logos), crest: crest || '' }); });
+    return () => { live = false; };
+  }, [familyId, fullInst, fwFullInsts, tenderReport]);
+
   const opts = { fromFY, toFY, turnoverFromFY: turnFromFY, turnoverToFY: turnToFY,
     portfolioFromFY, portfolioToFY,
     bolpatraTools: eoiTools, eoiToolsLevel, eoiLevelByOcc, eoiEventsByOcc, eoiToolCols, eoiToolTypes, selectedOccs,
     specificOccs: eoiSpecificOccs, eoiCombineTools, eoiSingleTable, occupations, sortBy,
     toolsOccIds, toolsLevel, toolsTypeFilter, toolsColumns, toolsLayout, toolsData, numGroups,
     enssureOccs, enssureOccIds, enssureToolsData, enssureToolsOccId, enssureToolsLevel, enssureEvents,
-    filterDuration, clients, groupBy: arrangeBy, tender: tenderReport || undefined };
+    filterDuration, clients, groupBy: arrangeBy, tender: tenderReport || undefined,
+    cover: { ...coverOpts, assets: coverAssets } };
 
   // Assignments for one firm in multi-institute mode, with the sidebar filters
   // applied. Shared by the per-firm render, the print path and the Word export so
@@ -1095,6 +1116,11 @@ function ReportsView({ institutes, clients, embedded = false }) {
                     ))}
                   </div>
                 </div>
+              )}
+
+              {familyId === 'bolpatra' && report.id === 'full' && (
+                <CoverOptions value={coverOpts} onChange={setCoverOpts} tender={tenderReport || undefined} assets={coverAssets}
+                  firms={isMultiInst ? fwSelectedFirms() : (fullInst ? [{ inst: fullInst, exps: [] }] : [])} />
               )}
 
               {report.hasSpecificOccFilter && allMasterOccNames.length > 0 && (

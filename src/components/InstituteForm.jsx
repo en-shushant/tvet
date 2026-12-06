@@ -8,6 +8,7 @@ import { Btn, MdTextField, MdSelect, MdOption, MdToggle } from '../md.jsx';
 import { DESCRIPTION_VARIATIONS } from '../utils/descriptionTemplates.js';
 import { NARRATIVE_VARIATIONS, SERVICES_VARIATIONS } from '../utils/specificTemplates.js';
 import { getSession } from '../utils/auth.js';
+import CoverStyleEditor from './CoverStyleEditor.jsx';
 
 
 function InstituteForm({institute, onSave, onClose, isSuperAdmin}) {
@@ -21,10 +22,11 @@ function InstituteForm({institute, onSave, onClose, isSuperAdmin}) {
     letterTopMargin: 15, letterLrPadding: 5, letterBottomPadding: 15,
     constitutionType:'', fax:'', contactDesignation:'', localAgent:'',
     orgProfile:'', totalStaff:'', professionalStaff:'', keyStaff:[],
-    descTemplateId:'', narrativeTemplateId:'', servicesTemplateId:'', cvFormat:'', cvActivitiesSet:'', cvShowEvents:true,
+    descTemplateId:'', narrativeTemplateId:'', servicesTemplateId:'', cvFormat:'', cvActivitiesSet:'', cvShowEvents:true, coverStyle:null,
   });
   const [showEoi, setShowEoi] = useState(false);
   const [showTpl, setShowTpl] = useState(false);
+  const [showCover, setShowCover] = useState(false);
   const _role = getSession()?.role;
   const canSetTemplates = _role === 'admin' || _role === 'superadmin';
 
@@ -273,6 +275,30 @@ function InstituteForm({institute, onSave, onClose, isSuperAdmin}) {
                   (Main Trainer, Monitoring Officer, Database Officer…). A person’s other jobs use the next variation along. Give firms that bid together different variations. The wordings themselves are edited in a tender’s Submit step, under “CV wording library”.
                 </div>
               </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* How this firm's cover pages look — automatic and unique unless pinned. */}
+      {canSetTemplates && (
+        <div style={{marginBottom:16}}>
+          <button type="button" onClick={()=>setShowCover(s=>!s)}
+            style={{width:'100%', background:'none', border:'1px solid var(--border)', cursor:'pointer',
+              borderRadius: showCover ? 'var(--radius) var(--radius) 0 0' : 'var(--radius)',
+              padding:'10px 14px', display:'flex', alignItems:'center', justifyContent:'space-between',
+              fontFamily:'var(--font)'}}>
+            <span style={{fontSize:13, fontWeight:600, display:'flex', alignItems:'center', gap:6}}>
+              <span className="material-icons-round" style={{fontSize:16}}>auto_stories</span>
+              Cover page design
+            </span>
+            <span style={{fontSize:12, color:'var(--text3)'}}>
+              {showCover ? <><span className="material-icons-round" style={{fontSize:15, verticalAlign:'middle', marginRight:4}}>expand_less</span>Hide</> : <><span className="material-icons-round" style={{fontSize:15, verticalAlign:'middle', marginRight:4}}>expand_more</span>Show — layout, colours and typeface of this firm’s tender covers</>}
+            </span>
+          </button>
+          {showCover && (
+            <div style={{padding:14, border:'1px solid var(--border)', borderTop:'none', borderRadius:'0 0 var(--radius) var(--radius)'}}>
+              <CoverStyleEditor institute={form} value={form.coverStyle} onChange={v => set('coverStyle', v)} />
             </div>
           )}
         </div>

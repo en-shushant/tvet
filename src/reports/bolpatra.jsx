@@ -4,6 +4,9 @@ import { loadDocx, loadFileSaver } from './docxLazy.js';
 import { BS_MONTHS_EN } from '../constants/nepali.js';
 import { fillDescriptionTemplate } from '../utils/descriptionTemplates.js';
 import { fillNarrativeTemplate, fillServicesTemplate } from '../utils/specificTemplates.js';
+import { coverModel, coverHTML, coverDocx, toDataUrl, COVER_CSS } from './coverPage.js';
+import { coverSvg, rasterizeSvg } from './coverDesign.js';
+import { loadImage } from './expLetter.js';
 
 // ─── Standard EOI Document (Bolpatra) ────────────────────────────────────────
 // Mirrors the PPMO/e-GP "Standard EOI Document" form:
@@ -30,6 +33,9 @@ const REPORTS = [
   { id: '4b',   label: '4(B) Infrastructure / Equipment', aggregate: true, hasOccupationFilter: true, hasToolsPicker: true },
   { id: '5',    label: '5. Key Experts', aggregate: true },
 ];
+
+/** The complete EOI opens with a cover page unless the export turned it off. */
+const withCover = (reportId, opts) => reportId === 'full' && opts?.cover?.include !== false;
 
 const SECTION_ORDER = ['1', '2', '3a', '3b', '3c', '4a', '4b', '5'];
 // 4(B) covers the whole applicant: every firm's office setup, then one tools
@@ -1098,6 +1104,7 @@ const printShell = (title, bodyHtml) => `<!DOCTYPE html><html><head><meta charse
   .tool-block { margin-top: 16px; page-break-inside: auto; }
   .office-block { margin-bottom: 18px; }
   .page-break { page-break-before: always; }
+  ${COVER_CSS}
   @media print { body { margin: 0; } }
 </style></head><body>
   ${bodyHtml}
@@ -1115,7 +1122,8 @@ const printBlock = (s, inst, exps, clients, opts, heading) => `
     </div>`;
 
 function buildPrintHTML(inst, exps, clients, reportId, fyRange, opts = {}) {
-  const body = sectionsFor(reportId)
+  const cover = withCover(reportId, opts) ? coverHTML(coverModel([{ inst, exps }], opts)) + '<div class="page-break"></div>' : '';
+  const body = cover + sectionsFor(reportId)
     .map(s => printBlock(s, inst, exps, clients, opts, inst?.name || ''))
     .join('');
   return printShell(`Standard EOI Document — ${inst?.name || ''}`, body);
@@ -1128,6 +1136,7 @@ function buildPrintHTML(inst, exps, clients, reportId, fyRange, opts = {}) {
  */
 function buildMultiPrintHTML(firms, clients, reportId, fyRange, opts = {}) {
   const blocks = [];
+  if (withCover(reportId, opts)) blocks.push(coverHTML(coverModel(firms, opts)));
   sectionsFor(reportId).forEach(s => {
     if (FIRM_SPANNING.has(s)) {
       // One block covering every firm, rather than one page per member.
@@ -1434,6 +1443,17 @@ async function downloadMultiDOCX(firms, clients, reportId, opts = {}) {
   const sections = sectionsFor(reportId);
   const children = [];
   let first = true;
+  // The cover is its own Word section, so it keeps its own margins and the
+  // sections that follow start on a fresh page without a stray break.
+  let coverChildren = null;
+  if (withCover(reportId, opts)) {
+    const cm = coverModel(firms, opts);
+    const [logos, crest, wm] = await Promise.all([
+      Promise.all(cm.by.logos.map(loadImage)), loadImage(cm.client.crest), toDataUrl(cm.by.logos[0]),
+    ]);
+    const bg = await rasterizeSvg(coverSvg(cm.theme, wm || ''));
+    coverChildren = coverDocx(D, cm, { bg, crest, logos: logos.filter(Boolean) });
+  }
 
   // Section-major: every firm's copy of a section is grouped together before the
   // next section starts, each on its own page. The form is filled separately per
@@ -1491,15 +1511,24 @@ async function downloadMultiDOCX(firms, clients, reportId, opts = {}) {
         }],
       }],
     },
-    sections: [{
-      properties: {
-        page: {
+    sections: [
+      ...(coverChildren ? [{
+        properties: { page: {
           size: { width: PAGE_W, height: PAGE_H, orientation: PageOrientation.PORTRAIT },
-          margin: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN },
+          margin: { top: Math.round(14 * DXA_MM), bottom: Math.round(14 * DXA_MM), left: MARGIN, right: MARGIN },
+        } },
+        children: coverChildren,
+      }] : []),
+      {
+        properties: {
+          page: {
+            size: { width: PAGE_W, height: PAGE_H, orientation: PageOrientation.PORTRAIT },
+            margin: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN },
+          },
         },
+        children,
       },
-      children,
-    }],
+    ],
   });
 
   const blob = await Packer.toBlob(doc);

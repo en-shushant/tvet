@@ -1,0 +1,327 @@
+import { esc } from './helpers.js';
+import { coverThemeOf, coverSvg } from './coverDesign.js';
+
+/**
+ * The cover page of a submission: who it goes to, what for, who from, and when.
+ *
+ * What it says comes from the tender and the cover options chosen at export;
+ * how it looks comes from the lead firm's own design (see coverDesign.js), so
+ * every firm's cover is its own. Opened without a tender there is no notice to
+ * describe, so nothing is made up: those lines are simply left out.
+ */
+
+export const COVER_KINDS = ['Expression of Interest', 'Request for Proposal', 'Technical Proposal', 'Financial Proposal'];
+export const COVER_COPIES = ['', 'Original', 'Copy'];
+
+const clean = (v) => String(v ?? '').trim();
+const linesOf = (v) => (Array.isArray(v) ? v : String(v ?? '').split('\n')).map(clean).filter(Boolean);
+const monthYear = (d = new Date()) => d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+
+/** The kind of document this stage of a notice produces, before anyone changes it. */
+export const defaultKind = (stage) => (clean(stage) === 'RFP' ? 'Technical Proposal' : 'Expression of Interest');
+const refLabel = (kind) => (kind === 'Expression of Interest' ? 'EOI No.' : 'RFP No.');
+
+/** The client's heading lines: the notice's own words, edited at export if wanted. */
+export function clientLinesOf(tenderClient = {}, override) {
+  const own = linesOf(override);
+  if (own.length) return own;
+  const c = tenderClient || {};
+  return [c.gon && 'Government of Nepal', c.fullName, c.address,
+    [c.phone && `Tel: ${c.phone}`, c.email && `Email: ${c.email}`].filter(Boolean).join(', ')].filter(Boolean);
+}
+
+/** The model both renderers read. Pure, so it is tested. */
+export function coverModel(firms = [], opts = {}) {
+  const t = opts.tender || {};
+  const c = opts.cover || {};
+  const assets = c.assets || {};
+  const lead = firms[0]?.inst || {};
+  const theme = coverThemeOf(lead);
+  const isJv = firms.length > 1;
+  const names = firms.map(f => clean(f.inst?.name)).filter(Boolean);
+
+  const kind = COVER_KINDS.includes(c.kind) ? c.kind : defaultKind(t.stage);
+  const submitted = [clean(t.submissionDate), clean(t.submissionTime)].filter(Boolean).join(', ');
+  const wantNotOpen = c.doNotOpen ?? (kind !== 'Expression of Interest');
+  const contact = (i) => [clean(i.address), [i.phone && `Tel: ${clean(i.phone)}`, i.email && `Email: ${clean(i.email)}`].filter(Boolean).join(', ')].filter(Boolean);
+
+  return {
+    theme,
+    kind,
+    copy: COVER_COPIES.includes(c.copy) ? c.copy : '',
+    title: clean(t.title),
+    refLabel: refLabel(kind),
+    reference: clean(t.reference),
+    extras: linesOf(c.lines),
+    client: { lines: clientLinesOf(t.client, c.clientLines), crest: assets.crest || t.client?.logo || '' },
+    by: {
+      name: clean(t.applicant) || (isJv ? `${names.join(' – ')} JV` : names[0] || ''),
+      tagline: theme.tagline,
+      lines: isJv ? [] : contact(lead),
+      members: isJv ? firms.map(f => ({ name: clean(f.inst?.name), lines: contact(f.inst || {}) })) : [],
+      branch: theme.branch,
+      logos: firms.map(f => assets.logos?.[f.inst?.id] || f.inst?.logo).filter(Boolean).slice(0, 3),
+    },
+    date: clean(c.date) || monthYear(),
+    doNotOpen: wantNotOpen && submitted ? `Do not open before ${submitted}` : '',
+    hasTender: !!(t.title || t.reference),
+  };
+}
+
+/** A picture as a data URL, so an SVG or a new window can carry it. The original src if it cannot be fetched. */
+export async function toDataUrl(src) {
+  if (!src || String(src).startsWith('data:')) return src || '';
+  try {
+    const res = await fetch(src);
+    if (!res.ok) return src;
+    const blob = await res.blob();
+    return await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(src); r.readAsDataURL(blob); });
+  } catch { return src; }
+}
+
+// ─── Print / PDF ─────────────────────────────────────────────────────────────
+
+export const COVER_CSS = `
+  @page cover { size: A4; margin: 0; }
+  .cover { page: cover; position: relative; width: 210mm; height: 297mm; overflow: hidden;
+           box-sizing: border-box; color: var(--cv-ink); font-family: var(--cv-font); }
+  .cv-bg { position: absolute; inset: 0; }
+  .cv-bg svg { width: 100%; height: 100%; display: block; }
+  .cv-in { position: relative; height: 100%; box-sizing: border-box; padding: 20mm 22mm 20mm;
+           display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .cv-crest { display: block; height: 26mm; margin: 0 auto 4mm; }
+  .cv-client p { margin: 0 0 1mm; font-size: 14px; font-weight: 700; line-height: 1.35; }
+  .cv-client p.sm { font-weight: 400; font-size: 12px; }
+  .cv-head { margin: 12mm 0 6mm; }
+  .cv-kind { font-size: 28px; font-weight: 700; color: var(--cv-head); line-height: 1.15; }
+  .cv-copy { display: inline-block; margin-top: 3mm; font-size: 13px; font-weight: 700; letter-spacing: .14em;
+             text-transform: uppercase; color: var(--cv-label); }
+  .cv-for { margin: 5mm 0 2mm; font-size: 13px; font-style: italic; }
+  .cv-title { font-size: 19px; font-weight: 700; line-height: 1.35; color: var(--cv-head); max-width: 150mm; margin: 0 auto 2mm; }
+  .cv-ref { font-size: 14px; font-weight: 700; margin: 2mm 0; }
+  .cv-extra { font-size: 13.5px; font-weight: 700; margin: 1mm 0; }
+  .cv-sec { margin-top: 7mm; width: 100%; }
+  .cv-label { display: table; margin: 0 auto 2mm; font-size: 15px; font-weight: 700; color: var(--cv-label); }
+  .cv-sec p { margin: 0 0 1mm; font-size: 12.5px; line-height: 1.4; }
+  .cv-sec p.strong { font-size: 15px; font-weight: 700; }
+  .cv-sec .tag { font-style: italic; }
+  .cv-logos { display: flex; gap: 8mm; justify-content: center; align-items: center; margin-bottom: 3mm; }
+  .cv-logos img { max-height: 24mm; max-width: 60mm; object-fit: contain; }
+  .cv-member { margin-bottom: 2mm; }
+  .cv-member p.strong { font-size: 13px; }
+  .cv-member p { font-size: 11.5px; margin-bottom: .5mm; }
+  .cv-foot { margin-top: auto; width: 100%; }
+  .cv-open { font-size: 12.5px; font-weight: 700; color: var(--cv-label); margin-bottom: 3mm; }
+  .cv-date { font-size: 14px; font-weight: 700; }
+  /* Solid colour, double frame: the client first, the bidder in a box, the date on a tab. */
+  .cv-frame { --cv-ink: var(--cv-on); --cv-head: var(--cv-on); --cv-label: var(--cv-on); }
+  .cv-frame .cv-sec.by { border: 2px solid var(--cv-on); text-align: left; padding: 4mm 5mm; display: flex; gap: 5mm; align-items: center; width: calc(100% - 6mm); }
+  .cv-frame .cv-sec.by .cv-logos { margin: 0; flex: none; flex-direction: column; gap: 3mm; }
+  .cv-frame .cv-sec.by .cv-logos img { max-width: 38mm; max-height: 20mm; }
+  .cv-frame .cv-sec.by .txt { flex: 1; min-width: 0; }
+  .cv-frame .cv-sec.by p.strong { font-size: 13.5px; }
+  .cv-frame .cv-date { display: inline-block; padding: 2.5mm 12mm; background: var(--cv-tab); border: 1px solid var(--cv-on); }
+  .cv-frame .cv-kind { text-transform: uppercase; font-size: 24px; }
+  /* Ruled classic: rules between blocks, a second colour for labels. */
+  .cv-ruled { --cv-head: var(--cv-accent); --cv-label: var(--cv-accent2); }
+  .cv-ruled .cv-kind { text-transform: uppercase; }
+  .cv-ruled .cv-sec, .cv-ruled .cv-foot { border-top: 1.4px solid var(--cv-ink); padding-top: 4mm; }
+  /* Wave header, watermark. */
+  .cv-wave { --cv-head: var(--cv-accent); --cv-label: var(--cv-accent); }
+  .cv-wave .cv-in { padding-top: 30mm; }
+  .cv-wave .cv-label, .cv-plain .cv-label { text-decoration: underline; text-underline-offset: 2px; }
+  /* Soft panels. */
+  .cv-panel { --cv-head: var(--cv-accent); --cv-label: var(--cv-accent); }
+  .cv-panel .cv-kind { display: inline-block; background: var(--cv-tint); padding: 2mm 6mm; }
+  .cv-panel .cv-label { background: var(--cv-tint); padding: .8mm 4mm; }
+  /* Plain letter. */
+  .cv-plain { --cv-head: var(--cv-ink); --cv-label: var(--cv-ink); }
+  .cv-plain .cv-kind { text-transform: uppercase; letter-spacing: .02em; }
+`;
+
+const vars = (th) => [
+  `--cv-font:${th.font.css}`, `--cv-ink:${th.ink}`, `--cv-on:${th.onBg}`, `--cv-accent:${th.accent}`,
+  `--cv-accent2:${th.accent2}`, `--cv-tint:${th.tint}`, `--cv-tab:${th.tab}`,
+].join(';');
+
+const P = (s, cls = '') => `<p${cls ? ` class="${cls}"` : ''}>${esc(s)}</p>`;
+
+export function coverHTML(m) {
+  const th = m.theme;
+  const L = th.layout;
+  const crest = m.client.crest ? `<img class="cv-crest" src="${esc(m.client.crest)}" alt="">` : '';
+  const clientLines = m.client.lines.map((l, i) => P(l, i > 2 ? 'sm' : '')).join('');
+
+  const head = `<header class="cv-head">
+      <div class="cv-kind">${esc(m.kind)}</div>
+      ${m.copy ? `<div class="cv-copy">${esc(m.copy)}</div>` : ''}
+      ${m.title ? `<div class="cv-for">for</div><div class="cv-title">${esc(m.title)}</div>` : ''}
+      ${m.reference ? `<div class="cv-ref">(${esc(m.refLabel)} ${esc(m.reference)})</div>` : ''}
+      ${m.extras.map(l => `<div class="cv-extra">${esc(l)}</div>`).join('')}
+    </header>`;
+
+  const to = m.client.lines.length && L !== 'frame'
+    ? `<section class="cv-sec to"><span class="cv-label">Submitted to:</span>${crest}<div class="cv-client">${clientLines}</div></section>` : '';
+
+  const logos = m.by.logos.length ? `<div class="cv-logos">${m.by.logos.map(s => `<img src="${esc(s)}" alt="">`).join('')}</div>` : '';
+  const members = m.by.members.map(mem => `<div class="cv-member">${P(mem.name, 'strong')}${mem.lines.map(l => P(l)).join('')}</div>`).join('');
+  const bidder = `${m.by.name ? P(m.by.name, 'strong') : ''}${m.by.tagline ? P(`“${m.by.tagline}”`, 'tag') : ''}${members}${m.by.lines.map(l => P(l)).join('')}`
+    + (m.by.branch ? `<p><b>Branch office:</b> ${esc(m.by.branch)}</p>` : '');
+  const by = (bidder || logos) ? `<section class="cv-sec by">${L === 'frame' ? '' : '<span class="cv-label">Submitted by:</span>'}${logos}<div class="txt">${bidder}</div></section>` : '';
+
+  const top = L === 'frame' && m.client.lines.length ? `<div class="cv-client">${crest}${clientLines}</div>` : '';
+  const foot = `<footer class="cv-foot">${m.doNotOpen ? `<div class="cv-open">${esc(m.doNotOpen)}</div>` : ''}<div class="cv-date">${esc(m.date)}</div></footer>`;
+
+  const svg = coverSvg(th, m.by.logos[0] || '');
+  return `<section class="cover cv-${L}" style="${esc(vars(th))}">
+    <div class="cv-bg">${svg}</div>
+    <div class="cv-in">${top}${head}${to}${by}${foot}</div>
+  </section>`;
+}
+
+/** A whole HTML document of one cover, for a preview frame or a print window. */
+export const coverDocument = (m) => `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
+  :root { color-scheme: light; } html, body { margin: 0; background: #fff; }
+  ${COVER_CSS}
+</style></head><body>${coverHTML(m)}</body></html>`;
+
+// ─── Word ────────────────────────────────────────────────────────────────────
+
+/** Width and height of a PNG or JPEG from its bytes, or null. */
+export function imageSize(buf) {
+  try {
+    const b = new Uint8Array(buf);
+    if (b[0] === 0x89 && b[1] === 0x50) {
+      const dv = new DataView(b.buffer, b.byteOffset);
+      return { w: dv.getUint32(16), h: dv.getUint32(20) };
+    }
+    if (b[0] === 0xff && b[1] === 0xd8) {
+      let i = 2;
+      while (i < b.length) {
+        if (b[i] !== 0xff) { i++; continue; }
+        const mk = b[i + 1];
+        const len = (b[i + 2] << 8) | b[i + 3];
+        if (mk >= 0xc0 && mk <= 0xcf && mk !== 0xc4 && mk !== 0xc8 && mk !== 0xcc) return { h: (b[i + 5] << 8) | b[i + 6], w: (b[i + 7] << 8) | b[i + 8] };
+        i += 2 + len;
+      }
+    }
+  } catch { /* fall through */ }
+  return null;
+}
+
+const fit = (img, maxW, maxH) => {
+  const s = imageSize(img.data) || { w: 1, h: 1 };
+  const k = Math.min(maxW / s.w, maxH / s.h);
+  return { width: Math.max(1, Math.round(s.w * k)), height: Math.max(1, Math.round(s.h * k)) };
+};
+const hex6 = (h) => String(h).replace('#', '').toUpperCase();
+
+/**
+ * The same page for Word. `assets` are fetched pictures: `bg` (the page behind
+ * the text, anchored behind the page), `crest`, and `logos` — each { data, type }.
+ * The text stays ordinary editable paragraphs.
+ */
+export function coverDocx(D, m, assets = {}) {
+  const { Paragraph, TextRun, AlignmentType, ImageRun, Table, TableRow, TableCell, WidthType, BorderStyle, ShadingType, VerticalAlign } = D;
+  const th = m.theme;
+  const L = th.layout;
+  const font = th.font.docx;
+  // White text belongs on the colour page; if that picture could not be made the
+  // page is white, so the text has to be dark or it would not be there at all.
+  const onColour = L === 'frame' && !!assets.bg;
+  const ink = hex6(onColour ? th.onBg : th.ink);
+  const head = hex6(onColour ? th.onBg : L === 'plain' || L === 'frame' ? th.ink : th.accent);
+  const label = hex6(onColour ? th.onBg : L === 'ruled' ? th.accent2 : L === 'plain' || L === 'frame' ? th.ink : th.accent);
+  const C = AlignmentType.CENTER;
+
+  const run = (text, o = {}) => new TextRun({ text, font, size: o.size || 24, bold: !!o.bold, italics: !!o.italic, color: o.color || ink, underline: o.underline ? {} : undefined, allCaps: !!o.caps });
+  const para = (text, o = {}) => new Paragraph({
+    alignment: o.align ?? C, keepNext: true,
+    spacing: { before: o.before || 0, after: o.after ?? 60 },
+    border: o.rule ? { top: { style: BorderStyle.SINGLE, size: 8, color: ink, space: 6 } } : undefined,
+    shading: o.shade ? { type: ShadingType.CLEAR, fill: o.shade, color: 'auto' } : undefined,
+    children: text === '' ? [] : [run(text, o)],
+  });
+  const labelPara = (text) => para(text, { bold: true, size: 28, color: label, underline: L === 'wave' || L === 'plain', shade: L === 'panel' ? hex6(th.tint) : undefined, before: 220, after: 100, rule: L === 'ruled' });
+  const pic = (img, maxW, maxH, name) => new ImageRun({ type: img.type === 'png' ? 'png' : 'jpg', data: img.data, transformation: fit(img, maxW, maxH), altText: { title: name, description: name, name } });
+
+  const out = [];
+  if (assets.bg) {
+    out.push(new Paragraph({
+      spacing: { after: 0 },
+      children: [new ImageRun({
+        type: 'png', data: assets.bg.data, transformation: { width: 794, height: 1123 },
+        floating: {
+          horizontalPosition: { relative: D.HorizontalPositionRelativeFrom.PAGE, offset: 0 },
+          verticalPosition: { relative: D.VerticalPositionRelativeFrom.PAGE, offset: 0 },
+          behindDocument: true, allowOverlap: true, lockAnchor: true, wrap: { type: D.TextWrappingType.NONE },
+        },
+        altText: { title: 'Cover background', description: 'Cover page design', name: 'cover-bg' },
+      })],
+    }));
+  }
+
+  const clientBlock = () => {
+    const rows = [];
+    if (assets.crest) rows.push(new Paragraph({ alignment: C, spacing: { after: 80 }, children: [pic(assets.crest, 100, 100, 'Crest')] }));
+    m.client.lines.forEach((l, i) => rows.push(para(l, { bold: i < 3, size: i < 3 ? 28 : 24 })));
+    return rows;
+  };
+
+  if (L === 'frame' && m.client.lines.length) out.push(...clientBlock());
+
+  out.push(para(m.kind, { bold: true, size: L === 'frame' ? 44 : 52, color: head, caps: L === 'frame' || L === 'ruled' || L === 'plain', before: 900, after: 80, shade: L === 'panel' ? hex6(th.tint) : undefined }));
+  if (m.copy) out.push(para(m.copy.toUpperCase(), { bold: true, size: 24, color: label, after: 120 }));
+  if (m.title) {
+    out.push(para('for', { italic: true, size: 24, before: 160, after: 60 }));
+    out.push(para(m.title, { bold: true, size: 34, color: head, after: 80 }));
+  }
+  if (m.reference) out.push(para(`(${m.refLabel} ${m.reference})`, { bold: true, size: 26, after: 80 }));
+  m.extras.forEach(l => out.push(para(l, { bold: true, size: 26, after: 40 })));
+
+  if (L !== 'frame' && m.client.lines.length) {
+    out.push(labelPara('Submitted to:'));
+    out.push(...clientBlock());
+  }
+
+  const logoRun = (maxW, maxH) => (assets.logos || []).slice(0, 3).flatMap((l, i) => [...(i ? [run('    ')] : []), pic(l, maxW, maxH, 'Firm logo')]);
+  const al = L === 'frame' ? AlignmentType.LEFT : C;
+  const textRows = [];
+  if (m.by.name) textRows.push(para(m.by.name, { bold: true, size: 30, color: head, align: al }));
+  if (m.by.tagline) textRows.push(para(`“${m.by.tagline}”`, { italic: true, size: 22, align: al }));
+  m.by.members.forEach(mem => {
+    textRows.push(para(mem.name, { bold: true, size: 26, align: al, before: 80, after: 20 }));
+    mem.lines.forEach(l => textRows.push(para(l, { size: 22, align: al, after: 20 })));
+  });
+  m.by.lines.forEach(l => textRows.push(para(l, { size: 22, align: al, after: 20 })));
+  if (m.by.branch) textRows.push(para(`Branch office: ${m.by.branch}`, { size: 22, align: al, before: 60 }));
+
+  if (L === 'frame') {
+    if (textRows.length || assets.logos?.length) {
+      const side = { style: BorderStyle.SINGLE, size: 12, color: ink };
+      const box = { top: side, bottom: side, left: side, right: side };
+      const none = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+      const hasLogo = !!assets.logos?.length;
+      out.push(para('', { before: 400, after: 0 }));
+      out.push(new Table({
+        width: { size: 9400, type: WidthType.DXA },
+        columnWidths: hasLogo ? [2800, 6600] : [9400],
+        rows: [new TableRow({ children: [
+          ...(hasLogo ? [new TableCell({ width: { size: 2800, type: WidthType.DXA }, borders: { ...box, right: none }, verticalAlign: VerticalAlign.CENTER,
+            margins: { top: 100, bottom: 100, left: 140, right: 100 },
+            children: [new Paragraph({ children: logoRun(120, 90) })] })] : []),
+          new TableCell({ width: { size: hasLogo ? 6600 : 9400, type: WidthType.DXA }, borders: hasLogo ? { ...box, left: none } : box, verticalAlign: VerticalAlign.CENTER,
+            margins: { top: 100, bottom: 100, left: 140, right: 140 }, children: textRows.length ? textRows : [para('')] }),
+        ] })],
+      }));
+    }
+  } else if (textRows.length || assets.logos?.length) {
+    out.push(labelPara('Submitted by:'));
+    if (assets.logos?.length) out.push(new Paragraph({ alignment: C, spacing: { after: 80 }, children: logoRun(150, 80) }));
+    out.push(...textRows);
+  }
+
+  if (m.doNotOpen) out.push(para(m.doNotOpen, { bold: true, size: 24, color: label, before: 1300, after: 80, rule: L === 'ruled' }));
+  out.push(para(m.date, { bold: true, size: 28, before: m.doNotOpen ? 60 : 1300, shade: onColour ? hex6(th.tab) : undefined, rule: L === 'ruled' && !m.doNotOpen }));
+  return out;
+}

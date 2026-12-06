@@ -102,6 +102,8 @@ async function runMigrations() {
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS desc_template_id TEXT`,
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS narrative_template_id TEXT`,
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS services_template_id TEXT`,
+    // How this firm's cover pages look (layout, palette, typeface, tagline, branch office). NULL = automatic.
+    `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS cover_style JSONB`,
     // Work still in progress. It belongs in the Current Portfolio, which is
     // explicitly "implementing or have implemented", but not in the experience
     // tables — those report skill-test and employment outcomes that a training
