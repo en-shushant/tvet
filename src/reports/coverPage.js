@@ -245,7 +245,10 @@ export function coverDocx(D, m, assets = {}) {
   const para = (text, o = {}) => new Paragraph({
     alignment: o.align ?? C, keepNext: true,
     spacing: { before: o.before || 0, after: o.after ?? 60 },
-    border: o.rule ? { top: { style: BorderStyle.SINGLE, size: 8, color: ink, space: 6 } } : undefined,
+    indent: o.indent ? { left: o.indent, right: o.indent } : undefined,
+    border: o.box ? { top: o.box, bottom: o.box, left: o.box, right: o.box }
+      : o.lines ? { ...(o.first ? { top: o.lines } : {}), bottom: o.lines }
+      : o.rule ? { top: { style: BorderStyle.SINGLE, size: 8, color: ink, space: 6 } } : undefined,
     shading: o.shade ? { type: ShadingType.CLEAR, fill: o.shade, color: 'auto' } : undefined,
     children: text === '' ? [] : [run(text, o)],
   });
@@ -277,14 +280,20 @@ export function coverDocx(D, m, assets = {}) {
 
   if (L === 'frame' && m.client.lines.length) out.push(...clientBlock());
 
-  out.push(para(m.kind, { bold: true, size: L === 'frame' ? 44 : 52, color: head, caps: L === 'frame' || L === 'ruled' || L === 'plain', before: 900, after: 80, shade: L === 'panel' ? hex6(th.tint) : undefined }));
-  if (m.copy) out.push(para(m.copy.toUpperCase(), { bold: true, size: 24, color: label, after: 120 }));
+  out.push(para(m.kind, { bold: true, size: L === 'frame' ? 48 : 56, color: head, caps: L === 'frame' || L === 'ruled' || L === 'plain', before: 900, after: 80, shade: L === 'panel' ? hex6(th.tint) : undefined }));
+  if (m.copy) {
+    // A thin box round the marking, as on the printed cover; Word boxes the whole line, so keep it narrow.
+    const edge = { style: BorderStyle.SINGLE, size: 6, color: label, space: 3 };
+    out.push(para(m.copy.toUpperCase(), { bold: true, size: 22, color: label, after: 160, before: 60, box: edge, indent: 3400 }));
+  }
   if (m.title) {
     out.push(para('for', { italic: true, size: 24, before: 160, after: 60 }));
-    out.push(para(m.title, { bold: true, size: 34, color: head, after: 80 }));
+    out.push(para(m.title, { bold: true, size: 40, color: head, after: 80 }));
   }
   if (m.reference) out.push(para(`(${m.refLabel} ${m.reference})`, { bold: true, size: 26, after: 80 }));
-  m.extras.forEach(l => out.push(para(l, { bold: true, size: 26, after: 40 })));
+  // The trades, one to a line between fine rules, like the printed cover.
+  const fine = { style: BorderStyle.SINGLE, size: 4, color: 'A0A0A0', space: 4 };
+  m.extras.forEach((l, i) => out.push(para(l, { bold: true, size: 28, before: i ? 0 : 200, after: 60, lines: fine, first: i === 0, indent: 2200 })));
 
   if (L !== 'frame' && m.client.lines.length) {
     out.push(labelPara('Submitted to:'));
