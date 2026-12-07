@@ -265,6 +265,8 @@ function ReportsView({ institutes, clients, embedded = false }) {
       setSelectedOccs(ctx.occupationNames);
       setEoiSpecificOccs(ctx.occupationNames);
     }
+    // The bid decides whether superadmin-only assignments appear; the report's own checkbox can still change it.
+    setIncludeRestricted(!ctx.excludeRestricted);
     setFromTender(ctx);
     if (ctx.tenderId && ctx.bidderId) setSaveTarget({ tenderId: ctx.tenderId, bidderId: ctx.bidderId, kind: ctx.kind, title: ctx.title });
     if (ctx.tenderId && ctx.bidderId) {

@@ -5,6 +5,7 @@ import { Btn, MdTextField, MdSelect, MdOption } from '../../md.jsx';
 import { FISCAL_YEARS, CLIENT_TYPES } from '../../constants/data.js';
 import { BLANK_TENDER, METHODS, STAGES, WEIGHTS, noticeOf } from './common.js';
 import { CV_FORMATS } from '../../reports/cv.jsx';
+import { getSession } from '../../utils/auth.js';
 
 /** What sits behind "More from the notice" — counted so a fold is never silent. */
 const MORE_FIELDS = ['project_name', 'office_address', 'funding_agency', 'method', 'published_date',
@@ -186,6 +187,16 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
               <span style={{ fontSize:13 }}>Consultants may associate (joint ventures allowed)</span>
             </label>
           </div>
+          {getSession()?.role === 'superadmin' && (
+            <div className="form-group" style={{ display: 'flex', alignItems: 'center' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                <input type="checkbox" checked={!form.exclude_restricted}
+                  style={{ width: 16, height: 16 }}
+                  onChange={e => set('exclude_restricted', !e.target.checked)} />
+                <span style={{ fontSize:13 }}>Include superadmin-only assignments in this bid’s reports</span>
+              </label>
+            </div>
+          )}
         </div>
 
         <div className="tw-section-head" style={{ marginTop: 6 }}>

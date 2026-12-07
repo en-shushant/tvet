@@ -33,6 +33,8 @@ const TENDER_FIELDS = [
   'weight_qualification', 'weight_experience', 'weight_capacity', 'minimum_score',
   // The CV format this stage of the notice asks for.
   'cv_format',
+  // Reports for this bid leave out superadmin-only assignments.
+  'exclude_restricted',
 ];
 /** Blank means "the notice does not say", which is not the same as zero. */
 const numOrNull = (v) => (v === '' || v === null || v === undefined) ? null : Number(v);
@@ -42,6 +44,7 @@ const tenderValues = (b) => TENDER_FIELDS.map(f =>
     : f === 'stage' ? (b.stage || 'EOI')
     : f === 'status' ? (b.status || 'Preparing')
     : f === 'association_allowed' ? (b.association_allowed !== false)
+    : f === 'exclude_restricted' ? !!b.exclude_restricted
     : ['weight_qualification', 'weight_experience', 'weight_capacity', 'minimum_score'].includes(f)
       ? numOrNull(b[f])
     : f === 'cv_format' ? (CV_FORMATS.includes(b.cv_format) ? b.cv_format : null)

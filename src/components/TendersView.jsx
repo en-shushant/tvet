@@ -185,6 +185,7 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
       bidderName: bidder?.display_name || '',
       bidderId: bidder?.id || null,
       fy: t.fy || '',
+      excludeRestricted: !!t.exclude_restricted,
       occupationNames: (t.occupations || []).map(o => o.name),
     });
     setOpen(null);
