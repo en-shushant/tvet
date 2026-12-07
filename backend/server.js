@@ -16,6 +16,22 @@ const fastify = require('fastify')({
 const path = require('path');
 const { pool } = require('./db/pool');
 
+// ─── REVALIDATION ────────────────────────────────────────────────────────────
+// Lists that are re-fetched on every visit but rarely change. The browser keeps its copy and asks "still
+// current?"; an unchanged list answers 304 with no body, so nothing is re-downloaded. A changed list is
+// sent in full, so what the user sees is never stale. Registered before compression so the tag is taken
+// from the plain JSON.
+const REVALIDATE = /^\/api\/(occupations|locations|clients|clients\/logos|institutes\/logos|hr\/rules)(\?.*)?$/;
+fastify.addHook('onSend', async (request, reply, payload) => {
+  if (request.method !== 'GET' || reply.statusCode !== 200 || typeof payload !== 'string') return payload;
+  if (!REVALIDATE.test(request.raw.url || '')) return payload;
+  const tag = 'W/"' + require('crypto').createHash('sha1').update(payload).digest('base64url') + '"';
+  reply.header('ETag', tag);
+  reply.header('Cache-Control', 'private, no-cache');
+  if (request.headers['if-none-match'] === tag) { reply.code(304); return ''; }
+  return payload;
+});
+
 // ─── PLUGINS ─────────────────────────────────────────────────────────────────
 fastify.register(require('@fastify/compress'));
 fastify.register(require('@fastify/helmet'), { contentSecurityPolicy: false });

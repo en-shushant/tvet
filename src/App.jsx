@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 // Eager: needed for the very first paint on any visit — the logged-out entry,
 // the default screen, and the chrome that is always mounted. Everything else is
 // split out below, so a cold load no longer ships all sixteen screens at once.
@@ -212,6 +212,8 @@ function App() {
     return onRoute(onHashChange);
   }, []);
 
+  const clientImagesRef = useRef(new Map());
+
   // Load institutes and clients — stale-while-revalidate from sessionStorage cache
   useEffect(() => {
     // Never leave the spinner latched on if we bail out before fetching
@@ -222,11 +224,17 @@ function App() {
     let cached = null;
     try { cached = JSON.parse(sessionStorage.getItem(CACHE_KEY)); } catch {}
 
+    // The list arrives without the base64 logos/letterheads; keep the ones fetched separately so a refresh
+    // of the list does not blank them.
+    const withClientImages = (c) => {
+      const img = clientImagesRef.current.get(c.id);
+      return img ? { ...c, logo: img.logo, letterhead: img.letterhead } : c;
+    };
     const applyData = (insts, cls, occs, locs, fromCache) => {
       const normed = insts.map(normInst);
       setInstitutes(normed);
       preloadLogos(normed.map(i => i.logo).filter(Boolean));
-      setClients(cls.map(normClient));
+      setClients(cls.map(normClient).map(withClientImages));
       OCCUPATIONS.splice(0, OCCUPATIONS.length, ...occs);
       if (locs?.length) {
         PROVINCES.length = 0;
@@ -324,6 +332,23 @@ function App() {
         setInstitutes(insts => insts.map(i => byId.has(i.id) ? { ...i, logo: byId.get(i.id) } : i));
       })
       .catch(() => {}); // Avatars fall back to initials; nothing else depends on this.
+    return () => { alive = false; };
+  }, [session, token]);
+
+  // Client logos and letterheads, same idea as the institute logos above.
+  useEffect(() => {
+    if (!session || !token) return;
+    let alive = true;
+    api('GET', '/clients/logos', null, token)
+      .then(rows => {
+        if (!alive || !rows?.length) return;
+        clientImagesRef.current = new Map(rows.map(r => [r.id, { logo: r.logo || null, letterhead: r.letterhead || null }]));
+        setClients(cs => cs.map(c => {
+          const img = clientImagesRef.current.get(c.id);
+          return img ? { ...c, logo: img.logo, letterhead: img.letterhead } : c;
+        }));
+      })
+      .catch(() => {});
     return () => { alive = false; };
   }, [session, token]);
 

@@ -16,6 +16,18 @@ const { fetchImageAsDataUrl } = require('../lib/fetchImage');
  * so nothing would have complained had it been left out — it is the one most
  * worth naming explicitly.
  */
+const HEAVY = ['logo', 'letterhead'];
+let lightCols = null;
+/** Every clients column except the base64 images, read from the table so newer columns are included. */
+async function lightColumns() {
+  if (lightCols) return lightCols;
+  const { rows } = await pool.query(
+    `SELECT column_name FROM information_schema.columns WHERE table_name = 'clients' AND table_schema = current_schema()`);
+  const cols = rows.map(r => r.column_name).filter(c => !HEAVY.includes(c));
+  if (cols.length) lightCols = cols.map(c => `"${c}"`).join(', ');
+  return lightCols || '*';
+}
+
 const CLIENT_REFS = [
   { table: 'assignments',    manual: 'client_name_manual' },
   { table: 'shortlists',     manual: 'client_name_manual' },
@@ -64,7 +76,18 @@ async function plugin(fastify, opts) {
   });
 
   fastify.get('/', async (request, reply) => {
-    return (await pool.query('SELECT * FROM clients WHERE is_active=TRUE ORDER BY short_name')).rows;
+    // The logo and letterhead are base64 images (about 95% of this response), so they come separately from
+    // /logos once the list is on screen. The columns are named rather than `SELECT *` so nothing heavy
+    // added later slips back in.
+    const cols = await lightColumns();
+    return (await pool.query(
+      `SELECT ${cols} FROM clients WHERE is_active=TRUE ORDER BY short_name`)).rows;
+  });
+
+  fastify.get('/logos', async () => {
+    return (await pool.query(
+      `SELECT id, logo, letterhead FROM clients
+        WHERE is_active=TRUE AND (COALESCE(logo,'') <> '' OR COALESCE(letterhead,'') <> '')`)).rows;
   });
 
   /**
@@ -283,12 +306,15 @@ async function plugin(fastify, opts) {
     const { rows } = await pool.query(
       `UPDATE clients SET full_name=$1,short_name=$2,type=$3,address=$4,remarks=$5,
         phone=$6,email=$7,website=$8,signatory_name=$9,signatory_position=$10,letterhead=$11,
-        name_np=$12,address_np=$13,includes_ojt=$15,fax=$16,logo=$17,use_gon_logo=$18
+        name_np=$12,address_np=$13,includes_ojt=$15,fax=$16,use_gon_logo=$18,
+        logo = CASE WHEN $19 THEN $17 ELSE logo END,
+        letterhead = CASE WHEN $20 THEN $11 ELSE letterhead END
        WHERE id=$14 RETURNING *`,
       [full_name,short_name,type,address,remarks,
        phone||null,email||null,website||null,signatory_name||null,signatory_position||null,letterhead||null,
        name_np||null,address_np||null,
-       request.params.id,!!includes_ojt,fax||null,logo||null,!!use_gon_logo]
+       request.params.id,!!includes_ojt,fax||null,logo||null,!!use_gon_logo,
+       logo !== undefined, letterhead !== undefined]
     );
     if (!rows.length) return reply.code(404).send({ error: 'Not found' });
     return rows[0];

@@ -461,6 +461,9 @@ function Kpi({ label, value, note, tone, title, onClick }) {
  * and typed at length, and a dialog over the roster made both feel like a
  * detour you were meant to leave quickly.
  */
+/** The pool as last fetched in this tab (memory only: it is too large for sessionStorage). */
+let poolCache = { token: null, people: [], rules: [] };
+
 function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
   const token = getSession()?.token;
   const occupations = useOccupations();
@@ -593,14 +596,18 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
    * derived from the server, so nothing about eligibility is worked out here.
    */
   const load = useCallback(async () => {
-    setLoading(true);
+    // Opened before in this tab: show that copy straight away and refresh it behind the scenes.
+    const held = poolCache.token === token ? poolCache : null;
+    if (held) { setPeople(held.people); setRules(held.rules); setLoading(false); }
+    else setLoading(true);
     try {
       const [ps, rs] = await Promise.all([
         api('GET', '/hr/people?include_inactive=1', null, token),
         api('GET', '/hr/rules', null, token),
       ]);
+      poolCache = { token, people: ps || [], rules: rs || [] };
       setPeople(ps || []); setRules(rs || []); setErr('');
-    } catch (e) { setErr(e.message || 'Could not load the pool'); }
+    } catch (e) { if (!held) setErr(e.message || 'Could not load the pool'); }
     finally { setLoading(false); }
   }, [token]);
 

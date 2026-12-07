@@ -27,7 +27,8 @@ export async function api(method, path, body, token, _retry = 0) {
       method,
       headers,
       body: body ? JSON.stringify(body) : undefined,
-      cache: 'no-store',
+      // GETs revalidate (the server answers 304 for the lists it tags); everything else is never stored.
+      cache: method === 'GET' ? 'no-cache' : 'no-store',
     });
   } catch(fetchErr) {
     if (_retry < 2) {
@@ -346,8 +347,9 @@ export function normClient(r) {
     signatoryName: r.signatory_name || '',
     signatoryPosition: r.signatory_position || '',
     includesOjt: !!r.includes_ojt,
-    letterhead: r.letterhead || null,
-    logo: r.logo || null,
+    // undefined = the list was sent without the images (they arrive separately); null = really none.
+    letterhead: r.letterhead === undefined ? undefined : (r.letterhead || null),
+    logo: r.logo === undefined ? undefined : (r.logo || null),
     useGonLogo: !!r.use_gon_logo,
     nameNp: r.name_np || '',
     addressNp: r.address_np || '',
@@ -528,8 +530,9 @@ export function clientToAPI(f) {
     website: f.website || null,
     signatory_name: f.signatoryName || null,
     signatory_position: f.signatoryPosition || null,
-    letterhead: f.letterhead || null,
-    logo: f.logo || null,
+    // Left out when never loaded, so saving cannot wipe an image that simply had not arrived yet.
+    letterhead: f.letterhead === undefined ? undefined : (f.letterhead || null),
+    logo: f.logo === undefined ? undefined : (f.logo || null),
     use_gon_logo: !!f.useGonLogo,
     name_np: f.nameNp || null,
     address_np: f.addressNp || null,
