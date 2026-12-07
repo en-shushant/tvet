@@ -7,7 +7,9 @@ import { useState, useEffect } from 'react';
 const held = new Map();
 const scrolls = new Map();
 let popped = false;
-if (typeof window !== 'undefined') window.addEventListener('popstate', () => { popped = true; });
+// Capture phase, so this runs before the app's own popstate handler: that handler switches the screen, and
+// React may render the list again between two listeners, before a later one has had its turn.
+if (typeof window !== 'undefined') window.addEventListener('popstate', () => { popped = true; }, true);
 
 /**
  * Like useState, but when the list is reached by Back/Forward (after an item was opened from it) it starts
