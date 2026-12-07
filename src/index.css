@@ -3754,3 +3754,16 @@ button:disabled, .btn:disabled { cursor: not-allowed; }
 .rv-verify-big .material-icons-round { font-size: 20px; }
 .rv-card > .rv-verify-big { align-self: flex-start; }
 @media (max-width: 520px) { .rv-tiles { grid-template-columns: 1fr; } .rv-card-foot { flex-direction: column; align-items: stretch; } .rv-verify-big { justify-content: center; } }
+
+/* ── Tender step bar on narrow screens ─────────────────────────────────
+   The steps scroll sideways; each is as wide as its own text rather than a fixed share, so a
+   label never spills out of its card into the next one. */
+.tw-rail .tw-step { grid-template-columns: auto minmax(0, 1fr); }
+.tw-rail .tw-step-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 720px) {
+  .tw-rail { scroll-snap-type: x proximity; padding-bottom: 6px; }
+  .tw-rail > li, .tw-rail > li:first-child.tw-home { flex: 0 0 auto; min-width: 0; scroll-snap-align: start; }
+  .tw-rail .tw-step { width: auto; grid-template-columns: auto auto; padding: 8px 14px 8px 10px; }
+  .tw-rail .tw-step-label, .tw-rail .tw-step-sum { overflow: visible; }
+  .tw-rail .tw-step-sum { max-width: 170px; overflow: hidden; }
+}
