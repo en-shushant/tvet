@@ -48,6 +48,8 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
   const [showAll, setShowAll] = useState(false);
   // Whose CV wording is being set, by row index.
   const [editing, setEditing] = useState(null);
+  // Set when somebody has just been chosen: their job start date is the next thing asked.
+  const [askJoining, setAskJoining] = useState(false);
 
   editingRef.current = editing;
   const save = (next) => { setRows(next); return onSaveTeam(activeBidder, next); };
@@ -135,6 +137,8 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
     // Stay open while the post still has room.
     const filledNow = next.filter(r => r.position_id === pos?.id).length;
     if (!pos || filledNow >= need(pos)) setOpenSlot(null);
+    // The CV's "Years with TP" and employment record come from the job start date, so ask for it now.
+    setEditing(rows.length); setAskJoining(true);
     save(next);
   };
   const unassign = (idx) => { setEditing(null); save(rows.filter((_, i) => i !== idx)); };
@@ -163,7 +167,7 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
             {r.full_name}
             {fit && !fit.ok && <span className="tw-tag amber" style={{ margin: 0 }}>{fit.reasons[0]}</span>}
             <button type="button" aria-label={`CV wording for ${r.full_name}`}
-              onClick={() => setEditing(e => e === idx ? null : idx)}>
+              onClick={() => { setAskJoining(false); setEditing(e => e === idx ? null : idx); }}>
               <span className="material-icons-round" style={{ fontSize: 15 }}>edit_note</span>
             </button>
             <button type="button" aria-label={`Remove ${r.full_name}`} disabled={busy} onClick={() => unassign(idx)}>
@@ -217,8 +221,9 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
               ))}
             </Select>
           </label>
-          <label className="tw-hint">Joining date (BS)
+          <label className="tw-hint">Job start date with the firm (BS)
             <input className="tw-in" value={r.joining_date || ''} placeholder="2079/04/01" inputMode="numeric" maxLength={10}
+              autoFocus={askJoining && !r.joining_date}
               onChange={e => setField('joining_date', maskBsDate(e.target.value))} />
           </label>
           <span className="tw-hint" style={{ alignSelf: 'end' }}>

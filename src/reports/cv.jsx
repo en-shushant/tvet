@@ -2,7 +2,7 @@ import { adequacyBlock } from './adequacy.js';
 import { signDateText } from './cvDate.js';
 import {
   Document, Packer, Table, TableRow, TableCell, Paragraph, TextRun,
-  WidthType, VerticalAlign, BorderStyle, AlignmentType, ShadingType,
+  WidthType, VerticalAlign, BorderStyle, AlignmentType, ShadingType, TabStopType, LeaderType,
 } from 'docx';
 import { saveAs } from 'file-saver';
 import { esc } from './helpers.js';
@@ -500,6 +500,9 @@ const proseCell = (c, width) => new TableCell({
 });
 const anyCell = (c, width, opts = {}) => (c && typeof c === 'object' && 'prose' in c ? proseCell(c, width) : cell(String(c ?? ''), { ...opts, width }));
 const run = (text, o = {}) => new TextRun({ text, size: 19, ...o });
+/** Text width of an A4 page with 1-inch margins, in twips, and where the signature line stops to leave room for the date. */
+const PAGE_TEXT_WIDTH = 9026;
+const SIGN_LINE_END = 6400;
 
 function modelChildren(m, index) {
   const out = [];
@@ -526,7 +529,10 @@ function modelChildren(m, index) {
     children: [run(`(${['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii'][i]}) ${c}`)], indent: { left: 360 }, spacing: { after: 40 } })));
   if (m.certOutro) out.push(new Paragraph({ children: [run(m.certOutro)], spacing: { before: 80 } }));
   for (const r of m.sign) {
-    out.push(new Paragraph({ children: [run(`__________________________________          ${m.dateText ? 'Date:' : r.right} ${signDateText(m.dateText)}`)], spacing: { before: 400 } }));
+    // The signature line runs from the left margin to the date, and the date ends at the right margin.
+    out.push(new Paragraph({
+      tabStops: [{ type: TabStopType.LEFT, position: SIGN_LINE_END, leader: LeaderType.UNDERSCORE }, { type: TabStopType.RIGHT, position: PAGE_TEXT_WIDTH }],
+      children: [run('\t'), run(`\t${m.dateText ? 'Date:' : r.right} ${signDateText(m.dateText)}`)], spacing: { before: 400 } }));
     out.push(new Paragraph({ children: [run(r.left, { italics: true, size: 16, color: '333333' })] }));
   }
   m.tail.forEach(([k, v]) => out.push(new Paragraph({ children: [run(`${k}: ${v || '______________________'}`)], spacing: { before: 120 } })));
