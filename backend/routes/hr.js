@@ -471,7 +471,7 @@ async function plugin(fastify, opts) {
    * The rule a degree, training or TOT row belongs to, found by name — or
    * created, so every qualification anyone enters shows up under Qualification
    * rules, where its trades and levels are filled in once for everyone holding
-   * it. A vocational certificate gets its trade-and-level rule. A row that
+   * it (short courses excluded: see below). A vocational certificate gets its trade-and-level rule. A row that
    * names a rule already keeps it.
    */
   const AUTO_RULE_NOTE = 'Added from the trainer pool. Choose the trades (and levels) it qualifies someone to train.';
@@ -484,7 +484,10 @@ async function plugin(fastify, opts) {
     // A vocational certificate links to its trade-and-level rule (lib/vocationalRules.js).
     if (vocational) return vocationalRuleFor(client, q.occupation_id, q.level);
     if (!title) return null;
-    const kind = q.kind === 'TOT' ? 'TOT' : q.kind === 'Training' ? 'Training' : 'Academic';
+    // A short course qualifies nobody to train, so it never makes a rule: its title is kept on the row and
+    // read from there. (A TOT does take its rule, and an existing link above is left as it is.)
+    if (q.kind === 'Training') return null;
+    const kind = q.kind === 'TOT' ? 'TOT' : 'Academic';
     const { rows: [found] } = await client.query(
       `SELECT id FROM hr_qualification_rules
         WHERE is_active AND kind = $1 AND lower(btrim(name)) = lower($2) ORDER BY id LIMIT 1`, [kind, title]);

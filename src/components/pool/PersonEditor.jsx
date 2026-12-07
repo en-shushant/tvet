@@ -558,6 +558,8 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
                           <SuggestInput className="tw-in" value={q.title || ''} placeholder={TOT_TITLE}
                             suggestions={rulesOfKind(ruleKind(q)).map(r => r.name)} onChange={v => setTitle(i, v)} />
                         </Field>
+                        {/* A short course qualifies nobody to train, so only a TOT picks a rule. */}
+                        {q.kind !== 'Training' && (
                         <Field label="Qualifies them to train" hint={ruleHint(q)}>
                           <Select className="tw-in" value={q.rule_id || ''}
                             onChange={e => setRow('qualifications', i, 'rule_id', e.target.value)}>
@@ -565,6 +567,7 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
                             {rulesOfKind(ruleKind(q)).map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
                           </Select>
                         </Field>
+                        )}
                       </div>
                     </details>
                   </div>
@@ -604,13 +607,6 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
                   <Field label="Certificate number">
                     <input className="tw-in" value={q.certificate_no || ''}
                       onChange={e => setRow('qualifications', i, 'certificate_no', e.target.value)} />
-                  </Field>
-                  <Field label="Qualifies them to train" hint={ruleHint(q)}>
-                    <Select className="tw-in" value={q.rule_id || ''}
-                      onChange={e => setRow('qualifications', i, 'rule_id', e.target.value)}>
-                      <option value="">{String(q.title || '').trim() ? 'New rule from this title' : 'Nothing on its own'}</option>
-                      {rulesOfKind(ruleKind(q)).map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
-                    </Select>
                   </Field>
                 </div>
               </div>
