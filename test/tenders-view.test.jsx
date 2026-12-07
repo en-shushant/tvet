@@ -166,4 +166,21 @@ describe('the summary above every step, and the saved EOI', () => {
     expect(container.textContent).toContain('Build the EOI');
     expect(container.querySelector('.tw-summary').textContent).toContain('0 of 1 saved');
   });
+
+  it('shows one bidder’s documents at a time, switched by a tab', async () => {
+    const was = list[0].bidders;
+    list[0].bidders = [...was, { id: 6, display_name: 'CHRA + IC (JV)', firms: [{ institute_id: 1, name: 'CHRA', role: 'Lead' }, { institute_id: 2, name: 'IC', role: 'JV Member' }] }];
+    try {
+      await mount();
+      await click(buttons('Open')[0]);
+      await click([...container.querySelectorAll('.tw-rail .tw-step')].find(b => /Submit/.test(b.textContent)));
+      expect(container.querySelectorAll('.tw-bidder')).toHaveLength(1);
+      expect(container.querySelector('.tw-bidder').textContent).toContain('WLTTI');
+      const tab = [...container.querySelectorAll('[aria-label="Whose documents"] button')].find(b => /CHRA/.test(b.textContent));
+      await click(tab);
+      expect(container.querySelectorAll('.tw-bidder')).toHaveLength(1);
+      expect(container.querySelector('.tw-bidder').textContent).toContain('Joint venture led by CHRA');
+      expect(container.textContent).toContain('The RFP opens once this bidder is marked Shortlisted');
+    } finally { list[0].bidders = was; }
+  });
 });

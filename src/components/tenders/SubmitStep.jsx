@@ -47,7 +47,8 @@ function SavedDocs({ docs, bidderId, kind, onDownload, onRemove }) {
 
 export default function SubmitStep({ tender, busy, variants, advanced = false, docFamily, setDocFamily,
                                      onPrepareReport, onMakeCVs, onSetBidderStatus, docs = [], onDownloadDoc, onRemoveDoc,
-                                     onAdvance, onOpenStage, onSaveVariant, footer, formsPack, history, onDownloadPack }) {
+                                     onAdvance, onOpenStage, onSaveVariant, footer, formsPack, history, onDownloadPack,
+                                     activeBidder, setActiveBidder }) {
   const bidders = tender.bidders || [];
   const isEOI = tender.stage === 'EOI';
   const shortlisted = bidders.filter(b => b.status === 'Shortlisted');
@@ -73,6 +74,11 @@ export default function SubmitStep({ tender, busy, variants, advanced = false, d
    */
   const rfpOpen = (b) => !isEOI || b.status === 'Shortlisted';
 
+  // One bidder at a time: with several, a tab picks whose documents are shown, so a block is never another bidder's.
+  const current = bidders.find(b => b.id === activeBidder) || bidders[0];
+  const shownBidders = bidders.length > 1 && current ? [current] : bidders;
+  const documentCount = (b) => ['EOI', 'RFP'].filter(k => docs.some(d => d.bidder_id === b.id && d.kind === k)).length;
+
   const firmIds = [...new Set(bidders.flatMap(b => (b.firms || []).map(f => f.institute_id)))];
   const firmName = (id) => bidders.flatMap(b => b.firms || []).find(f => f.institute_id === id);
   const library = variants.filter(v => !v.institute_id || firmIds.includes(v.institute_id));
@@ -88,6 +94,17 @@ export default function SubmitStep({ tender, busy, variants, advanced = false, d
 
       {formsPack}
 
+      {bidders.length > 1 && (
+        <div className="tw-seg" role="group" aria-label="Whose documents" style={{ marginBottom: 14 }}>
+          {bidders.map(b => (
+            <button key={b.id} type="button" aria-pressed={b.id === current?.id} onClick={() => setActiveBidder?.(b.id)}>
+              {b.display_name}
+              <span className="tw-seg-n">{b.status && b.status !== 'Preparing' ? b.status : `${documentCount(b)} saved`}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="tw-section-head" style={{ marginBottom: 14 }}>
         <label htmlFor="tender-doc-format" className="tw-section-title" style={{ fontWeight: 600 }}>
           Format the client asks for</label>
@@ -99,7 +116,7 @@ export default function SubmitStep({ tender, busy, variants, advanced = false, d
         </Select>
       </div>
 
-      {bidders.map(b => {
+      {shownBidders.map(b => {
         const lead = leadOf(b);
         const n = cvCount(b);
         return (
@@ -134,7 +151,8 @@ export default function SubmitStep({ tender, busy, variants, advanced = false, d
             )}
             {isEOI && <SavedDocs docs={docs} bidderId={b.id} kind="EOI" onDownload={onDownloadDoc} onRemove={onRemoveDoc} />}
 
-            <div className={`tw-doc${rfpOpen(b) ? '' : ' is-locked'}`}>
+            {rfpOpen(b) ? (
+            <div className={`tw-doc`}>
               <span className="tw-doc-name">RFP</span>
               <span className="tw-doc-what">
                 {rfpOpen(b)
@@ -146,6 +164,7 @@ export default function SubmitStep({ tender, busy, variants, advanced = false, d
                 onClick={() => onPrepareReport(tender, 'RFP', b, docFamily)}>
                 {docs.some(d => d.bidder_id === b.id && d.kind === 'RFP') ? 'Build it again →' : 'Build the RFP →'}</Btn>
             </div>
+            ) : <p className="tw-hint" style={{ margin: '6px 0' }}>The RFP opens once this bidder is marked Shortlisted.</p>}
             <SavedDocs docs={docs} bidderId={b.id} kind="RFP" onDownload={onDownloadDoc} onRemove={onRemoveDoc} />
 
             <div className="tw-doc">
@@ -164,6 +183,8 @@ export default function SubmitStep({ tender, busy, variants, advanced = false, d
               <span className="tw-doc-what">The CV pack and the saved {tender.stage}, with a note of where each form stands, as one zip.</span>
               <Btn className="btn btn-primary btn-sm" disabled={busy} onClick={() => onDownloadPack(b)}>Download pack (zip)</Btn>
             </div>
+            <details className="tw-opts">
+              <summary>More for this bidder <span className="tw-hint">· other reports, CV date and letters</span></summary>
             <div className="tw-doc">
               <span className="tw-doc-name">Reports</span>
               <span className="tw-doc-what">Open another report for this bidder, set up from this notice.</span>
@@ -192,6 +213,7 @@ export default function SubmitStep({ tender, busy, variants, advanced = false, d
                 Experience letters
               </label>
               </div>
+            </details>
             </details>
           </div>
         );
