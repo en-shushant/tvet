@@ -9,46 +9,44 @@ function Probe() {
   useRestoreScroll('t', true);
   return <input aria-label="q" value={q} onChange={e => setQ(e.target.value)} />;
 }
-const mount = async () => { await act(async () => { root = createRoot(container); root.render(<Probe />); }); await act(async () => { await new Promise(r => setTimeout(r, 90)); }); };
+const tick = (ms = 60) => act(async () => { await new Promise(r => setTimeout(r, ms)); });
+const mount = async () => { await act(async () => { root = createRoot(container); root.render(<Probe />); }); await tick(90); };
+const type = async (v) => {
+  const input = container.querySelector('input');
+  await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, v); input.dispatchEvent(new Event('input', { bubbles: true })); });
+};
+/** What opening an item from the list does: mark the list's own history entry, then go to the item. */
+const openItem = async () => { rememberScroll('t'); window.history.pushState(null, '', '/detail/1'); await act(async () => { root.unmount(); }); };
 
 beforeEach(() => {
   forgetLists(); seenScroll = [];
+  window.history.replaceState(null, '', `/list-${Math.random().toString(36).slice(2)}`);   // a new entry for each test
   window.scrollTo = (o) => seenScroll.push(o.top);
+  Object.defineProperty(window, 'scrollY', { value: 420, configurable: true });
   container = document.createElement('div'); document.body.appendChild(container);
 });
 afterEach(async () => { await act(async () => { root?.unmount(); }); container.remove(); });
 
 describe('list memory', () => {
-  it('a remounted list starts from the search it was left with', async () => {
+  it('Back from an item returns to the same search and scroll', async () => {
     await mount();
-    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-    const input = container.querySelector('input');
-    await act(async () => { set.call(input, 'Technical'); input.dispatchEvent(new Event('input', { bubbles: true })); });
-    await act(async () => { root.unmount(); });
-    await act(async () => { window.dispatchEvent(new PopStateEvent('popstate')); });   // Back from an item
+    await type('Technical');
+    await openItem();
+    window.history.back(); await tick(80);
     await mount();
     expect(container.querySelector('input').value).toBe('Technical');
-  });
-
-  it('a fresh visit starts clean, so a leftover filter never looks like missing data', async () => {
-    await mount();
-    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-    const input = container.querySelector('input');
-    await act(async () => { set.call(input, 'Technical'); input.dispatchEvent(new Event('input', { bubbles: true })); });
-    await act(async () => { root.unmount(); });
-    await mount();                                     // no Back in between: the sidebar
-    expect(container.querySelector('input').value).toBe('');
-  });
-
-  it('scrolls back only when the way back was Back, not a fresh visit', async () => {
-    Object.defineProperty(window, 'scrollY', { value: 420, configurable: true });
-    rememberScroll('t');
-    await mount();                                   // a fresh visit through the sidebar
-    expect(seenScroll).toEqual([]);
-    rememberScroll('t');
-    await act(async () => { window.dispatchEvent(new PopStateEvent('popstate')); });   // Back
-    await act(async () => { root.unmount(); });
-    await mount();
+    await tick(100);
     expect(seenScroll).toEqual([420]);
+  });
+
+  it('a fresh visit (a new history entry, as from the sidebar) starts clean', async () => {
+    await mount();
+    await type('Technical');
+    await openItem();
+    window.history.pushState(null, '', '/list-again');
+    await mount();
+    expect(container.querySelector('input').value).toBe('');
+    await tick(100);
+    expect(seenScroll).toEqual([]);
   });
 });

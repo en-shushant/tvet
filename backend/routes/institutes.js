@@ -176,6 +176,16 @@ async function plugin(fastify, opts) {
     return rows;
   });
 
+  /** Which house style this firm's EOI letters (POA, declarations, ethics) are drawn in. */
+  fastify.put('/:id/letter-format', { preHandler: requireWriter }, async (request, reply) => {
+    const fmt = String(request.body?.letter_format ?? '');
+    if (fmt && !['letterhead', 'banner', 'plain'].includes(fmt)) return reply.code(400).send({ error: 'Unknown letter format' });
+    if (!(await canWriteInstitutes(request.user, [request.params.id]))) return reply.code(403).send({ error: 'You are not assigned to this firm.' });
+    const { rows } = await pool.query('UPDATE institutes SET letter_format=$1 WHERE id=$2 RETURNING id, letter_format', [fmt || null, request.params.id]);
+    if (!rows.length) return reply.code(404).send({ error: 'Not found' });
+    return rows[0];
+  });
+
   /**
    * Save how this firm's shortlisting letter is laid out: the top, bottom and side
    * margins and the stamp and signature sizes. Only these are touched, so the live

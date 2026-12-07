@@ -17,6 +17,7 @@ import TeamStep from './TeamStep.jsx';
 import SubmitStep from './SubmitStep.jsx';
 import CopyTender from './CopyTender.jsx';
 import FormsPack from './FormsPack.jsx';
+import EoiLetters from './EoiLetters.jsx';
 import TenderHistory from './TenderHistory.jsx';
 import { buildPackZip } from './packZip.js';
 import { submitProblems, packNote } from './pack.js';
@@ -482,7 +483,7 @@ export default function TenderWorkspace({ tenderId, startAt, clients, institutes
               onSaveTeam={saveTeam} footer={footer} />
           )}
           {step === 5 && saved && (
-            <SubmitStep tender={tender} busy={busy} onDownloadPack={downloadPack} history={<TenderHistory events={events} />} formsPack={<><FormsPack forms={forms} canWrite={canWrite} onChange={changeForm} /><FirmDataCheck tender={tender} facts={firmFacts} /></>} variants={variants} advanced={advanced} docs={docs} onDownloadDoc={downloadDoc} onRemoveDoc={removeDoc}
+            <SubmitStep tender={tender} busy={busy} onDownloadPack={downloadPack} history={<TenderHistory events={events} />} formsPack={<><FormsPack forms={forms} canWrite={canWrite} onChange={changeForm} /><EoiLetters tender={tender} bidders={bidders} forms={forms} token={token} canWrite={canWrite} /><FirmDataCheck tender={tender} facts={firmFacts} /></>} variants={variants} advanced={advanced} docs={docs} onDownloadDoc={downloadDoc} onRemoveDoc={removeDoc}
               docFamily={docFamily || defaultFamilyFor(tender.stage)} setDocFamily={setDocFamily}
               onPrepareReport={onPrepareReport} onMakeCVs={makeCVs} onSetBidderStatus={setBidderStatus}
               onAdvance={advance} onOpenStage={openStage} onSaveVariant={saveVariant} footer={footer} />

@@ -628,7 +628,7 @@ async function plugin(fastify, opts) {
   // The Bolpatra standard EOI set. A notice may drop or add forms, so each is
   // switchable per tender; the RFP stage carries the team's CVs and evidence only.
   const FORM_SET = {
-    EOI: ['letter', 'applicant', 'experience', 'capacity', 'experts'],
+    EOI: ['letter', 'applicant', 'experience', 'capacity', 'experts', 'attorney', 'declaration', 'conduct'],
     RFP: ['experts', 'evidence'],
   };
   const FORM_STATUSES = ['Not started', 'Draft', 'Approved'];
@@ -638,7 +638,8 @@ async function plugin(fastify, opts) {
     try { await pool.query('INSERT INTO tender_events (tender_id, text, user_id) VALUES ($1,$2,$3)', [tenderId, String(text).slice(0, 300), userId || null]); }
     catch { /* history is a convenience */ }
   };
-  const FORM_NAMES = { letter: 'Form 1', applicant: 'Form 2', experience: 'Form 3', capacity: 'Form 4', experts: 'Form 5', evidence: 'Supporting evidence' };
+  const FORM_NAMES = { letter: 'Form 1', applicant: 'Form 2', experience: 'Form 3', capacity: 'Form 4', experts: 'Form 5', evidence: 'Supporting evidence',
+    attorney: 'Power of attorney', declaration: 'Self-declaration', conduct: 'Code of conduct and ethics commitment' };
 
   fastify.get('/:id/events', async (request) => {
     const { rows } = await pool.query(

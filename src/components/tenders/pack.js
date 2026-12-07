@@ -8,6 +8,9 @@ export const FORM_LABELS = {
   experience: { name: 'Form 3 · Experience (3A, 3B)', hint: 'Assignments of the last seven years' },
   capacity: { name: 'Form 4 · Capacity', hint: 'Staff, equipment and financial standing' },
   experts: { name: 'Form 5 · Key Experts’ CVs', hint: 'Each CV signed by its expert, with email and mobile number' },
+  attorney: { name: 'Power of attorney', hint: 'Authorises the named person to sign and submit for the firm' },
+  declaration: { name: 'Self-declaration letter', hint: 'The firm’s signed declaration, one per bidder' },
+  conduct: { name: 'Commitment to code of conduct and ethics', hint: 'Signed commitment letter, one per bidder' },
   evidence: { name: 'Supporting evidence', hint: 'Certified copies behind each CV' },
 };
 export const FORM_STATUSES = ['Not started', 'Draft', 'Approved'];
@@ -23,8 +26,11 @@ export const STANDARD_REQUIREMENTS = [
   'Experience (Form 3)',
   'Capacity (Form 4)',
   'Key experts’ CVs (Form 5)',
+  'Power of attorney',
+  'Self-declaration letter',
+  'Commitment to code of conduct and ethics',
 ];
-export const ANSWERED_BY = ['Form 1', 'Form 2', 'Form 3', 'Form 4', 'Form 5', 'CV', 'Attachment'];
+export const ANSWERED_BY = ['Form 1', 'Form 2', 'Form 3', 'Form 4', 'Form 5', 'Power of attorney', 'Self-declaration', 'Code of conduct', 'CV', 'Attachment'];
 
 export function packFigures(forms = [], reqs = []) {
   const on = forms.filter(f => f.enabled !== false);

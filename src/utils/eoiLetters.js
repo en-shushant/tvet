@@ -1,0 +1,159 @@
+/**
+ * The letters an EOI carries beyond Forms 1-5: power of attorney, self-declarations
+ * and the commitment to the code of ethics. Pure: wording and layout choices only,
+ * no document building, so the text is tested and the export just draws it.
+ *
+ * Wording is shared and editable per bidder; the look follows the firm, because every
+ * firm writes on its own paper (its own letterhead, face, date style and subject line).
+ */
+
+/** How a firm's letters look. A firm picks one; the lead firm's applies to a joint letter. */
+export const FIRM_FORMATS = {
+  letterhead: { label: 'Letterhead, sans-serif', font: 'Arial', size: 11, dateStyle: 'long', toItalic: false, toComma: false, subjectColor: '2E8B57', subjectCenter: true },
+  banner: { label: 'Logo banner, serif', font: 'Times New Roman', size: 12, dateStyle: 'ordinal', toItalic: true, toComma: true, subjectColor: '000000', subjectCenter: true },
+  plain: { label: 'Plain, serif', font: 'Times New Roman', size: 12, dateStyle: 'long', toItalic: false, toComma: false, subjectColor: '2E6C9E', subjectCenter: true },
+};
+export const DEFAULT_FORMAT = 'letterhead';
+export const formatOf = (firm) => FIRM_FORMATS[firm?.letterFormat] || FIRM_FORMATS[DEFAULT_FORMAT];
+
+export const LETTER_KINDS = {
+  poa: { name: 'Power of attorney', file: 'Power of attorney', form: 'attorney' },
+  sdBlacklist: { name: 'Self-declaration: not blacklisted', file: 'Self-declaration - not blacklisted', form: 'declaration' },
+  sdConflict: { name: 'Self-declaration: no conflict of interest', file: 'Self-declaration - no conflict of interest', form: 'declaration' },
+  sdTor: { name: 'Self-declaration: understanding of the ToR', file: 'Self-declaration - understanding of ToR', form: 'declaration' },
+  conduct: { name: 'Commitment to code of ethics and anti-corruption', file: 'Code of ethics and anti-corruption', form: 'conduct' },
+};
+
+const ORD = (n) => { const r = n % 100; if (r >= 11 && r <= 13) return `${n}th`; return `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 10] || 'th'}`; };
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** "May 12, 2026" or "12th May, 2026", from a date or an ISO string. Empty if there is none. */
+export function letterDate(value, style = 'long') {
+  const s = String(value || '').slice(0, 10);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return '';
+  const [y, mo, d] = [Number(m[1]), Number(m[2]) - 1, Number(m[3])];
+  return style === 'ordinal' ? `${ORD(d)} ${MONTHS[mo]}, ${y}` : `${MONTHS[mo]} ${d}, ${y}`;
+}
+
+const nameOf = (f) => String(f?.name || '').trim();
+const shortOf = (f) => String(f?.acronym || f?.name || '').trim();
+
+/** The bidder as the letter names it: the firm alone, or "A – B – C JV". */
+export function bidderNames(firms = []) {
+  const short = firms.map(shortOf).filter(Boolean);
+  const long = firms.map(nameOf).filter(Boolean);
+  const joint = firms.length > 1;
+  return { joint, short: joint ? `${short.join(' – ')} JV` : short[0] || '', long: joint ? long.join(' and ') : long[0] || '', list: long };
+}
+
+const quoted = (t) => `“${[t.title, t.package_no || t.reference_no ? `(Package No.: ${t.package_no || t.reference_no})` : ''].filter(Boolean).join(' ')}”`;
+const noticeLine = (t) => t.published_date ? `, in accordance with the notice dated ${letterDate(t.published_date)}` : '';
+
+const signatoryOf = (f) => `${f.signatory || 'the authorised signatory'}${f.designation ? `, ${f.designation}` : ''}`;
+
+/**
+ * The default wording of one letter for one bidder: { subject, body }.
+ * Paragraphs are split by a blank line; a line starting with "- " is a bullet.
+ */
+export function draftLetter(kind, tender = {}, firms = []) {
+  const b = bidderNames(firms);
+  const lead = firms[0] || {};
+  const who = b.joint ? b.short : (b.short || 'the firm');
+  const notice = noticeLine(tender);
+  const t = quoted(tender);
+  switch (kind) {
+    case 'poa':
+      if (b.joint) {
+        return {
+          subject: 'Power of Attorney (Jointly)',
+          body: [
+            `${firms.map(f => `${f.signatory || '[signatory]'}${f.designation ? `, ${f.designation}` : ''} of ${nameOf(f)}`).join('; ')}, hereinafter collectively referred to as “the Promoters” of the ${b.short} Joint Venture, do hereby nominate, appoint and constitute ${signatoryOf(lead)} of ${nameOf(lead)} as our true and lawful attorney and authorised representative.`,
+            `The Attorney is hereby authorised, on behalf of the ${b.short}, to perform all necessary acts, deeds and things in connection with the submission of the Expression of Interest (EOI) for the assignment titled ${t}.`,
+            `The Attorney is further authorised to sign, seal, submit and deliver the EOI documents and all related papers, correspondence, commitments and undertakings on behalf of the Joint Venture, and to represent the JV in all matters related thereto, in accordance with the Joint Venture Agreement executed among the parties.`,
+            `- To make corrections, additions, alterations or deletions in the Expression of Interest wherever necessary.\n- To sign such other forms as are required to be filed.\n- To appoint any substitute in his or her place and to revoke the appointment at pleasure.\n- We agree to ratify all acts, deeds and things done by the Attorney on our behalf in pursuance of the present.`,
+          ].join('\n\n'),
+        };
+      }
+      return {
+        subject: 'Re: Power of Attorney',
+        body: [
+          `Know all presents that we, the undersigned, ${nameOf(lead)}, a company duly incorporated and existing under the laws of Nepal, do hereby appoint and authorise ${signatoryOf(lead)} to represent and act on behalf of the company in all matters related to ${t}${notice}.`,
+          `The scope of this authorisation includes the preparation and submission of proposals, official correspondence and communications, and the signing of letters, agreements and other documents required for the assignment.`,
+          `${nameOf(lead)} confirms that all acts and documents executed by the authorised attorney holder under this Power of Attorney shall be valid and binding on the company, following due signing and sealing of this document.`,
+        ].join('\n\n'),
+      };
+    case 'sdBlacklist':
+      return {
+        subject: 'Self-Declaration for Not Blacklisted',
+        body: [
+          `We undersigned, on behalf of ${who}, declare that we are legally eligible to participate in the procurement process of the consultancy service ${t}${notice}.`,
+          `- We hereby declare that our company is not disqualified from taking part in the procurement proceedings, has no conflict of interest in the proposed procurement, has not been punished, and has not been blacklisted or declared ineligible by any concerned agency of the Government of Nepal.\n- We also declare that our firm has not been blacklisted and that no corruption case has been filed in court against the natural person or Board of Directors of the firm, and that our firm is not involved in any fraudulent practice to date.\n- We commit to adhere to the anti-corruption policy applicable to procurement and implementation of consulting services, and to refrain from corrupt and fraudulent practices that are not acceptable in the profession.\n- We commit to abide by the requirement of the Government of Nepal to observe the highest level of ethics.`,
+        ].join('\n\n'),
+      };
+    case 'sdConflict':
+      return {
+        subject: 'Self-Declaration for Non Conflict of Interest',
+        body: [
+          `On behalf of ${who}, we respectfully submit this self-declaration to confirm our commitment to maintaining the highest standards of integrity, transparency and regulatory compliance for the ${t}${notice}.`,
+          `- Non-conflict of interest: ${who} declares that there are no conflicts of interest related to our work with ${tender.client_full_name || 'the Client'} or its associated projects. We are dedicated to impartiality in all professional engagements.\n- Absence from suspension or sanction lists: neither ${who}, nor any member of our executive team or relevant stakeholders, is included on any national or international suspension, sanction or debarment list.`,
+          `We affirm that the statements made in this declaration are true and accurate to the best of our knowledge, and will provide any additional information necessary to support this declaration if required.`,
+        ].join('\n\n'),
+      };
+    case 'sdTor':
+      return {
+        subject: 'Self-Declaration of Understanding of Terms of Reference (ToR) for EOI Submission',
+        body: [
+          `With reference to the call for Expression of Interest for ${t}${notice}, we undersigned, on behalf of ${who}, hereby confirm our understanding and acceptance of the Terms of Reference (ToR) as outlined.`,
+          `With our experience in technical and vocational training, we are fully prepared to meet the requirements set out in the ToR, ensuring a high standard of training and effective results. We pledge to uphold all guidelines, timelines and quality standards established.`,
+          `We look forward to contributing meaningfully to this initiative and appreciate the opportunity to submit our EOI.`,
+        ].join('\n\n'),
+      };
+    case 'conduct':
+      return {
+        subject: 'Adherence to Code of Ethics and Anti-Corruption Policy',
+        body: [
+          `We hereby declare that our ${b.joint ? 'firm' : 'firm'} ${who} commits to the Code of Ethics and adherence to the Anti-Corruption Policy as below, for the consultancy services ${t}${notice}.`,
+          `COMMITMENT TO THE CODE OF ETHICS\nWe declare our full commitment to abide by the professional Code of Ethics appropriate to consulting practice. In particular we assure you that we shall:\n- Provide professional services with the highest level of competence, integrity and dedication for the satisfaction of the Client;\n- Maintain ethical standards throughout the procurement and implementation process in line with professional consulting practice; and\n- Comply with the ethical requirements of the Government of Nepal and of the development partners.`,
+          `COMMITMENT TO ADHERENCE TO THE ANTI-CORRUPTION POLICY\nWe commit to adhere to the anti-corruption policy appropriate to consulting practice. In particular we assure you that we shall:\n- Adhere to the anti-corruption policies of the Government of Nepal in relation to procurement and implementation of the consulting services; and\n- Refrain from corrupt and fraudulent practices that are not acceptable to the profession.`,
+          `MECHANISM TO MONITOR ADHERENCE TO THE POLICIES\nTo ensure compliance with these commitments, we shall:\n- Uphold professionalism, impartiality, integrity and transparency in all activities;\n- Avoid conflicts of interest and maintain independent judgement;\n- Respect the reputation and professional standing of others;\n- Ensure accountability, confidentiality and due diligence in service delivery; and\n- Cooperate fully with any authorised investigation or review related to contract administration.`,
+          `We hereby confirm our full commitment to the above principles and responsibilities.`,
+        ].join('\n\n'),
+      };
+    default:
+      return { subject: '', body: '' };
+  }
+}
+
+/** The people who sign: one per firm, each on behalf of their own firm. */
+export function signersOf(kind, firms = []) {
+  const all = firms.map(f => ({ firm: nameOf(f), name: f.signatory || '', designation: f.designation || '', sign: f.sign || null, stamp: f.stamp || null }));
+  // A single firm's POA is signed by that firm alone; joint letters carry every partner.
+  return all;
+}
+
+/** The recipient block, lines in order. */
+export function addressee(tender = {}) {
+  return ['The Project Director', tender.client_full_name || tender.client_name_manual || ''].filter(Boolean);
+}
+
+/** The text split into things a document draws: paragraphs and bullet lists. */
+export function parseBody(body) {
+  return String(body || '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).map(p => {
+    const lines = p.split('\n').map(l => l.trim()).filter(Boolean);
+    const heading = lines.length > 1 && lines[0] === lines[0].toUpperCase() && /[A-Z]/.test(lines[0]) ? lines.shift() : '';
+    const head = lines.filter(l => !l.startsWith('- ')).join(' ');
+    const bullets = lines.filter(l => l.startsWith('- ')).map(l => l.slice(2));
+    return { heading, head, bullets };
+  });
+}
+
+/** Letters that apply to a bidder: the joint POA only for a JV; an internal POA once per firm for a JV. */
+export function lettersFor(forms = [], firms = []) {
+  const on = (key) => forms.some(f => f.form_key === key && f.enabled !== false);
+  const out = [];
+  if (on('attorney')) out.push('poa');
+  if (on('declaration')) out.push('sdBlacklist', 'sdConflict', 'sdTor');
+  if (on('conduct')) out.push('conduct');
+  return firms.length ? out : [];
+}

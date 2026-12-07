@@ -777,6 +777,7 @@ async function runMigrations() {
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS address_np TEXT`,
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS contact_person_np TEXT`,
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS tax_clearance_doc TEXT`,
+    `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS letter_format TEXT`,
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS letter_top_margin NUMERIC`,
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS letter_lr_padding NUMERIC`,
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS letter_bottom_padding NUMERIC`,
