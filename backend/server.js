@@ -21,7 +21,7 @@ const { pool } = require('./db/pool');
 // current?"; an unchanged list answers 304 with no body, so nothing is re-downloaded. A changed list is
 // sent in full, so what the user sees is never stale. Registered before compression so the tag is taken
 // from the plain JSON.
-const REVALIDATE = /^\/api\/(occupations|locations|clients|clients\/logos|institutes\/logos|hr\/rules)(\?.*)?$/;
+const REVALIDATE = /^\/api\/(occupations|locations|clients|clients\/logos|institutes\/logos|hr\/rules|hr\/people)(\?.*)?$/;
 fastify.addHook('onSend', async (request, reply, payload) => {
   if (request.method !== 'GET' || reply.statusCode !== 200 || typeof payload !== 'string') return payload;
   if (!REVALIDATE.test(request.raw.url || '')) return payload;
@@ -29,6 +29,12 @@ fastify.addHook('onSend', async (request, reply, payload) => {
   reply.header('ETag', tag);
   reply.header('Cache-Control', 'private, no-cache');
   if (request.headers['if-none-match'] === tag) { reply.code(304); return ''; }
+  return payload;
+});
+
+// Any write empties the pool-list cache (lib/peopleCache.js), whichever route made it.
+fastify.addHook('onSend', async (request, reply, payload) => {
+  if (request.method !== 'GET' && request.method !== 'HEAD' && request.method !== 'OPTIONS') require('./lib/peopleCache').clear();
   return payload;
 });
 

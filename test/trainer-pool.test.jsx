@@ -15,6 +15,7 @@
  * The first is a sector, the second is whatever trade the certificate names, and
  * conflating them is how someone ends up proposed for work they cannot teach.
  */
+import { forgetPool } from '../src/utils/poolCache.js';
 import { describe, it, beforeEach, afterEach, expect } from 'vitest';
 import { act } from 'react';
 import { readFileSync } from 'node:fs';
@@ -39,6 +40,7 @@ function signIn(role) {
 }
 
 beforeEach(() => {
+  forgetPool(); // the pool is cached in memory between mounts; each test starts with nothing held
   window.history.replaceState(null, '', '/hr');   // the pool lives at /hr; earlier tests may have moved the address
   signIn('admin');
   installFetchStub();

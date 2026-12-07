@@ -1,3 +1,4 @@
+import { prefetchPool } from './utils/poolCache.js';
 import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 // Eager: needed for the very first paint on any visit — the logged-out entry,
 // the default screen, and the chrome that is always mounted. Everything else is
@@ -333,6 +334,11 @@ function App() {
       })
       .catch(() => {}); // Avatars fall back to initials; nothing else depends on this.
     return () => { alive = false; };
+  }, [session, token]);
+
+  // The trainer pool is the heaviest list; start fetching it once the app has settled so it opens ready.
+  useEffect(() => {
+    if (session && token) prefetchPool(token);
   }, [session, token]);
 
   // Client logos and letterheads, same idea as the institute logos above.

@@ -1,4 +1,5 @@
 // routes/hr.js — the human resource pool
+const peopleCache = require('../lib/peopleCache');
 const { pool } = require('../db/pool');
 const { sendStoredFile } = require('../lib/safeDownload');
 const { lookupNstbResult, LookupError, makeLimiter } = require('../lib/nstbResult');
@@ -375,13 +376,18 @@ async function plugin(fastify, opts) {
                          WHERE e.person_id = p.id AND e.occupation_id = ANY($${n}::int[]))`;
     }
 
+    const cacheKey = request.url;
+    const held = peopleCache.get(cacheKey);
+    if (held) return held;
+    const stamp = peopleCache.stamp();
+
     const { rows } = await pool.query(`
       WITH ${ELIGIBILITY_CTE},
       -- Worked out once for everyone and joined below. As a correlated subquery per person the whole
       -- eligibility set was recomputed for each of them (about a thousand times over), which is what made
       -- this list take seconds instead of milliseconds.
       elig_agg AS (
-        SELECT e.person_id, json_agg(json_build_object('id', o.id, 'name', o.name, 'sector', o.sector, 'level', o.level)
+        SELECT e.person_id, json_agg(json_strip_nulls(json_build_object('id', o.id, 'name', o.name, 'sector', o.sector, 'level', o.level))
                                      ORDER BY o.name) AS j
           FROM eligible e JOIN occupations o ON o.id = e.occupation_id AND o.is_active
          GROUP BY e.person_id),
@@ -396,9 +402,9 @@ async function plugin(fastify, opts) {
         (SELECT COUNT(*)::int FROM hr_qualifications x WHERE x.person_id = p.id) AS qualification_count,
         -- Enough of each qualification to check someone against a tender's
         -- stated minimums without a second request per candidate.
-        COALESCE((SELECT json_agg(json_build_object('kind', x.kind, 'stream', x.stream, 'title', x.title,
+        COALESCE((SELECT json_agg(json_strip_nulls(json_build_object('kind', x.kind, 'stream', x.stream, 'title', x.title,
                     'education_level', x.education_level, 'level', x.level, 'passed_year', x.passed_year,
-                    'occupation_id', x.occupation_id, 'occupation_name', xo.name)
+                    'occupation_id', x.occupation_id, 'occupation_name', xo.name))
                     ORDER BY x.sort_order, x.id)
                     FROM hr_qualifications x LEFT JOIN occupations xo ON xo.id = x.occupation_id
                    WHERE x.person_id = p.id), '[]') AS qualifications,
@@ -417,6 +423,7 @@ async function plugin(fastify, opts) {
         LEFT JOIN level_agg la ON la.person_id = p.id
         ${where}
        ORDER BY p.person_type, p.full_name`, params);
+    peopleCache.set(cacheKey, rows, stamp);
     return rows;
   });
 

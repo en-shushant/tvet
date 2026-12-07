@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef, useDeferredValue } from 'react';
+import { heldPool, fetchPool } from '../utils/poolCache.js';
 import Modal, { ErrorBanner } from './ui/Modal.jsx';
 import Pagination from './ui/Pagination.jsx';
 import { usePagination } from '../utils/hooks.js';
@@ -461,9 +462,6 @@ function Kpi({ label, value, note, tone, title, onClick }) {
  * and typed at length, and a dialog over the roster made both feel like a
  * detour you were meant to leave quickly.
  */
-/** The pool as last fetched in this tab (memory only: it is too large for sessionStorage). */
-let poolCache = { token: null, people: [], rules: [] };
-
 function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
   const token = getSession()?.token;
   const occupations = useOccupations();
@@ -595,23 +593,21 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
    * filter answers instantly; the trades each person can train still come
    * derived from the server, so nothing about eligibility is worked out here.
    */
-  const load = useCallback(async () => {
+  const load = useCallback(async (opts) => {
     // Opened before in this tab: show that copy straight away and refresh it behind the scenes.
-    const held = poolCache.token === token ? poolCache : null;
+    const held = heldPool(token);
     if (held) { setPeople(held.people); setRules(held.rules); setLoading(false); }
     else setLoading(true);
+    // Just fetched by the sign-in prefetch: nothing newer to ask for.
+    if (opts?.soft && held && Date.now() - held.at < 15000) return;
     try {
-      const [ps, rs] = await Promise.all([
-        api('GET', '/hr/people?include_inactive=1', null, token),
-        api('GET', '/hr/rules', null, token),
-      ]);
-      poolCache = { token, people: ps || [], rules: rs || [] };
-      setPeople(ps || []); setRules(rs || []); setErr('');
+      const fresh = await fetchPool(token);
+      setPeople(fresh.people); setRules(fresh.rules); setErr('');
     } catch (e) { if (!held) setErr(e.message || 'Could not load the pool'); }
     finally { setLoading(false); }
   }, [token]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load({ soft: true }); }, [load]);
 
   /** Fetch a record again into the open profile (after a check or an edit), without moving the address. */
   const loadPerson = async (id) => {
@@ -679,7 +675,9 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
   };
 
   const kpi = useMemo(() => poolKpis(people), [people]);
-  const shown = useMemo(() => applyFilters(people, filters).sort(SORTS[sort].fn), [people, filters, sort]);
+  // Typing stays instant; the list of 1,000+ people catches up a beat later instead of blocking each key.
+  const deferredFilters = useDeferredValue(filters);
+  const shown = useMemo(() => applyFilters(people, deferredFilters).sort(SORTS[sort].fn), [people, deferredFilters, sort]);
   const pagination = usePagination(shown, 20);
   /** The next record waiting for review, in the order the list is showing, wrapping round. */
   // Only records of the same trade and level, so a reviewer checks like against like.
