@@ -60,6 +60,10 @@ function saveData(key, data) {
   try { localStorage.setItem(key, JSON.stringify(data)); } catch(e) { console.error('Storage error', e); }
 }
 
+/** Every screen id the shell can show; anything else in the address gets the "page does not exist" view. */
+const KNOWN_SCREENS = ['dashboard', 'institutes', 'detail', 'nstbAdd', 'clients', 'tenders', 'hr', 'shortlisting', 'documents',
+  'renewals', 'quality', 'summary', 'comparison', 'compliance', 'reports', 'master', 'users', 'styleguide'];
+
 function App() {
   const [session, setSession] = useState(() => getSession());
 
@@ -811,6 +815,18 @@ function App() {
               <span className="material-icons-round" style={{fontSize:40, color:'var(--text3)', opacity:.5}}>lock</span>
               <div style={{fontSize:16,fontWeight:600,color:'var(--text2)'}}>Access restricted</div>
               <div style={{fontSize:13}}>Admin role required to manage users.</div>
+            </div>
+          )}
+          {!KNOWN_SCREENS.includes(screen) && (
+            <div className="empty-state">
+              <div className="empty-state-icon">
+                <span className="material-icons-round" style={{fontSize:42, color:'var(--text3)', opacity:.4}}>explore_off</span>
+              </div>
+              <div className="empty-state-title">That page does not exist</div>
+              <div className="empty-state-body">
+                The address <code>/{screen}</code> is not part of TVET Track. It may have been typed wrongly or the link is out of date.
+              </div>
+              <button className="btn btn-primary" onClick={() => handleNavigate('dashboard')}>Go to the dashboard</button>
             </div>
           )}
           </Suspense>
