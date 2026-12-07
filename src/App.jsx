@@ -781,8 +781,7 @@ function App() {
           )}
           {screen === 'styleguide' && <Suspense fallback={<div style={{padding:40}}/>}><StyleGuide/></Suspense>}
           {screen === 'tenders' && canAccessTenders && (
-            <TendersView institutes={institutes} clients={clients} canAccessPool={canAccessHr} initialView={subRoute} onViewHandled={viewHandled}
-              onGoToReports={() => handleNavigate('reports')}/>
+            <TendersView institutes={institutes} clients={clients} canAccessPool={canAccessHr} onGoToReports={() => handleNavigate('reports')}/>
           )}
           {screen === 'tenders' && !canAccessTenders && (
             <div className="empty-state">

@@ -478,8 +478,8 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
   const [filters, setFilters] = useState(initialView === 'review' ? reviewView : BLANK_FILTERS);
   useEffect(() => {
     if (initialView === 'review') { setFilters(reviewView); setTab('people'); }
-    else if (initialView === 'rules') setTab('rules');
-    if (['review', 'rules'].includes(initialView)) onViewHandled?.();
+    // (/hr/rules is the rules tab and stays in the address; the route effect below opens it.)
+    if (initialView === 'review') onViewHandled?.();
   }, [initialView]);
   const setF = (patch) => setFilters(f => ({ ...f, ...patch }));
   const [sort, setSort] = useState('name');
@@ -525,7 +525,7 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
     if (parts[0] !== 'hr') return { kind: 'other' };
     if (parts[1] === 'new') return { kind: 'new', type: parts[2] === 'support' ? 'Support Staff' : 'Trainer' };
     if (/^\d+$/.test(parts[1] || '')) return { kind: parts[2] === 'edit' ? 'edit' : 'profile', id: Number(parts[1]) };
-    return { kind: 'list' };
+    return { kind: 'list', tab: parts[1] === 'rules' ? 'rules' : 'people' };
   };
   useEffect(() => {
     let seq = 0;
@@ -542,7 +542,12 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
         if (!leave) { window.history.pushState({ tvetHr: true }, '', editorUrl.current); return; }
         dirtyRef.current = false;
       }
-      if (r.kind === 'list') { setEditing(null); setProfile(null); return; }
+      if (r.kind === 'list') {
+        const returning = !!profileRef.current || !!editingRef.current;
+        setEditing(null); setProfile(null); setTab(r.tab);
+        if (returning && listScroll.current) setTimeout(() => window.scrollTo?.({ top: listScroll.current }), 60);
+        return;
+      }
       if (r.kind === 'new') {
         setProfile(null);
         if (!stays) { editorUrl.current = window.location.pathname; setEditing({ ...BLANK_PERSON, person_type: r.type }); }
@@ -615,7 +620,9 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
     catch (e) { setErr(e.message); }
   };
   /** Open someone from the roster: a step forward in the browser's history. */
-  const openPerson = (id) => hrPush(`hr/${id}`);
+  // Where the list was scrolled to when a person was opened, so coming back lands there, not at the top.
+  const listScroll = useRef(0);
+  const openPerson = (id) => { listScroll.current = window.scrollY; hrPush(`hr/${id}`); };
 
   const savePerson = async (form, { andAnother = false } = {}) => {
     const body = {
@@ -716,13 +723,14 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
       <PersonProfile person={profile} token={token} canDelete={isSuperAdmin} canVerify={isAdmin}
         onBack={() => hrBack('hr')} onEdit={(p) => hrPush(`hr/${p.id}/edit`)} onDelete={deletePerson}
         onReload={() => loadPerson(profile.id)}
+        onVerified={async () => { await load(); hrBack('hr'); }}
         pendingLeft={pendingLike(profile.id).length}
         onVerifiedNext={async () => {
           const next = nextPendingAfter(profile.id);
           await load();
           // One step through the queue, not a history entry per person: Back still returns to the roster.
           if (next) hrReplace(`hr/${next.id}`);
-          else { toast('No one else of this trade and level is waiting for review.'); await loadPerson(profile.id); }
+          else { toast('No one else of this trade and level is waiting for review.'); hrBack('hr'); }
         }} />
     );
   }
@@ -748,7 +756,7 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
           { id: 'people', label: 'People', badge: people.length || undefined },
           { id: 'rules', label: 'Qualification rules', badge: rules.length || undefined },
         ]}
-        value={tab} onChange={setTab} ariaLabel="Trainer pool sections" />
+        value={tab} onChange={(t) => hrPush(t === 'rules' ? 'hr/rules' : 'hr')} ariaLabel="Trainer pool sections" />
 
       {tab === 'rules' && loading && rules.length === 0 && <div className="tw-empty">Loading…</div>}
       {tab === 'rules' && !(loading && rules.length === 0) && (

@@ -1,3 +1,4 @@
+import { go, currentPath, onRoute } from '../utils/route.js';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useCachedLogo } from '../utils/logoCache.js';
 import { InstituteAvatar } from './ui/primitives.jsx';
@@ -38,7 +39,12 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
   const VALID_TABS = ['profile','experience','clients','nstb','tax','affiliation','infrastructure','documents'];
   const tabKey = `inst_tab_${institute.id}`;
   const savedTab = sessionStorage.getItem(tabKey);
-  const defaultTab = isShortlistOnly ? 'documents' : (jumpToTab || (VALID_TABS.includes(savedTab) ? savedTab : 'profile'));
+  // The address names the tab (/detail/19/nstb); an address without one is the overview.
+  const pathTab = () => {
+    const [screenName, id, t] = currentPath().split('/');
+    return screenName === 'detail' && id === String(institute.id) ? (VALID_TABS.includes(t) ? t : 'profile') : null;
+  };
+  const defaultTab = isShortlistOnly ? 'documents' : (jumpToTab || pathTab() || (VALID_TABS.includes(savedTab) ? savedTab : 'profile'));
   const [tab, setTab] = useState(defaultTab);
   // Sent here from a "firm data check" item: open the edit form at that field.
   const [formFocus] = useState(() => {
@@ -58,10 +64,18 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
   const switchTab = (t) => {
     setTab(t);
     sessionStorage.setItem(tabKey, t);
+    if (pathTab() !== null && pathTab() !== t) go(t === 'profile' ? `detail/${institute.id}` : `detail/${institute.id}/${t}`);
     if (['nstb','tax','affiliation','infrastructure'].includes(t)) setLastCompliance(t);
   };
 
   useEffect(() => { if(jumpToTab) switchTab(jumpToTab); }, [jumpToTab]);
+
+  // Browser back/forward between tabs of this institute.
+  useEffect(() => onRoute(() => {
+    if (isShortlistOnly) return;
+    const t = pathTab();
+    if (t) setTab(cur => (cur === t ? cur : t));
+  }), []);
 
   // Unique clients for this institute derived from experience
   /**

@@ -8,6 +8,7 @@ import { FISCAL_YEARS } from '../constants/data.js';
 import { useOccupations } from '../utils/useMasterData.js';
 import { api, clientToAPI, normClient } from '../utils/api.js';
 import { getSession } from '../utils/auth.js';
+import { currentPath, onRoute } from '../utils/route.js';
 import { defaultFamilyFor } from '../reports/catalog.js';
 import { putTenderContext } from '../utils/tenderContext.js';
 import { STATUSES, STAGES, STATUS_TONE } from './tenders/common.js';
@@ -39,7 +40,19 @@ function groupBids(tenders) {
       });
 }
 
-function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPool = true, initialView, onViewHandled }) {
+/** What the address says about the open tender: /tenders/12, /tenders/12/3, /tenders/new (and the older /tenders/open-12-3). */
+function tenderRoute() {
+  const [screen, a = '', b] = currentPath().split('/');
+  if (screen !== 'tenders') return { screen: false, open: null, step: null };
+  if (a === 'new') return { screen: true, open: 'new', step: null };
+  const legacy = a.match(/^open-(\d+)(?:-(\d))?$/);
+  if (legacy) return { screen: true, open: Number(legacy[1]), step: legacy[2] ? Number(legacy[2]) : null };
+  if (/^\d+$/.test(a)) return { screen: true, open: Number(a), step: /^\d$/.test(b || '') ? Number(b) : null };
+  return { screen: true, open: null, step: null };
+}
+const tenderUrl = (id, step) => id == null ? '/tenders' : id === 'new' ? '/tenders/new' : `/tenders/${id}${step ? `/${step}` : ''}`;
+
+function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPool = true }) {
   const token = getSession()?.token;
   const isSuper = getSession()?.role === 'superadmin';
   const occupations = useOccupations();
@@ -52,18 +65,28 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
   // Every bid for the chosen firm and year, whatever the status filter or search says: the figures above the list.
   const [allBids, setAllBids] = useState([]);
   const [pool, setPool] = useState([]);
-  // The tender open as a page: its id, 'new', or nothing (the list).
-  const [open, setOpen] = useState(null);
+  // The tender open as a page: its id, 'new', or nothing (the list). The address names it
+  // (/tenders/12, /tenders/12/3 for a step, /tenders/new), so Back, reload and shared links all work.
+  const [open, setOpen] = useState(() => tenderRoute().open);
   // Which step to open on, when not wherever the work stands.
-  const [startAt, setStartAt] = useState(null);
-  const openAt = (id, step = null) => { setStartAt(step); setOpen(id); };
-  // #tenders/new (from search) goes straight to a blank tender.
-  useEffect(() => {
-    if (initialView === 'new') { openAt('new'); onViewHandled?.(); return; }
-    // #tenders/open-12-5: back to tender 12, on its Submit step (after saving a built EOI from Reports).
-    const m = String(initialView || '').match(/^open-(\d+)(?:-(\d))?$/);
-    if (m) { openAt(Number(m[1]), m[2] ? Number(m[2]) : null); onViewHandled?.(); }
-  }, [initialView]);
+  const [startAt, setStartAt] = useState(() => tenderRoute().step);
+  useEffect(() => onRoute(() => {
+    const r = tenderRoute();
+    if (!r.screen) return;                               // another screen: the app replaces this one
+    setOpen(r.open); setStartAt(r.step);
+  }), []);
+  /** Open a tender as a new history entry, so Back returns to wherever it was opened from. */
+  const openAt = (id, step = null) => {
+    const url = tenderUrl(id, step);
+    if (url !== window.location.pathname) window.history.pushState({ tvetTender: true }, '', url);
+    setStartAt(step); setOpen(id);
+  };
+  /** Back to the list: undo the entry that opened the tender, or, if it was opened directly, replace it. */
+  const closeTender = () => {
+    if (window.history.state?.tvetTender) { window.history.back(); return; }
+    window.history.replaceState(null, '', '/tenders');
+    setOpen(null); setStartAt(null);
+  };
   // The tender being copied from the list, if any.
   const [copyOf, setCopyOf] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -189,7 +212,7 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
     return (
       <TenderWorkspace key={open} tenderId={open === 'new' ? null : open} startAt={startAt}
         clients={clientList} institutes={institutes} defaultFirmId={firmFilter} occupations={occupations} pool={pool} canAccessPool={canAccessPool} token={token}
-        onBack={() => { setOpen(null); load(); }} onOpen={openAt} onListChanged={load}
+        onBack={() => { closeTender(); load(); }} onOpen={openAt} onListChanged={load}
         onAddClient={addClient} onPrepareReport={prepareReport} />
     );
   }

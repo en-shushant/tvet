@@ -105,8 +105,10 @@ describe('search (Cmd K) reaches the actions as well as the screens', () => {
   });
   it('spends a one-shot address once its screen has acted on it, so the action works again', () => {
     expect(app).toMatch(/const viewHandled = \(\) =>/);
-    for (const f of ['TrainerPool', 'TendersView', 'MasterData']) {
+    for (const f of ['TrainerPool', 'MasterData']) {
       expect(read(`src/components/${f}.jsx`), f).toMatch(/onViewHandled\?\.\(\)/);
     }
+    // Tenders keep their place in the address (/tenders/12/3) instead, so Back and reload work.
+    expect(read('src/components/TendersView.jsx')).toMatch(/tenderRoute\(\)/);
   });
 });

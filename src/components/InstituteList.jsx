@@ -3,6 +3,7 @@ import { useCachedLogo } from '../utils/logoCache.js';
 import Pagination from './ui/Pagination.jsx';
 import { Btn } from '../md.jsx';
 import { usePagination } from '../utils/hooks.js';
+import { useRemembered, useRestoreScroll, rememberScroll } from '../utils/listMemory.js';
 import { exportToCSV } from '../utils/export.js';
 import { fmt, daysUntilRenewal } from '../utils/format.js';
 import { PageHeader, StatusBadge, EmptyState, InstituteAvatar } from './ui/primitives.jsx';
@@ -163,8 +164,10 @@ function InstituteTable({ rows, onSelect, showStats, selected, onToggle, onToggl
 /* ── List ────────────────────────────────────────────────────────────────── */
 
 function InstituteList({ institutes, onSelect, onAdd, initialSearch = '', isShortlistOnly = false }) {
-  const [search, setSearch] = useState(initialSearch);
-  const [statusFilter, setStatusFilter] = useState('All');
+  const [search, setSearch] = useRemembered('institutes.search', initialSearch);
+  const [statusFilter, setStatusFilter] = useRemembered('institutes.status', 'All');
+  useRestoreScroll('institutes', institutes.length > 0);
+  const openInstitute = (inst) => { rememberScroll('institutes'); onSelect(inst); };
   // Remembered, because browsing and administrative work want different views.
   const [view, setView] = useState(() => {
     try { return localStorage.getItem(VIEW_KEY) || 'cards'; } catch { return 'cards'; }
@@ -320,7 +323,7 @@ function InstituteList({ institutes, onSelect, onAdd, initialSearch = '', isShor
           {view === 'cards' ? (
             <div style={{display:'grid', gap:14, gridTemplateColumns:'repeat(auto-fill, minmax(330px, 1fr))'}}>
               {paged.map(inst => (
-                <InstituteCard key={inst.id} inst={inst} onSelect={onSelect} showStats={showStats}/>
+                <InstituteCard key={inst.id} inst={inst} onSelect={openInstitute} showStats={showStats}/>
               ))}
             </div>
           ) : (
@@ -338,7 +341,7 @@ function InstituteList({ institutes, onSelect, onAdd, initialSearch = '', isShor
                   <Btn className="btn btn-ghost btn-sm" onClick={() => setSelected(new Set())}>Clear</Btn>
                 </div>
               )}
-              <InstituteTable rows={paged} onSelect={onSelect} showStats={showStats}
+              <InstituteTable rows={paged} onSelect={openInstitute} showStats={showStats}
                 selected={selected} onToggle={toggle} onToggleAll={toggleAll}/>
             </>
           )}

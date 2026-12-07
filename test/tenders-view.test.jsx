@@ -34,6 +34,7 @@ const detail = (id) => ({
 });
 
 beforeEach(() => {
+  window.history.replaceState(null, '', '/tenders');   // an open tender lives in the address; start each test on the list
   window.scrollTo = () => {};          // jsdom does not implement it; the steps scroll to the top
   globalThis.localStorage = {
     _m: new Map([[SESSION_KEY, JSON.stringify({ role: 'superadmin', token: 't', canAccessTenders: true })]]),
@@ -98,6 +99,19 @@ describe('opening a tender', () => {
     expect([...container.querySelectorAll('.tw-rail .tw-step-label')].map(e => e.textContent))
       .toEqual(['Overview', 'Notice', 'Requirements', 'Bidders', 'Team', 'Submit']);
     assertNoConsoleErrors();
+  });
+
+  it('keeps the open tender and its step in the address, and a reload comes back to it', async () => {
+    await mount();
+    await click(buttons('Open')[0]);
+    expect(window.location.pathname).toMatch(/^\/tenders\/1(\/\d)?$/);
+    const step = [...container.querySelectorAll('.tw-rail .tw-step')].find(e => !e.disabled && /Requirements/.test(e.textContent));
+    await click(step);
+    expect(window.location.pathname).toBe('/tenders/1/2');
+    await act(async () => { root.unmount(); });          // a reload: nothing held but the address
+    await mount();
+    expect(container.querySelector('.tw-rail')).not.toBeNull();
+    expect(container.textContent).toContain('Skill training, Budhanilkantha');
   });
 
   it('opens every step without an error, and comes back to the list', async () => {

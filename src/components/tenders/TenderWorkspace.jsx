@@ -162,6 +162,14 @@ export default function TenderWorkspace({ tenderId, startAt, clients, institutes
       .catch(e => setErr(e.message || 'Could not open the tender.'));
   }, [tenderId, startAt, load]);
 
+  // Keep the address on the step being worked on, so a reload comes back to it. Silent: it changes
+  // this history entry, it does not add one, so Back still goes to the list.
+  useEffect(() => {
+    if (!tender?.id || !window.location.pathname.startsWith('/tenders')) return;
+    const url = step >= 1 ? `/tenders/${tender.id}/${step}` : `/tenders/${tender.id}`;
+    if (url !== window.location.pathname) window.history.replaceState(window.history.state, '', url);
+  }, [tender?.id, step]);
+
   if (!tender) {
     return (
       <div className="fade-in">

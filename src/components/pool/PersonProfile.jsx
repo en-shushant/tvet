@@ -21,7 +21,7 @@ import ReviewChecklist from './ReviewChecklist.jsx';
  */
 const fmtWhen = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-export default function PersonProfile({ person, token, canDelete, canVerify, onBack, onEdit, onDelete, onReload, onVerifiedNext, pendingLeft = 0 }) {
+export default function PersonProfile({ person, token, canDelete, canVerify, onBack, onEdit, onDelete, onReload, onVerifiedNext, onVerified, pendingLeft = 0 }) {
   const [uploading, setUploading] = useState(false);
   const [docType, setDocType] = useState('CV');
   const [err, setErr] = useState('');
@@ -41,7 +41,9 @@ export default function PersonProfile({ person, token, canDelete, canVerify, onB
     try {
       await api('POST', `/hr/people/${person.id}/verify`, null, token);
       toast(`${person.full_name} marked as verified.`);
-      if (andNext && onVerifiedNext) await onVerifiedNext(); else onReload();
+      if (andNext && onVerifiedNext) await onVerifiedNext();
+      else if (onVerified) await onVerified();          // done with this person: back to the list
+      else onReload();
     } catch (e) { setErr(e.message || 'Could not verify this record.'); }
     finally { setVerifying(false); }
   };
