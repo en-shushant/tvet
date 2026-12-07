@@ -9,9 +9,13 @@ const scrolls = new Map();
 let popped = false;
 if (typeof window !== 'undefined') window.addEventListener('popstate', () => { popped = true; });
 
-/** Like useState, but a remount starts from the last value instead of `initial`. */
+/**
+ * Like useState, but when the list is reached by Back/Forward (after an item was opened from it) it starts
+ * from the last value. A fresh visit, from the sidebar or a link, starts clean: a filter left on from
+ * earlier would otherwise look like missing data.
+ */
 export function useRemembered(key, initial) {
-  const [value, setValue] = useState(() => (held.has(key) ? held.get(key) : initial));
+  const [value, setValue] = useState(() => (popped && held.has(key) ? held.get(key) : initial));
   useEffect(() => { held.set(key, value); }, [key, value]);
   return [value, setValue];
 }
@@ -25,10 +29,13 @@ export function rememberScroll(key) {
 /** On mount, scroll back to where the list was left, but only if the way back here was Back/Forward. */
 export function useRestoreScroll(key, ready = true) {
   useEffect(() => {
-    if (!ready || !scrolls.has(key)) return undefined;
+    if (!ready) return undefined;
+    const wasBack = popped;
+    popped = false;                                  // spent: the next visit is judged on its own
+    if (!scrolls.has(key)) return undefined;
     const y = scrolls.get(key);
     scrolls.delete(key);
-    if (!popped || !y) return undefined;
+    if (!wasBack || !y) return undefined;
     const t = setTimeout(() => window.scrollTo?.({ top: y }), 60);
     return () => clearTimeout(t);
   }, [key, ready]);

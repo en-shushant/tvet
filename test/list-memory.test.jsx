@@ -25,8 +25,19 @@ describe('list memory', () => {
     const input = container.querySelector('input');
     await act(async () => { set.call(input, 'Technical'); input.dispatchEvent(new Event('input', { bubbles: true })); });
     await act(async () => { root.unmount(); });
+    await act(async () => { window.dispatchEvent(new PopStateEvent('popstate')); });   // Back from an item
     await mount();
     expect(container.querySelector('input').value).toBe('Technical');
+  });
+
+  it('a fresh visit starts clean, so a leftover filter never looks like missing data', async () => {
+    await mount();
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    const input = container.querySelector('input');
+    await act(async () => { set.call(input, 'Technical'); input.dispatchEvent(new Event('input', { bubbles: true })); });
+    await act(async () => { root.unmount(); });
+    await mount();                                     // no Back in between: the sidebar
+    expect(container.querySelector('input').value).toBe('');
   });
 
   it('scrolls back only when the way back was Back, not a fresh visit', async () => {
