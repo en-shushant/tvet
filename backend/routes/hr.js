@@ -126,7 +126,7 @@ const ELIGIBILITY_CTE = `
       JOIN occupations o1 ON o1.id = ro.occupation_id
       JOIN occupations o2 ON o2.is_active AND lower(trim(o2.name)) = lower(trim(o1.name))
                          -- A trade with no levels (Barista) has nothing to match; listing main levels for it means main trainers are allowed.
-                         AND (o2.level = ANY(ro.main_levels) OR o2.level IS NULL)
+                         AND (o2.level = ANY(ro.main_levels) OR o2.level IS NULL OR o2.level = 'N/A')
      WHERE r.grant_scope = 'occupations'
   ),
   -- Trades whose levels a rule has spelled out. Where one has, it is exact:

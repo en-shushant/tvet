@@ -115,8 +115,10 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
     if (targetPosition) {
       const occ = allOccupations.find(o => o.id === targetPosition.occupation_id)
         || (targetPosition.occupation_id ? { id: targetPosition.occupation_id } : null);
-      return available.filter(p => checkAgainstPosition(p, targetPosition).ok
-        && fitsTrainerLevel(p, occ, allOccupations, targetPosition.title));
+      return available.filter(p => {
+        const c = checkAgainstPosition(p, targetPosition);
+        return (c.ok || c.onlyTraining) && fitsTrainerLevel(p, occ, allOccupations, targetPosition.title);
+      });
     }
     if (!wanted.length) return available;
     return available.filter(p => (p.eligible_occupations || []).some(o => wanted.includes(o.id)));

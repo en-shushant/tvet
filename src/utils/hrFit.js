@@ -213,11 +213,14 @@ export function checkAgainstPosition(person, position, nowBS = currentBSYear()) 
     }
   }
 
+  // A missing training is a gap that can be closed (a certificate to add), so it is
+  // reported apart: the picker still offers the person and says what is missing.
+  const trainingGaps = [];
   for (const term of requiredTrainings(position)) {
-    if (!holdsTraining(person, term)) reasons.push(`no ${term} on record`);
+    if (!holdsTraining(person, term)) { const r = `no ${term} on record`; reasons.push(r); trainingGaps.push(r); }
   }
 
-  return { ok: reasons.length === 0, reasons, years, held };
+  return { ok: reasons.length === 0, reasons, trainingGaps, onlyTraining: reasons.length > 0 && reasons.length === trainingGaps.length, years, held };
 }
 
 /*
@@ -305,7 +308,7 @@ export function criteriaChecks(person, position, allOccupations = [], nowBS = cu
     out.push({ key: 'yrs', label: `${want} yrs`, ok: y != null && y >= want, detail: y == null ? 'no passed year' : `${y} yrs` });
   }
   for (const term of requiredTrainings(position)) {
-    out.push({ key: `trn-${term}`, label: term, ok: !fit.reasons.includes(`no ${term} on record`), detail: '' });
+    { const ok = !fit.reasons.includes(`no ${term} on record`); out.push({ key: `trn-${term}`, label: ok ? term : `${term} missing`, ok, detail: '' }); }
   }
   if (position.occupation_id) {
     const occ = allOccupations.find(o => o.id === position.occupation_id) || { id: position.occupation_id };

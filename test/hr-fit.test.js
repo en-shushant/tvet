@@ -701,3 +701,18 @@ describe('a degree above the minimum', () => {
     expect(checkAgainstPosition({ ...bachelor }, { ...pos, occupation_id: 5 }, 2083).ok).toBe(false);
   });
 });
+
+describe('a missing training is a gap to show, not a reason to hide the person', () => {
+  const post = { title: 'Main Trainer', required_training: 'TOT', min_experience_years: null, education_options: [{ any: [{ level: 'Bachelor', ladder: 'general', related: false }], and: [], min_years: null }] };
+  const bachelor = { qualifications: [{ kind: 'Academic', education_level: 'Bachelor', passed_year: '2066', stream: 'General', title: 'Bachelor Degree in Business Studies' }] };
+  it('flags only the training', () => {
+    const r = checkAgainstPosition(bachelor, post, 2082);
+    expect(r.ok).toBe(false);
+    expect(r.onlyTraining).toBe(true);
+    expect(r.reasons).toEqual(['no TOT on record']);
+  });
+  it('is not "only training" when something else is short too', () => {
+    const r = checkAgainstPosition({ qualifications: [] }, post, 2082);
+    expect(r.onlyTraining).toBe(false);
+  });
+});
