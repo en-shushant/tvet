@@ -8,6 +8,7 @@ import { CV_FORMATS } from '../../reports/cv.jsx';
 import { todayISO, formatCvDate } from '../../reports/cvDate.js';
 import { bidderParts, partsDone } from './bidderFlow.js';
 import { submitProblems, packFigures } from './pack.js';
+import TenderSeparators from './TenderSeparators.jsx';
 
 const FIELD_TAG = { detailed_tasks: 'Tasks', key_qualifications: 'Qualifications', adequacy: 'Adequacy', activities: 'Activities' };
 
@@ -47,7 +48,7 @@ function SavedDocs({ docs, bidderId, kind, onDownload, onRemove }) {
   );
 }
 
-export default function SubmitStep({ tender, busy, variants, advanced = false, docFamily, setDocFamily,
+export default function SubmitStep({ tender, token, busy, variants, advanced = false, docFamily, setDocFamily,
                                      onPrepareReport, onMakeCVs, onSetBidderStatus, docs = [], onDownloadDoc, onRemoveDoc,
                                      onAdvance, onOpenStage, onSaveVariant, footer, formsPack, history, onDownloadPack,
                                      activeBidder, setActiveBidder, part, setPart, forms = [], reqs = [], firmCheck }) {
@@ -211,6 +212,7 @@ export default function SubmitStep({ tender, busy, variants, advanced = false, d
                   <Btn className="btn btn-secondary btn-sm" onClick={() => onPrepareReport(tender, tender.stage, b, 'detailed')}>Detailed experience</Btn>
                   <Btn className="btn btn-secondary btn-sm" onClick={() => onPrepareReport(tender, tender.stage, b, 'firmwise')}>Firm-wise summary</Btn>
                 </div>
+                <TenderSeparators bidder={b} lead={lead} tender={tender} token={token} />
               </>
             )}
 

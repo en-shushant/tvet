@@ -7,7 +7,7 @@ import { buildSeparatorsDocx } from '../../utils/separatorsDocx.js';
 import { openPendingWindow, showHtml, printWhenReady } from '../../utils/safeWindow.js';
 
 /** A design drawn small, from the same HTML the printed sheet uses. */
-function Thumb({ themeKey, firm, big }) {
+export function Thumb({ themeKey, firm, big }) {
   const w = big ? 190 : 84, scale = w / 793.7;
   const html = useMemo(() => separatorHTML(themeKey, { number: 3, title: 'Tax clearance certificate', firm }), [themeKey, firm]);
   return (
