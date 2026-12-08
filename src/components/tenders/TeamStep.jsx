@@ -391,7 +391,7 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
             return (
               <div key={p.id} className="tw-cand">
                 <div className="tw-cand-main">
-                  {p.full_name}
+                  <a className="jx-link" href={`/hr/${p.id}/edit`} target="_blank" rel="noopener noreferrer" title="Open their record to edit (new tab)">{p.full_name}</a>
                   <div className="tw-cand-sub">
                     {[p.person_type, highestEducation(p), Number.isInteger(yrs) ? `${yrs} yrs` : '',
                       (p.eligible_occupations || []).slice(0, 3).map(o => o.name).join(', ')]

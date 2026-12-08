@@ -34,6 +34,9 @@ export function useProgress({ key, value, restore, persist, saved, enabled = tru
   // A draft from an interrupted session comes back once.
   useEffect(() => {
     const d = readDraft(key);
+    // A draft is only good while the server still holds what it was written against;
+    // if it has changed since (another session, another device), the draft is stale and would undo it.
+    if (d && saved !== undefined && d.base !== JSON.stringify(saved)) { clearDraft(key); return; }
     if (d && JSON.stringify(d.value) !== first.current) {
       restore(d.value); setStatus(s => ({ ...s, restored: true }));
     }
@@ -59,7 +62,7 @@ export function useProgress({ key, value, restore, persist, saved, enabled = tru
   useEffect(() => {
     const snapshot = JSON.stringify(value);
     if (snapshot === last.current || !enabled) return undefined;
-    writeDraft(key, { value, at: Date.now() });
+    writeDraft(key, { value, at: Date.now(), base: last.current });
     const t = setTimeout(sendNow, delay);
     return () => clearTimeout(t);
   }, [JSON.stringify(value), key, enabled]);
