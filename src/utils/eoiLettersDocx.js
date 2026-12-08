@@ -25,8 +25,8 @@ async function imageOf(dataUrl) {
  *   date    ISO date of the letter
  * Returns a Blob.
  */
-export async function buildLetterDocx({ letter, tender, firms, date }) {
-  const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, AlignmentType, WidthType, BorderStyle, LevelFormat, Header } = await import('docx');
+export async function buildLetterDocx({ letter, tender, firms, date, sign = true, stamp = true }) {
+  const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, AlignmentType, WidthType, BorderStyle, LevelFormat, Header, HorizontalPositionRelativeFrom, VerticalPositionRelativeFrom, TextWrappingType } = await import('docx');
   const lead = firms[0] || {};
   const fmt = FIRM_FORMATS[lead.letterFormat] || FIRM_FORMATS[DEFAULT_FORMAT];
   const font = fmt.font, size = fmt.size * 2;
@@ -40,8 +40,19 @@ export async function buildLetterDocx({ letter, tender, firms, date }) {
     return new ImageRun({ type: im.type, data: im.data, transformation: { width: w, height: h }, altText: { title: 'Image', description: 'Firm image', name: 'image' } });
   };
 
-  const header = fmt === FIRM_FORMATS.plain || !lead.letterhead ? undefined
-    : new Header({ children: [new Paragraph({ children: [await imgRun(lead.letterhead, 600)].filter(Boolean) })] });
+  // The firm's letterhead is a whole-page picture: it sits behind the text, on the page itself, and the
+  // margins (set on the firm) keep the text between its top banner and its footer.
+  const lh = fmt === FIRM_FORMATS.plain ? null : await imageOf(lead.letterhead);
+  const header = lh ? new Header({ children: [new Paragraph({ children: [new ImageRun({
+    type: lh.type, data: lh.data, transformation: { width: 794, height: 1123 },
+    altText: { title: 'Letterhead', description: 'Firm letterhead', name: 'letterhead' },
+    floating: { horizontalPosition: { relative: HorizontalPositionRelativeFrom.PAGE, offset: 0 },
+                verticalPosition: { relative: VerticalPositionRelativeFrom.PAGE, offset: 0 },
+                behindDocument: true, wrap: { type: TextWrappingType.NONE } } })] })] }) : undefined;
+  const mm = (v, d) => Math.round((Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : d) * 56.7);
+  const margins = lh
+    ? { top: mm(lead.letterTopMargin, 45), bottom: mm(lead.letterBottomPadding, 30), left: mm(lead.letterLrPadding, 20), right: mm(lead.letterLrPadding, 20), header: 0 }
+    : { top: 1440, bottom: 1300, left: 1300, right: 1300 };
 
   const out = [];
   const when = letterDate(date, fmt.dateStyle);
@@ -63,7 +74,7 @@ export async function buildLetterDocx({ letter, tender, firms, date }) {
   // Signature columns: each firm signs for itself, with its own signature and seal.
   const signers = signersOf(letter.kind, firms);
   const cols = Math.max(1, signers.length);
-  const total = 9300, w = Math.floor(total / cols);
+  const total = 11906 - margins.left - margins.right, w = Math.floor(total / cols);
   const none = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
   const borders = { top: none, bottom: none, left: none, right: none };
   const cells = [];
@@ -72,12 +83,12 @@ export async function buildLetterDocx({ letter, tender, firms, date }) {
       para([run('For and on behalf of', { bold: true, underline: {} })], { alignment: AlignmentType.CENTER, spacing: { after: 40 } }),
       para([run(s.firm, { bold: true })], { alignment: AlignmentType.CENTER, spacing: { after: 120 } }),
     ];
-    const sg = await imgRun(s.sign, 100);
+    const sg = sign ? await imgRun(s.sign, 100) : null;
     kids.push(para(sg ? [sg] : [run(' ')], { alignment: AlignmentType.CENTER, spacing: { after: 0 } }));
     kids.push(para([run('------------------------')], { alignment: AlignmentType.CENTER, spacing: { after: 0 } }));
     kids.push(para([run(s.name || '')], { alignment: AlignmentType.CENTER, spacing: { after: 0 } }));
     kids.push(para([run(s.designation || '', { bold: true })], { alignment: AlignmentType.CENTER, spacing: { after: 80 } }));
-    const st = await imgRun(s.stamp, 80);
+    const st = stamp ? await imgRun(s.stamp, 80) : null;
     if (st) kids.push(para([st], { alignment: AlignmentType.CENTER }));
     cells.push(new TableCell({ borders, width: { size: w, type: WidthType.DXA }, margins: { top: 80, bottom: 80, left: 80, right: 80 }, children: kids }));
   }
@@ -86,7 +97,7 @@ export async function buildLetterDocx({ letter, tender, firms, date }) {
 
   const doc = new Document({
     numbering: { config: [{ reference: 'bul', levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } } } }] }] },
-    sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: header ? 1700 : 1440, right: 1300, bottom: 1300, left: 1300 } } }, headers: header ? { default: header } : undefined, children: out }],
+    sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: margins } }, headers: header ? { default: header } : undefined, children: out }],
   });
   return Packer.toBlob(doc);
 }

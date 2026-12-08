@@ -57,3 +57,12 @@ describe('a firm’s saved wording', () => {
     expect(out.body).not.toContain('ACME');
   });
 });
+
+import { addressee as _addressee } from '../src/utils/eoiLetters.js';
+describe('who the letters are addressed to', () => {
+  it('uses the notice’s position, office and address, and falls back to the Project Director and the client', () => {
+    expect(_addressee({ client_full_name: 'Office of X' })).toEqual(['The Project Director', 'Office of X']);
+    expect(_addressee({ letter_to_title: 'Chief Executive Officer', letter_to_office: 'Municipality Y', office_address: 'Bharatpur', client_full_name: 'Z' }))
+      .toEqual(['Chief Executive Officer', 'Municipality Y', 'Bharatpur']);
+  });
+});

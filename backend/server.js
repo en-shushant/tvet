@@ -688,6 +688,8 @@ async function runMigrations() {
      * them on the way in would mean guessing which calendar a typed date meant.
      */
     `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS exclude_restricted BOOLEAN NOT NULL DEFAULT FALSE`,
+    `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS letter_to_title TEXT`,
+    `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS letter_to_office TEXT`,
     `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS project_name TEXT`,
     `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS method TEXT DEFAULT 'National'`,
     `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS office_address TEXT`,

@@ -35,6 +35,8 @@ const TENDER_FIELDS = [
   'cv_format',
   // Reports for this bid leave out superadmin-only assignments.
   'exclude_restricted',
+  // Whom the bidders' letters are addressed to: the position, and the office if it is not the client's name.
+  'letter_to_title', 'letter_to_office',
 ];
 /** Blank means "the notice does not say", which is not the same as zero. */
 const numOrNull = (v) => (v === '' || v === null || v === undefined) ? null : Number(v);

@@ -48,7 +48,7 @@ export function bidderNames(firms = []) {
 }
 
 const quoted = (t) => `“${[t.title, t.package_no || t.reference_no ? `(Package No.: ${t.package_no || t.reference_no})` : ''].filter(Boolean).join(' ')}”`;
-const noticeLine = (t) => t.published_date ? `, in accordance with the notice dated ${letterDate(t.published_date)}` : '';
+const noticeLine = (t) => (letterDate(t.published_date) ? `, in accordance with the notice dated ${letterDate(t.published_date)}` : '');
 
 const signatoryOf = (f) => `${f.signatory || 'the authorised signatory'}${f.designation ? `, ${f.designation}` : ''}`;
 
@@ -68,7 +68,7 @@ export function draftLetter(kind, tender = {}, firms = []) {
         return {
           subject: 'Power of Attorney (Jointly)',
           body: [
-            `${firms.map(f => `${f.signatory || '[signatory]'}${f.designation ? `, ${f.designation}` : ''} of ${nameOf(f)}`).join('; ')}, hereinafter collectively referred to as “the Promoters” of the ${b.short} Joint Venture, do hereby nominate, appoint and constitute ${signatoryOf(lead)} of ${nameOf(lead)} as our true and lawful attorney and authorised representative.`,
+            `${firms.map(f => `${f.signatory || '[signatory]'}${f.designation ? `, ${f.designation}` : ''} of ${nameOf(f)}`).join('; ')}, hereinafter collectively referred to as “the Promoters” of the ${b.short}, do hereby nominate, appoint and constitute ${signatoryOf(lead)} of ${nameOf(lead)} as our true and lawful attorney and authorised representative.`,
             `The Attorney is hereby authorised, on behalf of the ${b.short}, to perform all necessary acts, deeds and things in connection with the submission of the Expression of Interest (EOI) for the assignment titled ${t}.`,
             `The Attorney is further authorised to sign, seal, submit and deliver the EOI documents and all related papers, correspondence, commitments and undertakings on behalf of the Joint Venture, and to represent the JV in all matters related thereto, in accordance with the Joint Venture Agreement executed among the parties.`,
             `- To make corrections, additions, alterations or deletions in the Expression of Interest wherever necessary.\n- To sign such other forms as are required to be filed.\n- To appoint any substitute in his or her place and to revoke the appointment at pleasure.\n- We agree to ratify all acts, deeds and things done by the Attorney on our behalf in pursuance of the present.`,
@@ -134,7 +134,10 @@ export function signersOf(kind, firms = []) {
 
 /** The recipient block, lines in order. */
 export function addressee(tender = {}) {
-  return ['The Project Director', tender.client_full_name || tender.client_name_manual || ''].filter(Boolean);
+  const clean = (v) => String(v || '').trim();
+  return [clean(tender.letter_to_title) || 'The Project Director',
+    clean(tender.letter_to_office) || clean(tender.client_full_name) || clean(tender.client_name_manual),
+    clean(tender.office_address)].filter(Boolean);
 }
 
 /** The text split into things a document draws: paragraphs and bullet lists. */

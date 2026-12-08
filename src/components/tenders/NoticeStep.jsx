@@ -129,6 +129,19 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
       </div>
 
       <div className="form-group">
+        <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 6 }}>Letters are addressed to</div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <MdTextField label="Position" value={form.letter_to_title || ''} placeholder="The Project Director"
+            onChange={e => set('letter_to_title', e.target.value)} />
+          <MdTextField label="Office" value={form.letter_to_office || ''} placeholder="Empty = the client’s name"
+            onChange={e => set('letter_to_office', e.target.value)} />
+        </div>
+        <div className="tw-hint" style={{ marginTop: 4 }}>
+          Taken from the notice (“Project Director”, “Chief Executive Officer”, “Chief”…). The power of attorney, declarations and ethics letters use it, with the office address below it.
+        </div>
+      </div>
+
+      <div className="form-group">
         <MdSelect label="CV format asked for" value={form.cv_format || ''} onChange={e => set('cv_format', e.target.value)}>
           <MdOption value="">{form.stage === 'RFP' ? '— PPMO RFP (default for an RFP) —' : '— PPMO EOI Form 3 (default for an EOI) —'}</MdOption>
           {CV_FORMATS.map(f => <MdOption key={f.id} value={f.id}>{f.label}</MdOption>)}

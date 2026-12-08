@@ -18,3 +18,17 @@ describe('EOI letter Word export', () => {
     expect(xml).toContain('<w:i/>');                  // italic "To,"
   });
 });
+
+import { letterPrintHTML, printDocument } from '../src/utils/eoiLettersPrint.js';
+describe('printable letters', () => {
+  const tender = { title: 'T', client_full_name: 'Office' };
+  const firms = [{ name: 'Acme', acronym: 'ACME', signatory: 'Ram', designation: 'MD', sign: 'data:image/png;base64,AAAA', stamp: 'data:image/png;base64,BBBB', letterhead: 'data:image/png;base64,CCCC', letterFormat: 'letterhead' }];
+  const letter = { kind: 'poa', ...draftLetter('poa', tender, firms) };
+  it('puts the letterhead behind every page and honours the signature and stamp switches', () => {
+    const on = letterPrintHTML({ letter, tender, firms, date: '2026-12-08' });
+    expect(on).toContain('class="lh"'); expect(on).toContain('class="sg"'); expect(on).toContain('class="st"');
+    const off = letterPrintHTML({ letter, tender, firms, date: '2026-12-08', sign: false, stamp: false });
+    expect(off).not.toContain('class="sg"'); expect(off).not.toContain('class="st"');
+    expect(printDocument([on, off])).toContain('@page{size:A4;margin:0}');
+  });
+});
