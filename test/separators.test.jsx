@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { annexItems, labelFor, numberText, THEME_KEYS, separatorHTML, sheetsFor, separatorsPrintHTML, annexTitles, DEFAULT_ANNEXES } from '../src/utils/separators.js';
+import { shown, annexItems, labelFor, numberText, THEME_KEYS, separatorHTML, sheetsFor, separatorsPrintHTML, annexTitles, DEFAULT_ANNEXES } from '../src/utils/separators.js';
 import { buildSeparatorsDocx } from '../src/utils/separatorsDocx.js';
 
 describe('annex separators', () => {
@@ -36,5 +36,16 @@ describe('annex separators', () => {
     expect(labelFor('3', { style: 'annex' }, 'EOI for “X”').toLine).toBe('');
     const html = sheetsFor('frame', ['T'], 'F', '', { style: 'annexureTo' }, 'EOI for “X”')[0];
     expect(html).toContain('Annexure'); expect(html).toContain('to EOI for');
+  });
+
+  it('can leave the firm name or the assignment name off the sheet', () => {
+    const on = sheetsFor('frame', ['T'], 'Firm Ltd', '15 days Skill Development Training', { style: 'annexTo' }, 'EOI for “X”')[0];
+    expect(on).toContain('Firm Ltd'); expect(on).toContain('15 days Skill'); expect(on).toContain('to EOI for');
+    const noFirm = sheetsFor('frame', ['T'], 'Firm Ltd', '15 days Skill Development Training', { showFirm: false }, '')[0];
+    expect(noFirm).not.toContain('Firm Ltd'); expect(noFirm).toContain('15 days Skill');
+    const noAsg = sheetsFor('frame', ['T'], 'Firm Ltd', '15 days Skill Development Training', { style: 'annexTo', showAssignment: false }, 'EOI for “X”')[0];
+    expect(noAsg).toContain('Firm Ltd'); expect(noAsg).not.toContain('15 days Skill'); expect(noAsg).not.toContain('to EOI');
+    expect(sheetsFor('frame', ['T'], 'F', 'A', { showFirm: false, showAssignment: false }, '')[0]).not.toContain('class="sp-f"');
+    expect(shown({}, 'F', 'T', 'A')).toEqual({ firm: 'F', tender: 'T', assignment: 'A' });
   });
 });

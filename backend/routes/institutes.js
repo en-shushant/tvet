@@ -218,7 +218,7 @@ async function plugin(fastify, opts) {
     const style = ['annex', 'annexure', 'annexTo', 'annexureTo'].includes(request.body?.style) ? request.body.style : 'annex';
     const numbering = ['num', 'alpha', 'roman'].includes(request.body?.numbering) ? request.body.numbering : 'num';
     if (!(await canWriteInstitutes(request.user, [request.params.id]))) return reply.code(403).send({ error: 'You are not assigned to this firm.' });
-    const { rows } = await pool.query('UPDATE institutes SET separator_theme=$1, separator_titles=$2::jsonb, separator_opts=$3::jsonb WHERE id=$4 RETURNING id, separator_theme, separator_titles, separator_opts', [theme || null, titles.length ? JSON.stringify(titles) : null, JSON.stringify({ style, numbering }), request.params.id]);
+    const { rows } = await pool.query('UPDATE institutes SET separator_theme=$1, separator_titles=$2::jsonb, separator_opts=$3::jsonb WHERE id=$4 RETURNING id, separator_theme, separator_titles, separator_opts', [theme || null, titles.length ? JSON.stringify(titles) : null, JSON.stringify({ style, numbering, showFirm: request.body?.showFirm !== false, showAssignment: request.body?.showAssignment !== false }), request.params.id]);
     if (!rows.length) return reply.code(404).send({ error: 'Not found' });
     return rows[0];
   });

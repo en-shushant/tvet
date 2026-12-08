@@ -30,14 +30,16 @@ export default function AnnexSeparatorsCard({ institute, token, canEdit }) {
   const [style, setStyle] = useState(institute.separatorOpts?.style || 'annex');
   const [numbering, setNumbering] = useState(institute.separatorOpts?.numbering || 'num');
   const [assignment, setAssignment] = useState('');
-  const opts = { style, numbering };
+  const [showFirm, setShowFirm] = useState(institute.separatorOpts?.showFirm !== false);
+  const [showAssignment, setShowAssignment] = useState(institute.separatorOpts?.showAssignment !== false);
+  const opts = { style, numbering, showFirm, showAssignment };
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const titles = text.split('\n').map(t => t.trim()).filter(Boolean);
 
   const save = async () => {
     setBusy(true); setMsg('');
-    try { await api('PUT', `/institutes/${institute.id}/separators`, { theme, titles, style, numbering }, token); setMsg('Saved.'); }
+    try { await api('PUT', `/institutes/${institute.id}/separators`, { theme, titles, style, numbering, showFirm, showAssignment }, token); setMsg('Saved.'); }
     catch (e) { setMsg(e.message || 'Could not save.'); } finally { setBusy(false); }
   };
   const pdf = () => {
@@ -78,9 +80,13 @@ export default function AnnexSeparatorsCard({ institute, token, canEdit }) {
         {LABEL_STYLES[style].to && <label className="tw-hint" style={{ flex: 1, minWidth: 220 }}>“to …” line (the assignment)
           <input className="tw-in" style={{ display: 'block', width: '100%' }} value={assignment} placeholder="EOI for the assignment name" onChange={e => setAssignment(e.target.value)} /></label>}
       </div>
+      <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', marginBottom: 10 }}>
+        <label className="tw-hint" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={showFirm} disabled={!canEdit} onChange={e => setShowFirm(e.target.checked)} /> Show the firm name</label>
+        <label className="tw-hint" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={showAssignment} disabled={!canEdit} onChange={e => setShowAssignment(e.target.checked)} /> Show the assignment name</label>
+      </div>
       <label className="tw-hint" htmlFor="annex-titles" style={{ display: 'block', marginBottom: 4 }}>Annexes, one per line, in order. Start a line with “-” for a sub-annex (3.1, 3.2 …)</label>
       <textarea id="annex-titles" className="tw-in" rows={8} style={{ width: '100%' }} value={text} disabled={!canEdit} onChange={e => setText(e.target.value)} />
-      <label className="tw-hint" htmlFor="annex-tender" style={{ display: 'block', margin: '10px 0 4px' }}>Line under the firm name (optional, for example the tender)</label>
+      <label className="tw-hint" htmlFor="annex-tender" style={{ display: 'block', margin: '10px 0 4px' }}>Assignment name under the firm name (optional, for example “15 days Skill Development Training”)</label>
       <input id="annex-tender" className="tw-in" style={{ width: '100%' }} value={tender} onChange={e => setTender(e.target.value)} />
 
       <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap', alignItems: 'center' }}>

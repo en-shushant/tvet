@@ -78,7 +78,7 @@ export const annexLabel = (n) => `Annex ${n}`;
 const body = (m) => `<div class="sp-in">
     <div class="sp-no"><span class="sp-k">${esc(m.word || 'Annex')}</span><span class="sp-n">${esc(m.number)}</span></div>
     <h1 class="sp-t">${esc(m.title)}</h1>${m.toLine ? `<div class="sp-to">${esc(m.toLine)}</div>` : ''}
-    <div class="sp-f">${esc(m.firm)}${m.tender ? `<span>${esc(m.tender)}</span>` : ''}</div></div>`;
+    ${m.firm || m.tender ? `<div class="sp-f">${esc(m.firm || '')}${m.tender ? `<span>${esc(m.tender)}</span>` : ''}</div>` : ''}</div>`;
 
 /** One sheet: model is { number, title, firm, tender }. */
 export function separatorHTML(themeKey, m) {
@@ -87,8 +87,15 @@ export function separatorHTML(themeKey, m) {
 }
 
 /** All the sheets of a firm, in order. */
-export const sheetsFor = (themeKey, titles, firm, tender = '', opts = {}, assignment = '') =>
-  annexItems(titles, opts.numbering).map(it => separatorHTML(themeKey, { ...labelFor(it.number, opts, assignment), title: it.title, firm, tender }));
+export const sheetsFor = (themeKey, titles, firm, tender = '', opts = {}, assignment = '') => {
+  const w = shown(opts, firm, tender, assignment);
+  return annexItems(titles, opts.numbering).map(it => separatorHTML(themeKey, { ...labelFor(it.number, opts, w.assignment), title: it.title, firm: w.firm, tender: w.tender }));
+};
+/** What a sheet prints once the firm name and the assignment name are switched on or off (both on by default). */
+export function shown(opts = {}, firm = '', tender = '', assignment = '') {
+  const showFirm = opts.showFirm !== false, showAssignment = opts.showAssignment !== false;
+  return { firm: showFirm ? firm : '', tender: showAssignment ? tender : '', assignment: showAssignment ? assignment : '' };
+}
 
 export const SEPARATOR_CSS = `
 .sp{position:relative;width:210mm;height:297mm;overflow:hidden;box-sizing:border-box;break-after:page;background:#fff;color:#111;font-family:Inter,Arial,sans-serif}

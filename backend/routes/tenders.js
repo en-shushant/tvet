@@ -545,6 +545,24 @@ async function plugin(fastify, opts) {
     finally { client.release(); }
   });
 
+  /** The annex separator choices saved with one bidder's documents: design, wording, annexes and what is printed. */
+  fastify.put('/:id/bidders/:bidderId/separators', { preHandler: requireWriter }, async (request, reply) => {
+    const b = request.body || {};
+    const pick = (v, list, d) => (list.includes(v) ? v : d);
+    const clean = {
+      theme: pick(b.theme, ['frame', 'block', 'geo', 'minimal', 'motif', 'band', 'diag', 'badge', 'stripes', 'grid', 'wave'], 'minimal'),
+      style: pick(b.style, ['annex', 'annexure', 'annexTo', 'annexureTo'], 'annex'),
+      numbering: pick(b.numbering, ['num', 'alpha', 'roman'], 'num'),
+      titles: (Array.isArray(b.titles) ? b.titles : []).map(t => String(t || '').trim().slice(0, 160)).filter(Boolean).slice(0, 60),
+      assignment: String(b.assignment || '').slice(0, 300),
+      showFirm: b.showFirm !== false,
+      showAssignment: b.showAssignment !== false,
+    };
+    const { rows } = await pool.query('UPDATE tender_bidders SET separators=$1::jsonb WHERE id=$2 AND tender_id=$3 RETURNING id, separators', [JSON.stringify(clean), request.params.bidderId, request.params.id]);
+    if (!rows.length) return reply.code(404).send({ error: 'Not found' });
+    return rows[0];
+  });
+
   fastify.put('/:id', { preHandler: requireWriter }, async (request, reply) => {
     if (!request.body?.title?.trim()) return reply.code(400).send({ error: 'A title is required' });
     const client = await pool.connect();
