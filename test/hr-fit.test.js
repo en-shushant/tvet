@@ -454,8 +454,10 @@ describe('a post that accepts alternatives, as notices write them', () => {
   it('holds "related subject" to the post’s trade', () => {
     // A Level 3 electrician is not a plumbing trainer, however high the level.
     expect(ok(person([nstb('Level 3', ELECTRICIAN)]))).toBe(false);
-    // Nor is a Diploma the rules do not count towards plumbing.
-    expect(ok(person([gen('Diploma')], [ELECTRICIAN]))).toBe(false);
+    // A Diploma the rules do not count towards plumbing still meets the lower TSLC alternative, because it is a higher degree than that minimum.
+    expect(ok(person([gen('Diploma')], [ELECTRICIAN]))).toBe(true);
+    // But a TSLC itself, the minimum, must be one the rules count.
+    expect(ok(person([gen('TSLC')], [ELECTRICIAN]))).toBe(false);
   });
 
   it('says what is needed when nothing is held, in the notice’s own terms', () => {
@@ -687,5 +689,15 @@ describe('a degree or diploma stands in for NSTB Level 1 or 2 in a related trade
   });
   it('still counts the years from the qualification', () => {
     expect(ok(person([gen('Bachelor', '2080')], [BAKER]), post('Level 1', BAKER))).toBe(false);
+  });
+});
+
+describe('a degree above the minimum', () => {
+  const pos = { education_options: [{ any: [{ ladder: 'general', level: 'Bachelor', related: true }], min_years: null }], min_experience_years: null };
+  const master = { qualifications: [{ title: 'Master Degree in Business Studies', level: 'Master', stream: 'General', passed_year: '2075' }], eligible_occupations: [] };
+  const bachelor = { qualifications: [{ title: 'Bachelor Degree in Computer Science', level: 'Bachelor', stream: 'General', passed_year: '2075' }], eligible_occupations: [] };
+  it('meets a related-subject minimum without being linked to the trade; the minimum itself still must be', () => {
+    expect(checkAgainstPosition({ ...master }, { ...pos, occupation_id: 5 }, 2083).ok).toBe(true);
+    expect(checkAgainstPosition({ ...bachelor }, { ...pos, occupation_id: 5 }, 2083).ok).toBe(false);
   });
 });

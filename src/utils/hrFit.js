@@ -130,8 +130,12 @@ function holdingsFor(person, option, occupationId) {
     return [...certs, ...degrees];
   }
   const need = educationRank(option.level);
-  if (related && !(person?.eligible_occupations || []).some(o => String(o.id) === String(occupationId))) return [];
-  return quals.filter(q => streamOf(q) === 'General' && educationRank(levelOfQualification(q)) >= need);
+  const general = quals.filter(q => streamOf(q) === 'General' && educationRank(levelOfQualification(q)) >= need);
+  if (related && !(person?.eligible_occupations || []).some(o => String(o.id) === String(occupationId))) {
+    // A degree above the one asked for (a Master where a Bachelor is the minimum) is enough on its own: the subject is not held against it.
+    return general.filter(q => educationRank(levelOfQualification(q)) > need);
+  }
+  return general;
 }
 
 /** How one alternative stands for this person: whether any option is held, and the years since. */
