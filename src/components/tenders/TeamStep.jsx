@@ -167,7 +167,7 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
     ? [...(tender.people || []).filter(r => r.bidder_id !== b.id), ...rows] : tender.people || [], b.id);
 
   const renderPeople = (list) => list.length > 0 && (
-    <div className="tw-people">
+    <div className="tw-people jx-people">
       {list.map(({ r, idx }) => {
         const pos = positions.find(x => x.id === r.position_id);
         const person = pool.find(x => x.id === r.person_id);
@@ -175,21 +175,23 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
         // once the team is set, and a slot filled by someone who no longer meets
         // its bar is exactly what this list exists to catch.
         const fit = pos && person ? checkAgainstPosition(person, pos) : null;
+        const short = fit && !fit.ok;
         return (
-          <span key={r.id || `${r.person_id}-${idx}`} className={`tw-person${fit && !fit.ok ? ' is-short' : ''}`}
-            title={fit && !fit.ok ? `Short of what the notice asks: ${fit.reasons.join('; ')}` : undefined}>
+          <span key={r.id || `${r.person_id}-${idx}`} className={`tw-person jx-person${short ? ' is-short' : ''}`}
+            title={short ? `Short of what the notice asks: ${fit.reasons.join('; ')}` : undefined}>
             {r.person_id
-              ? <a href={`/hr/${r.person_id}/edit`} target="_blank" rel="noopener noreferrer" title="Open their record to edit (new tab)"
-                  style={{ color: 'inherit', textDecoration: 'underline', textDecorationStyle: 'dotted', textUnderlineOffset: 3 }}>{r.full_name}</a>
-              : r.full_name}
-            {fit && !fit.ok && <span className="tw-tag amber" style={{ margin: 0 }}>{fit.reasons[0]}</span>}
-            <button type="button" aria-label={`CV wording for ${r.full_name}`}
-              onClick={() => { setAskJoining(false); setEditing(e => e === idx ? null : idx); }}>
-              <span className="material-icons-round" style={{ fontSize: 15 }}>edit_note</span>
-            </button>
-            <button type="button" aria-label={`Remove ${r.full_name}`} disabled={busy} onClick={() => unassign(idx)}>
-              <span className="material-icons-round" style={{ fontSize: 15 }}>close</span>
-            </button>
+              ? <a className="jx-link" href={`/hr/${r.person_id}/edit`} target="_blank" rel="noopener noreferrer" title="Open their record to edit (new tab)">{r.full_name}</a>
+              : <span className="jx-link jx-plain">{r.full_name}</span>}
+            {short && <span className="jx-short"><span className="jx-dot" aria-hidden="true" />{fit.reasons[0]}</span>}
+            <span className="jx-actions">
+              <button type="button" className="jx-icon" aria-label={`CV wording for ${r.full_name}`} title="CV wording"
+                onClick={() => { setAskJoining(false); setEditing(e => e === idx ? null : idx); }}>
+                <span className="material-icons-round" style={{ fontSize: 17 }}>edit_note</span>
+              </button>
+              <button type="button" className="jx-icon" aria-label={`Remove ${r.full_name}`} title="Remove" disabled={busy} onClick={() => unassign(idx)}>
+                <span className="material-icons-round" style={{ fontSize: 17 }}>close</span>
+              </button>
+            </span>
           </span>
         );
       })}
@@ -425,7 +427,7 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
   const mine = progress(active || { id: activeBidder });
 
   return (
-    <>
+    <div className="jx">
       <h2 className="tw-panel-title">Team</h2>
       <p className="tw-panel-lede">
         Fill each post the notice lists. Assign shows only the people who meet that post&apos;s bar and
@@ -450,26 +452,43 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
 
       {groups.map(g => (
         <section key={g.key} className="tw-section">
-          <div className="tw-section-head" style={{ marginBottom: 2 }}>
+          <div className="tw-section-head tw-trade-head" style={{ marginBottom: 2 }}>
             <h3 className="tw-section-title">{g.label}</h3>
+            {(() => {
+              const needed = g.rows.reduce((n, pos) => n + need(pos), 0);
+              const filled = g.rows.reduce((n, pos) => n + Math.min(need(pos), indexedRows.filter(({ r }) => r.position_id === pos.id).length), 0);
+              return needed ? <span className={`tw-trade-count${filled >= needed ? ' is-full' : ''}`}>{filled} of {needed} filled</span> : null;
+            })()}
           </div>
           {g.rows.map(pos => {
             const inPost = indexedRows.filter(({ r }) => r.position_id === pos.id);
             const full = inPost.length >= need(pos);
             return (
-              <div key={pos.id} className="tw-slot">
-                <div className="tw-slot-row">
-                  <span className="tw-slot-name">{pos.title}</span>
-                  <span className="tw-slot-bar">{[positionBar(pos, { omitOccupation: g.key !== 'experts' }),
-                    criteriaChecks({}, pos, allOccupations).find(c => c.key === 'occ' && /Level/.test(c.label))?.label]
-                    .filter(Boolean).join(' · ') || 'no stated minimum'}</span>
-                  <span style={{ flex: 1 }} />
-                  <span className={`tw-fill${full ? ' is-full' : ''}`}>{inPost.length} of {need(pos)}</span>
-                  <Btn className={`btn btn-sm ${full ? 'btn-ghost' : 'btn-secondary'}`} disabled={busy || !activeBidder}
-                    aria-expanded={openSlot === pos.id} onClick={() => open(pos.id)}>
-                    {openSlot === pos.id ? 'Close' : full ? 'Add a reserve' : 'Assign'}</Btn>
+              <div key={pos.id} className="tw-slot jx-post">
+                <div className="jx-row">
+                  <div className="jx-info">
+                    <span className="jx-title">{pos.title}</span>
+                    <span className="jx-sep">—</span>
+                    <span className="jx-req">{[positionBar(pos, { omitOccupation: g.key !== 'experts' }),
+                      criteriaChecks({}, pos, allOccupations).find(c => c.key === 'occ' && /Level/.test(c.label))?.label]
+                      .filter(Boolean).join(' · ') || 'no stated minimum'}</span>
+                  </div>
+                  <div className="jx-assignee">
+                    {inPost.length > 0 && renderPeople(inPost)}
+                    {need(pos) > 1 && <span className={`jx-fill${full ? ' is-full' : ''}`}>{inPost.length} of {need(pos)}</span>}
+                    {inPost.length === 0
+                      ? <button type="button" className="jx-assign" disabled={busy || !activeBidder}
+                          aria-expanded={openSlot === pos.id} onClick={() => open(pos.id)}>
+                          {openSlot === pos.id ? 'Close' : '+ Assign'}</button>
+                      : <span className={`jx-actions jx-add${openSlot === pos.id ? ' is-open' : ''}`}>
+                          <button type="button" className="jx-icon" disabled={busy || !activeBidder} aria-expanded={openSlot === pos.id}
+                            aria-label={openSlot === pos.id ? 'Close' : full ? 'Add a reserve' : 'Add another'}
+                            title={openSlot === pos.id ? 'Close' : full ? 'Add a reserve' : 'Add another'} onClick={() => open(pos.id)}>
+                            <span className="material-icons-round" style={{ fontSize: 18 }}>{openSlot === pos.id ? 'expand_less' : 'add'}</span>
+                          </button>
+                        </span>}
+                  </div>
                 </div>
-                {renderPeople(inPost)}
                 {renderEditor(inPost)}
                 {renderPicker(pos.id)}
               </div>
@@ -498,6 +517,6 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
           ? `${active?.display_name || 'This bidder'}: ${mine.filled} of ${mine.needed} posts filled.`
           : null,
       })}
-    </>
+    </div>
   );
 }

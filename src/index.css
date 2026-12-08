@@ -3767,3 +3767,58 @@ button:disabled, .btn:disabled { cursor: not-allowed; }
   .tw-rail .tw-step-label, .tw-rail .tw-step-sum { overflow: visible; }
   .tw-rail .tw-step-sum { max-width: 170px; overflow: hidden; }
 }
+
+/* ── Team step, as designed: one plain list, trade headings, quiet actions (values from the approved design) ── */
+.jx { --jx-hair: #f3f3f3; --jx-strong: #e5e5e5; --jx-ink: #171717; --jx-ink2: #6f6f73; --jx-muted: #a3a3a3; --jx-subtle: #fafafa; --jx-hover: #f5f5f5; --jx-pressed: #f3f3f3; --jx-amber: #fb9342; --jx-amber-text: #c2590c; font-size: 13.5px; line-height: 19px; color: var(--jx-ink); }
+.jx .tw-panel-title { font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.45px; margin: 0 0 6px; }
+.jx .tw-panel-lede { font-size: 13px; line-height: 18px; color: var(--jx-ink2); margin: 0 0 20px; }
+.jx .tw-section { margin-bottom: 26px; }
+.jx .tw-trade-head { display: flex; align-items: baseline; gap: 10px; border-bottom: 1px solid var(--jx-hair); padding: 0 0 8px; margin: 0 !important; }
+.jx .tw-section-title { font-size: 12.5px; line-height: 17px; font-weight: 600; letter-spacing: .02em; text-transform: none; color: var(--jx-ink); }
+.jx .tw-trade-count { font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--jx-muted); }
+.jx .tw-trade-count.is-full { color: var(--jx-ink2); }
+.jx .jx-post { padding: 0; margin: 0 -10px; border: 0; border-bottom: 1px solid var(--jx-hair); border-radius: 8px; transition: background-color 120ms ease; }
+.jx .jx-post:hover { background: var(--jx-subtle); }
+.jx .jx-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 60px; padding: 13px 10px; }
+.jx .jx-info { min-width: 0; flex: 1 1 auto; }
+.jx .jx-title { font-size: 13.5px; line-height: 19px; font-weight: 500; letter-spacing: -0.11px; color: var(--jx-ink); }
+.jx .jx-sep { color: var(--jx-muted); margin: 0 4px; font-weight: 400; }
+.jx .jx-req { font-size: 12.5px; line-height: 17.5px; color: var(--jx-ink2); }
+.jx .jx-assignee { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-shrink: 0; }
+.jx .jx-people { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; margin: 0; }
+.jx .jx-person { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; border: 0; background: none; padding: 0; border-radius: 0; font-size: 13.5px; }
+.jx .jx-person:hover, .jx .jx-person.is-short { border: 0; background: none; }
+.jx .jx-link { font-size: 13.5px; line-height: 19px; font-weight: 500; letter-spacing: -0.11px; color: var(--jx-ink); text-decoration: underline; text-decoration-color: var(--jx-strong); text-underline-offset: 3px; transition: text-decoration-color 120ms ease; }
+.jx a.jx-link:hover { text-decoration-color: var(--jx-ink); }
+.jx .jx-plain { text-decoration: none; }
+.jx .jx-short { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--jx-amber-text); white-space: nowrap; }
+.jx .jx-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--jx-amber); flex-shrink: 0; }
+.jx .jx-actions { display: inline-flex; align-items: center; gap: 2px; opacity: 0; transition: opacity 120ms ease; }
+.jx .jx-post:hover .jx-actions, .jx .jx-post:focus-within .jx-actions, .jx .jx-person:focus-within .jx-actions { opacity: 1; }
+@media (hover: none) { .jx .jx-actions { opacity: 1; } }
+.jx .jx-icon { appearance: none; border: 0; background: transparent; color: var(--jx-muted); width: 28px; height: 28px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; transition: color 120ms ease, background-color 120ms ease; }
+.jx .jx-icon:hover { color: var(--jx-ink); background: var(--jx-hover); }
+.jx .jx-icon:active { background: var(--jx-pressed); }
+.jx .jx-fill { font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--jx-muted); }
+.jx .jx-assign { appearance: none; border: 1px solid var(--jx-hair); background: #fff; color: var(--jx-ink); font: inherit; font-size: 12.5px; line-height: 18px; font-weight: 500; padding: 6px 12px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: background-color 120ms ease, border-color 120ms ease; }
+.jx .jx-assign:hover { background: var(--jx-hover); border-color: var(--jx-strong); }
+.jx .jx-assign:active { background: var(--jx-pressed); }
+.jx .jx-add.is-open { opacity: 1; }
+.jx .jx-assign:disabled { opacity: .45; cursor: default; }
+.jx .jx-post > .tw-picker, .jx .jx-post > .tw-editor, .jx .jx-post > div:not(.jx-row) { margin: 0 10px 12px; }
+.jx .tw-foot { position: sticky; bottom: 0; margin: 20px -24px 0; padding: 14px 24px; background: #fff; border-top: 1px solid var(--jx-hair); display: flex; align-items: center; gap: 16px; }
+.jx .tw-foot-note { flex: 1; font-size: 13px; line-height: 18px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--jx-ink); }
+.jx .tw-foot .btn-primary { background: var(--jx-ink); color: #fff; border: 0; border-radius: 9px; font-size: 13px; font-weight: 600; letter-spacing: -0.1px; padding: 11px 18px; box-shadow: none; transition: background-color 120ms ease; }
+.jx .tw-foot .btn-primary:hover { background: #000; }
+@media (max-width: 680px) { .jx .jx-row { flex-direction: column; align-items: flex-start; gap: 10px; } .jx .jx-assignee, .jx .jx-people { align-items: flex-start; justify-content: flex-start; } .jx .jx-person { justify-content: flex-start; } }
+
+/* The bidder bar, as the design's thin tabs (the Team and Documents steps). */
+.tw-bidder-bar { display: flex; align-items: center; gap: 4px; background: none; border: 0; border-bottom: 1px solid #f3f3f3; border-radius: 0; padding: 0; margin-bottom: 14px !important; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+.tw-bidder-bar::-webkit-scrollbar { display: none; }
+.tw-bidder-bar > .tw-hint { display: none; }
+.tw-bidder-bar button { position: relative; height: auto; border: 0; background: transparent; border-radius: 6px 6px 0 0; padding: 10px 14px; font-size: 13px; line-height: 18px; font-weight: 500; color: #6f6f73; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; transition: color 120ms ease, background-color 120ms ease; }
+.tw-bidder-bar button:hover { color: #171717; background: #fafafa; }
+.tw-bidder-bar button[aria-pressed="true"] { background: transparent; box-shadow: none; color: #171717; font-weight: 600; }
+.tw-bidder-bar button[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: #171717; }
+.tw-bidder-bar .tw-seg-n { margin: 0; font-size: 12px; font-weight: 500; color: #a3a3a3; }
+.tw-bidder-bar button[aria-pressed="true"] .tw-seg-n { color: #6f6f73; }
