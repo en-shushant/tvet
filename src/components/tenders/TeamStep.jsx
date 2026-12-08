@@ -56,8 +56,10 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
   // While a person's panel is open, what is typed there is kept and saved as you go.
   const autosave = useProgress({
     key: `team-${tender.id}-${activeBidder}`, value: rows, saved: rowsFor(activeBidder),
-    restore: setRows,
+    enabled: editing !== null, restore: setRows,
     persist: async (v) => {
+      // Never write one firm's people into another firm: right after a switch the old rows are still on screen.
+      if (v.some(r => r.bidder_id != null && r.bidder_id !== activeBidder)) throw new Error('Switched firm before saving — nothing was written.');
       if (v.some(r => (r.firm_experience || []).some(f => !f.institute_id && !String(f.org_name || '').trim()))) {
         throw new Error('Choose the firm (or type the company) for each other-firm row to save it — kept on this device meanwhile.');
       }
