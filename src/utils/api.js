@@ -215,6 +215,8 @@ export function normInst(r) {
     fax: r.fax || '',
     contactDesignation: r.contact_designation || '',
     letterFormat: r.letter_format || '',
+    expLetterTemplate: r.exp_letter_template || '',
+    letterTemplates: r.letter_templates || {},
     localAgent: r.local_agent || '',
     orgProfile: r.org_profile || '',
     totalStaff: r.total_staff != null ? String(r.total_staff) : '',

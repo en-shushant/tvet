@@ -81,19 +81,91 @@ export function letterModel(letter, person) {
 
   // The firm's own programmes during their time: named, with client and fiscal year.
   const list = (letter.programmes || []).filter(x => x && x.name);
-  const SHOW = 8;
+  const SHOW = 3;
   const programmes = list.length ? {
     intro: `${list.length > 1 ? 'The programmes' : 'The programme'} that ${P.he} ${P.has} been part of with us ${list.length > 1 ? 'include' : 'is'}:`,
     items: list.slice(0, SHOW).map(x => [x.name, [x.client, x.fy && `FY ${x.fy}`].filter(Boolean).join(', ')].filter(Boolean).join(' — ')),
     more: Math.max(0, list.length - SHOW),
   } : null;
 
+  const duties = (letter.duties || []).slice(0, 4).map(d => d.replace(/^[•\-*]\s*/, ''));
+  const blocks = String(firm.exp_letter_template || '').trim()
+    ? templateBlocks(firm.exp_letter_template, letter, person, P, duties)
+    : [...[p1, p2].map(runs => ({ runs })), ...(duties.length ? [{ runs: [[`${P.His} main responsibilities ${letter.is_current ? 'include' : 'included'}:`]] }, { bullets: duties.map(d => [[d]]) }] : []), ...[p4, p5].map(runs => ({ runs }))];
   return {
-    firm, paragraphs: [p1, p2], programmes, dutiesIntro: `${P.His} main responsibilities ${letter.is_current ? 'include' : 'included'}:`,
-    duties: (letter.duties || []).map(d => d.replace(/^[•\-*]\s*/, '')), closing: [p4, p5],
+    blocks, firm, paragraphs: [p1, p2], programmes: null, dutiesIntro: `${P.His} main responsibilities ${letter.is_current ? 'include' : 'included'}:`,
+    duties, closing: [p4, p5],
     // The firm's own title for its signatory (set on the firm's profile); never a guess.
     signatory: firm.contact_person || '', designation: String(firm.contact_designation || '').trim(),
   };
+}
+
+/** The tokens a firm's own template may use. */
+export const TEMPLATE_TOKENS = ['name', 'position', 'firm', 'occupation', 'period', 'since', 'from', 'to', 'events', 'clients', 'trades', 'he', 'He', 'his', 'His', 'him', 'has', 'is', 'was', 's'];
+const BOLD_TOKENS = new Set(['name', 'firm', 'period', 'since', 'from', 'to', 'events', 'clients']);
+
+/** The wording a firm starts from: the standard letter as editable text. */
+export const DEFAULT_TEMPLATE = `This letter is to formally acknowledge that {name} {has_been} employed with {firm} as {a_position}{in_occupation}{period_phrase}.
+
+During {his} tenure with us, {he} {has} carried out {his} responsibilities as {position} diligently.{events_sentence}
+
+{His} main responsibilities {include}:
+
+{duties}
+
+{He} {is} known for {his} diligence, reliability, and close cooperation with colleagues and project partners.
+
+We appreciate {his} valuable contributions to our institute. This letter is issued on request, for bidding and reference purposes.`;
+
+/** Values for each token, for one person's letter. */
+function tokenValues(letter, person, P) {
+  const firm = letter.firm || {};
+  const from = adMonthOf(letter.from_date), to = adMonthOf(letter.to_date);
+  const n = parseInt(letter.events_count, 10);
+  const clients = String(letter.clients || '').trim();
+  const trades = [...new Set((letter.trades || []).map(t => String(t).trim()).filter(Boolean))];
+  const pos = letter.position || 'staff member';
+  const trainer = person.person_type !== 'Support Staff';
+  return {
+    name: person.full_name || '', firm: firm.name || '', position: pos, a_position: `${/^[aeiou]/i.test(pos) ? 'an' : 'a'} ${pos}`,
+    occupation: String(letter.occupation || '').trim(), from, to, since: from,
+    period: letter.is_current ? (from ? `since ${from}` : '') : `from ${from || '—'} to ${to || '—'}`,
+    events: n > 0 ? `${n} training event${n === 1 ? '' : 's'}` : '', clients,
+    trades: trades.length > 1 ? trades.slice(0, -1).join(', ') + ' and ' + trades[trades.length - 1] : (trades[0] || ''),
+    has_been: letter.is_current ? 'has been' : P.was, include: letter.is_current ? 'include' : 'included',
+    in_occupation: letter.occupation && trainer ? ` in ${String(letter.occupation).trim()} Occupation` : '',
+    period_phrase: letter.is_current ? (from ? ` since ${from}` : '') : ` from ${from || '—'} to ${to || '—'}`,
+    events_sentence: n > 0 ? ` ${P.He} ${P.has} ${trainer ? 'conducted' : 'supported'} ${n} training event${n === 1 ? '' : 's'}${clients ? ` under ${clients} projects` : ''}.` : '',
+    he: P.he, He: P.He, his: P.his, His: P.His, him: P.him, has: P.has, is: P.is, was: P.was, s: P.s,
+  };
+}
+
+/** A line of template text as runs: {tokens} filled in, and the key facts in bold. */
+function templateRuns(text, vals) {
+  const out = [];
+  for (const part of String(text).split(/(\{[a-zA-Z_]+\})/)) {
+    const m = /^\{([a-zA-Z_]+)\}$/.exec(part);
+    if (!m) { if (part) out.push([part]); continue; }
+    const v = vals[m[1]];
+    if (v === undefined) { out.push([part]); continue; }     // unknown token stays visible, so a typo gets noticed
+    if (v) out.push([v, BOLD_TOKENS.has(m[1])]);
+  }
+  return out;
+}
+
+/** The firm's template as blocks: { runs } paragraphs and { bullets } lists; {duties} becomes the person's duties. */
+export function templateBlocks(template, letter, person, P, duties) {
+  const vals = tokenValues(letter, person, P);
+  const blocks = [];
+  for (const raw of String(template).split(/\n\s*\n/).map(b => b.trim()).filter(Boolean)) {
+    if (raw === '{duties}') { if (duties.length) blocks.push({ bullets: duties.map(d => [[d]]) }); continue; }
+    const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+    const bullets = lines.filter(l => l.startsWith('- ')).map(l => templateRuns(l.slice(2), vals));
+    const head = lines.filter(l => !l.startsWith('- ')).join(' ');
+    if (head) blocks.push({ runs: templateRuns(head, vals) });
+    if (bullets.length) blocks.push({ bullets });
+  }
+  return blocks;
 }
 
 /* ── Print ──────────────────────────────────────────────────────────────── */
@@ -106,8 +178,8 @@ const saved = (v, fallback) => { const n = parseFloat(v); return Number.isFinite
 const scaleOf = (v) => { const n = parseFloat(v); return Number.isFinite(n) && n > 0 ? n : 1; };
 
 export const LETTER_CSS = `
-  .xl { width: 210mm; min-height: 297mm; position: relative; break-before: page; box-sizing: border-box;
-        font-family: 'Times New Roman', Times, serif; font-size: 12pt; color: #000; background-size: 210mm 297mm;
+  .xl { width: 210mm; height: 297mm; overflow: hidden; position: relative; break-before: page; box-sizing: border-box;
+        font-family: 'Times New Roman', Times, serif; font-size: var(--fs, 12pt); color: #000; background-size: 210mm 297mm;
         background-repeat: no-repeat; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .xl-head { text-align: center; border-bottom: 2px solid #333; padding-bottom: 6px; margin-bottom: 4px; }
   .xl-head .xl-ids { display: flex; justify-content: space-between; font-size: 9.5pt; font-weight: bold; }
@@ -115,8 +187,8 @@ export const LETTER_CSS = `
   .xl-head .xl-contact { font-size: 9.5pt; }
   .xl-date { text-align: right; margin: 10px 0 22px; }
   .xl-title { text-align: center; font-weight: bold; margin-bottom: 16px; }
-  .xl p { text-align: justify; line-height: 1.5; margin: 0 0 12px; font-size: 12pt; }
-  .xl ul { margin: -4px 0 12px 22px; padding: 0; } .xl li { font-size: 12pt; line-height: 1.45; margin: 0 0 3px; }
+  .xl p { text-align: justify; line-height: 1.5; margin: 0 0 12px; font-size: var(--fs, 12pt); }
+  .xl ul { margin: -4px 0 12px 22px; padding: 0; } .xl li { font-size: var(--fs, 12pt); line-height: 1.45; margin: 0 0 3px; }
   .xl-sign { margin-top: 26px; break-inside: avoid; }
   .xl-sign .who { line-height: 1.4; }
   /* The signature and the stamp sit together, the stamp just overlapping the signature's edge, as on paper. */
@@ -125,12 +197,26 @@ export const LETTER_CSS = `
   .xl-marks img.stamp { width: calc(26mm * var(--stamp, 1)); height: calc(26mm * var(--stamp, 1)); object-fit: contain; margin-left: -6mm; opacity: .92; }
 `;
 
+/** The largest type size (pt, 12 down to 9) at which the letter's text still fits one page, estimated from its length. */
+export function fitFontSize(m, widthMm, heightMm) {
+  const flat = (p) => p.map(x => (Array.isArray(x) ? x[0] : x)).join('');
+  const blocks = m.blocks.flatMap(x => x.bullets ? x.bullets.map(r => ({ t: flat(r), b: 1 })) : [{ t: flat(x.runs), b: 0 }]);
+  const fixed = 95;   // date, title, signature block with stamp, and breathing room, in mm
+  for (let fs = 12; fs > 9; fs -= 0.5) {
+    const mm = fs * 0.3528, perLine = (widthMm - 8) / (mm * 0.47);
+    const lines = blocks.reduce((n, x) => n + Math.ceil(String(x.t).length / (x.b ? perLine * 0.94 : perLine)) * 1.5 * mm + (x.b ? 1 : 3.5), 0);
+    if (lines + fixed * (fs / 12) <= heightMm) return fs;
+  }
+  return 9;
+}
+
 export function letterHTML(letter, person, dateStr = letterDate()) {
   const m = letterModel(letter, person);
   const f = m.firm;
   const top = f.letterhead ? saved(f.letter_top_margin, 45) : 16;
   const lr = saved(f.letter_lr_padding, 20);
   const bottom = f.letterhead ? saved(f.letter_bottom_padding, 30) : 16;
+  const fs = fitFontSize(m, 210 - 2 * lr, 297 - top - bottom - (f.letterhead ? 0 : 28));
   const head = f.letterhead ? '' : `
     <div class="xl-head">
       <div class="xl-ids"><span>${f.reg_no ? `REGD. NO. ${esc(f.reg_no)}` : ''}</span><span>${f.pan ? `PAN NO. ${esc(f.pan)}` : ''}</span></div>
@@ -138,14 +224,11 @@ export function letterHTML(letter, person, dateStr = letterDate()) {
       <div class="xl-contact">${esc([f.address, f.phone || f.mobile, f.email].filter(Boolean).join('  ·  '))}</div>
     </div>`;
   return `
-  <section class="xl" style="--stamp:${scaleOf(f.letter_stamp_scale)};--sign:${scaleOf(f.letter_sign_scale)};padding:${top}mm ${lr}mm ${bottom}mm;${f.letterhead ? `background-image:url('${esc(f.letterhead)}');` : ''}">
+  <section class="xl" style="--fs:${fs}pt;--stamp:${scaleOf(f.letter_stamp_scale)};--sign:${scaleOf(f.letter_sign_scale)};padding:${top}mm ${lr}mm ${bottom}mm;${f.letterhead ? `background-image:url('${esc(f.letterhead)}');` : ''}">
     ${head}
     <div class="xl-date">Date: ${esc(dateStr)}</div>
     <div class="xl-title">To Whom It May Concern</div>
-    ${m.paragraphs.map(p => `<p>${runsHTML(p)}</p>`).join('')}
-    ${m.programmes ? `<p>${esc(m.programmes.intro)}</p><ul>${m.programmes.items.map(d => `<li>${esc(d)}</li>`).join('')}${m.programmes.more ? `<li>and ${m.programmes.more} more.</li>` : ''}</ul>` : ''}
-    ${m.duties.length ? `<p>${esc(m.dutiesIntro)}</p><ul>${m.duties.map(d => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}
-    ${m.closing.map(p => `<p>${runsHTML(p)}</p>`).join('')}
+    ${m.blocks.map(b => b.bullets ? `<ul>${b.bullets.map(r => `<li>${runsHTML(r)}</li>`).join('')}</ul>` : `<p>${runsHTML(b.runs)}</p>`).join('')}
     <div class="xl-sign">
       <div class="who">Sincerely,
         <div class="xl-marks">
@@ -190,19 +273,11 @@ export function letterSection(letter, person, images = {}, dateStr = letterDate(
   }
   children.push(new Paragraph({ alignment: AlignmentType.RIGHT, spacing: { after: 360 }, children: [run(`Date: ${dateStr}`)] }));
   children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 280 }, children: [run('To Whom It May Concern', true)] }));
-  m.paragraphs.forEach(p => children.push(para(p)));
-  if (m.programmes) {
-    children.push(para([[m.programmes.intro]], { spacing: { after: 80 } }));
-    m.programmes.items.forEach(d => children.push(new Paragraph({ bullet: { level: 0 }, spacing: { after: 40 }, children: [run(d)] })));
-    if (m.programmes.more) children.push(new Paragraph({ bullet: { level: 0 }, spacing: { after: 40 }, children: [run(`and ${m.programmes.more} more.`)] }));
+  m.blocks.forEach(blk => {
+    if (blk.runs) { children.push(para(blk.runs)); return; }
+    blk.bullets.forEach(r => children.push(new Paragraph({ bullet: { level: 0 }, spacing: { after: 40 }, children: r.map(([t, bold]) => run(t, bold)) })));
     children.push(new Paragraph({ spacing: { after: 120 }, children: [] }));
-  }
-  if (m.duties.length) {
-    children.push(para([[m.dutiesIntro]], { spacing: { after: 80 } }));
-    m.duties.forEach(d => children.push(new Paragraph({ bullet: { level: 0 }, spacing: { after: 40 }, children: [run(d)] })));
-    children.push(new Paragraph({ spacing: { after: 120 }, children: [] }));
-  }
-  m.closing.forEach(p => children.push(para(p)));
+  });
   children.push(new Paragraph({ spacing: { before: 240 }, children: [run('Sincerely,')] }));
   // The signature and the stamp side by side, close together, above the name.
   const marks = [

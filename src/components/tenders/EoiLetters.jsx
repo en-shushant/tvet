@@ -4,7 +4,7 @@ import { Btn } from '../../md.jsx';
 import Select from '../ui/Select.jsx';
 import { api, normInst } from '../../utils/api.js';
 import { urlToDataUrl } from '../../utils/neaLetter.js';
-import { FIRM_FORMATS, DEFAULT_FORMAT, LETTER_KINDS, draftLetter, lettersFor } from '../../utils/eoiLetters.js';
+import { FIRM_FORMATS, DEFAULT_FORMAT, LETTER_KINDS, letterFor, lettersFor, templatize, templateKey } from '../../utils/eoiLetters.js';
 import { buildLetterDocx } from '../../utils/eoiLettersDocx.js';
 import { buildPackZip } from './packZip.js';
 
@@ -30,7 +30,7 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
         try {
           const r = normInst(await api('GET', `/institutes/${id}`, null, token));
           const [letterhead, sign, stamp] = await Promise.all([urlToDataUrl(r.letterhead), urlToDataUrl(r.sign), urlToDataUrl(r.stamp)]);
-          got[id] = { id, name: r.name, acronym: r.acronym, signatory: r.contactPerson, designation: r.contactDesignation, letterFormat: r.letterFormat, letterhead, sign, stamp };
+          got[id] = { id, name: r.name, acronym: r.acronym, signatory: r.contactPerson, designation: r.contactDesignation, letterFormat: r.letterFormat, letterTemplates: r.letterTemplates, letterhead, sign, stamp };
         } catch { got[id] = { id, name: '', acronym: '' }; }
       }
       if (live) setFirmRows(got);
@@ -39,11 +39,30 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
   }, [ids.join(',')]);
 
   const firmsOf = (b) => (b.firms || []).map(f => ({ ...(firmRows[f.institute_id] || {}), name: firmRows[f.institute_id]?.name || f.name, acronym: firmRows[f.institute_id]?.acronym || f.acronym }));
-  const textOf = (b, kind) => edits[`${b.id}:${kind}`] || draftLetter(kind, tender, firmsOf(b));
+  const textOf = (b, kind) => edits[`${b.id}:${kind}`] || letterFor(kind, tender, firmsOf(b));
   const setFormat = async (firm, letterFormat) => {
     setFirmRows(r => ({ ...r, [firm.id]: { ...r[firm.id], letterFormat } }));
     try { await api('PUT', `/institutes/${firm.id}/letter-format`, { letter_format: letterFormat }, token); }
     catch (e) { setErr(e.message || 'Could not save that format.'); }
+  };
+  const saveForFirm = async (b, kind, t) => {
+    const firms = firmsOf(b), lead = firms[0];
+    if (!lead?.id) return;
+    const key = templateKey(kind, firms);
+    try {
+      const r = await api('PUT', `/institutes/${lead.id}/letter-templates`, { key, subject: templatize(t.subject, tender, firms), body: templatize(t.body, tender, firms) }, token);
+      setFirmRows(x => ({ ...x, [lead.id]: { ...x[lead.id], letterTemplates: r.letter_templates } }));
+      setEdits(x => { const n = { ...x }; delete n[`${b.id}:${kind}`]; return n; });
+    } catch (e) { setErr(e.message || 'Could not save that wording.'); }
+  };
+  const forgetForFirm = async (b, kind) => {
+    const firms = firmsOf(b), lead = firms[0];
+    if (!lead?.id) return;
+    try {
+      const r = await api('PUT', `/institutes/${lead.id}/letter-templates`, { key: templateKey(kind, firms), body: '' }, token);
+      setFirmRows(x => ({ ...x, [lead.id]: { ...x[lead.id], letterTemplates: r.letter_templates } }));
+      setEdits(x => { const n = { ...x }; delete n[`${b.id}:${kind}`]; return n; });
+    } catch (e) { setErr(e.message || 'Could not remove that wording.'); }
   };
   const fileName = (b, kind) => `${LETTER_KINDS[kind].file} - ${b.display_name}.docx`.replace(/[\\/:*?"<>|]/g, '_');
   const make = (b, kind) => buildLetterDocx({ letter: { kind, ...textOf(b, kind) }, tender, firms: firmsOf(b), date });
@@ -100,6 +119,8 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
                       value={t.body} onChange={e => setEdits(x => ({ ...x, [`${b.id}:${kind}`]: { ...t, body: e.target.value } }))} />
                     <div style={{ marginTop: 6, display: 'flex', gap: 8 }}>
                       <Btn variant="tonal" disabled={busy} onClick={() => one(b, kind)}>Download Word</Btn>
+                      {canWrite && firms[0]?.id && <Btn variant="text" disabled={busy} onClick={() => saveForFirm(b, kind, t)}>Save as {firms[0].acronym || 'the lead firm'}’s wording</Btn>}
+                      {canWrite && firms[0]?.letterTemplates?.[templateKey(kind, firms)] && <Btn variant="text" onClick={() => forgetForFirm(b, kind)}>Back to standard wording</Btn>}
                       {edits[`${b.id}:${kind}`] && <Btn variant="text" onClick={() => setEdits(x => { const n = { ...x }; delete n[`${b.id}:${kind}`]; return n; })}>Reset wording</Btn>}
                     </div>
                   </details>

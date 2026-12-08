@@ -59,18 +59,12 @@ describe('experience letter', () => {
       expect(text(m.paragraphs[1])).toContain('sound skills in vocational training in Plumber and Assistant Tailor, effectively imparting');
       expect(text(letterModel(letter, { full_name: 'X', gender: 'Male' }).paragraphs[1])).toContain('vocational training, effectively imparting');
     });
-    it('lists the firm’s programmes during their time, newest first, with client and year', () => {
-      expect(m.programmes.intro).toBe('The programmes that he has been part of with us include:');
-      expect(m.programmes.items[0]).toBe('Skill training for returnee migrants — FEB, FY 2080/81');
-      expect(m.programmes.items).toHaveLength(8);
-      expect(m.programmes.more).toBe(2);
-      expect(letterModel(letter, { full_name: 'X' }).programmes).toBeNull();
-      const html = letterHTML(rich, { full_name: 'Raja', gender: 'Male' });
-      expect(html).toContain('Skill training for returnee migrants — FEB, FY 2080/81');
-      expect(html).toContain('and 2 more.');
+    it('has no point-wise list of programmes', () => {
+      expect(m.programmes).toBeNull();
+      expect(letterHTML(rich, { full_name: 'Raja', gender: 'Male' })).not.toContain('programmes that');
     });
-    it('gives up to six duties and a fuller closing', () => {
-      expect(m.duties).toHaveLength(6);
+    it('gives up to four duties and a fuller closing', () => {
+      expect(m.duties).toHaveLength(4);
       expect(text(m.closing[0])).toContain('maintains accurate attendance, assessment and training records');
       const they = letterModel(rich, { full_name: 'A', gender: '' });
       expect(text(they.closing[0])).toContain('They follow the approved curriculum, keep the workshop safe and orderly, and maintain accurate');
@@ -94,6 +88,23 @@ describe('experience letter', () => {
       const marks = html.match(/<div class="xl-marks">([\s\S]*?)<\/div>/)[1];
       expect(marks).toContain('class="sig"');
       expect(marks).toContain('class="stamp"');
+    });
+  });
+
+  describe('a firm’s own template', () => {
+    const person = { full_name: 'Sita Rai', gender: 'Female' };
+    const base = { is_current: true, position: 'Trainer', from_date: '2075/04/01', duties: ['Taught'], firm: { name: 'Acme Training', exp_letter_template: 'Hello {name}, you work at {firm} as {position} {period}.\n\n{duties}\n\nBest, {His} firm {is} proud.' } };
+    it('fills the firm’s text instead of the standard letter', () => {
+      const m = letterModel(base, person);
+      expect(m.blocks[0].runs.map(r => r[0]).join('')).toMatch(/^Hello Sita Rai, you work at Acme Training as Trainer since /);
+      expect(m.blocks[1].bullets[0][0][0]).toBe('Taught');
+      expect(m.blocks[2].runs.map(r => r[0]).join('')).toBe('Best, Her firm is proud.');
+      const html = letterHTML(base, person);
+      expect(html).toContain('<li>Taught</li>');
+      expect(html).not.toContain('formally acknowledge');
+    });
+    it('keeps the standard wording when the firm has none', () => {
+      expect(letterHTML({ ...base, firm: { name: 'Acme' } }, person)).toContain('formally acknowledge');
     });
   });
 });

@@ -41,3 +41,19 @@ describe('EOI letters', () => {
     expect(lettersFor(forms, [])).toEqual([]);
   });
 });
+
+import { letterFor as _letterFor, templatize as _templatize } from '../src/utils/eoiLetters.js';
+describe('a firm’s saved wording', () => {
+  const tender = { title: 'Training', package_no: 'P1' };
+  const firms = [{ name: 'Acme Training', acronym: 'ACME', letterTemplates: {} }];
+  it('round-trips through templatize and letterFor', () => {
+    const d = _letterFor('sdTor', tender, firms);
+    const saved = { subject: _templatize(d.subject, tender, firms), body: _templatize(d.body, tender, firms) };
+    expect(saved.body).toContain('{who}');
+    const other = [{ name: 'Beta', acronym: 'BETA', letterTemplates: { sdTor: saved } }];
+    const out = _letterFor('sdTor', tender, other);
+    expect(out.fromFirm).toBe(true);
+    expect(out.body).toContain('BETA');
+    expect(out.body).not.toContain('ACME');
+  });
+});

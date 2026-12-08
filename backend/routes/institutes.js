@@ -45,7 +45,7 @@ async function plugin(fastify, opts) {
         i.renewal_due, i.remarks, i.website, i.google_map_link, i.latitude, i.longitude,
         i.is_shortlisting_only, i.name_np, i.address_np, i.contact_person_np,
         i.letter_top_margin, i.letter_lr_padding, i.letter_bottom_padding, i.letter_stamp_scale, i.letter_sign_scale,
-        i.service_type, i.created_by, i.created_at,
+        i.service_type, i.letter_format, i.exp_letter_template, i.letter_templates, i.created_by, i.created_at,
         i.desc_template_id, i.narrative_template_id, i.services_template_id, i.cv_format, i.cv_activities_set, i.cv_show_events, i.cover_style,
         COALESCE(json_agg(DISTINCT jsonb_build_object('fy', t.fiscal_year, 'turnover', t.turnover)) FILTER (WHERE t.id IS NOT NULL), '[]') AS "taxClearance",
         COALESCE(json_agg(DISTINCT jsonb_build_object('fy', n.fiscal_year)) FILTER (WHERE n.id IS NOT NULL), '[]') AS nstb,
@@ -182,6 +182,39 @@ async function plugin(fastify, opts) {
     if (fmt && !['letterhead', 'banner', 'plain'].includes(fmt)) return reply.code(400).send({ error: 'Unknown letter format' });
     if (!(await canWriteInstitutes(request.user, [request.params.id]))) return reply.code(403).send({ error: 'You are not assigned to this firm.' });
     const { rows } = await pool.query('UPDATE institutes SET letter_format=$1 WHERE id=$2 RETURNING id, letter_format', [fmt || null, request.params.id]);
+    if (!rows.length) return reply.code(404).send({ error: 'Not found' });
+    return rows[0];
+  });
+
+  /** Which CV layout this firm's staff CVs use by default (blank = the tender decides). */
+  fastify.put('/:id/cv-format', { preHandler: requireWriter }, async (request, reply) => {
+    const fmt = String(request.body?.cv_format ?? '');
+    if (fmt && !['ppmo_eoi', 'ppmo_rfp', 'helvetas', 'eoi_form5'].includes(fmt)) return reply.code(400).send({ error: 'Unknown CV format' });
+    if (!(await canWriteInstitutes(request.user, [request.params.id]))) return reply.code(403).send({ error: 'You are not assigned to this firm.' });
+    const { rows } = await pool.query('UPDATE institutes SET cv_format=$1 WHERE id=$2 RETURNING id, cv_format', [fmt || null, request.params.id]);
+    if (!rows.length) return reply.code(404).send({ error: 'Not found' });
+    return rows[0];
+  });
+
+  /** One of this firm's own EOI letter wordings (key: poa, sdBlacklist, …, optionally ':jv'). A blank body removes it. */
+  fastify.put('/:id/letter-templates', { preHandler: requireWriter }, async (request, reply) => {
+    const key = String(request.body?.key ?? '');
+    if (!/^(poa|sdBlacklist|sdConflict|sdTor|conduct)(:jv)?$/.test(key)) return reply.code(400).send({ error: 'Unknown letter' });
+    if (!(await canWriteInstitutes(request.user, [request.params.id]))) return reply.code(403).send({ error: 'You are not assigned to this firm.' });
+    const body = String(request.body?.body ?? '').slice(0, 8000).trim();
+    const subject = String(request.body?.subject ?? '').slice(0, 300).trim();
+    const { rows } = body
+      ? await pool.query(`UPDATE institutes SET letter_templates = COALESCE(letter_templates,'{}'::jsonb) || jsonb_build_object($1::text, jsonb_build_object('subject',$2::text,'body',$3::text)) WHERE id=$4 RETURNING id, letter_templates`, [key, subject, body, request.params.id])
+      : await pool.query(`UPDATE institutes SET letter_templates = COALESCE(letter_templates,'{}'::jsonb) - $1::text WHERE id=$2 RETURNING id, letter_templates`, [key, request.params.id]);
+    if (!rows.length) return reply.code(404).send({ error: 'Not found' });
+    return rows[0];
+  });
+
+  /** This firm's own experience-letter text (blank = the standard wording). */
+  fastify.put('/:id/exp-letter-template', { preHandler: requireWriter }, async (request, reply) => {
+    const t = String(request.body?.template ?? '').slice(0, 8000).trim();
+    if (!(await canWriteInstitutes(request.user, [request.params.id]))) return reply.code(403).send({ error: 'You are not assigned to this firm.' });
+    const { rows } = await pool.query('UPDATE institutes SET exp_letter_template=$1 WHERE id=$2 RETURNING id, exp_letter_template', [t || null, request.params.id]);
     if (!rows.length) return reply.code(404).send({ error: 'Not found' });
     return rows[0];
   });

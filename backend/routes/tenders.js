@@ -1098,7 +1098,7 @@ async function plugin(fastify, opts) {
       ...(tp.firm_experience || []).map(f => f.institute_id)]).filter(Boolean))];
     const { rows: firmRowsDb } = firmIds.length
       ? await pool.query(`SELECT id, name, acronym, reg_no, pan, address, phone, mobile, email, contact_person,
-                                 contact_designation, letterhead, sign, stamp, letter_top_margin,
+                                 contact_designation, exp_letter_template, letterhead, sign, stamp, letter_top_margin,
                                  letter_lr_padding, letter_bottom_padding, letter_stamp_scale, letter_sign_scale
                             FROM institutes WHERE id = ANY($1::int[])`, [firmIds]) : { rows: [] };
     const firmById = new Map(firmRowsDb.map(f => [f.id, f]));

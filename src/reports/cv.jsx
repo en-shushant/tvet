@@ -103,7 +103,7 @@ function cvHTML(cv, tender, index) {
     ${section('III', LABELS.education, cv.education.length
       ? htmlTable(['Degree(s) / Diploma(s) obtained', 'Specialised education',
                    'Educational institution', 'Year of completion'],
-          cv.education.map(q => [esc(q.title || '—'), esc(q.specialisation || '—'),
+          educationDesc(cv).map(q => [esc(q.title || '—'), esc(q.specialisation || '—'),
             esc([q.institution, q.board].filter(Boolean).join(', ') || '—'), esc(q.passed_year || '—')]))
       : '<p class="muted">Not recorded.</p>')}
 
@@ -250,7 +250,7 @@ function cvChildren(cv, tender, index) {
   out.push(heading('III', LABELS.education));
   out.push(cv.education.length
     ? docxTable(['Degree(s) / Diploma(s) obtained', 'Specialised education', 'Educational institution', 'Year of completion'],
-        cv.education.map(q => [q.title || '—', q.specialisation || '—',
+        educationDesc(cv).map(q => [q.title || '—', q.specialisation || '—',
           [q.institution, q.board].filter(Boolean).join(', ') || '—', q.passed_year || '—']))
     : prose('')[0]);
 
@@ -343,10 +343,14 @@ export const CV_FORMATS = [
 ];
 const formatOf = (pack) => (CV_FORMATS.some(f => f.id === pack.format) ? pack.format : 'eoi_form5');
 
+/** Education as a CV lists it: highest and most recent first. */
+export const educationDesc = (cv) => (cv.education || []).map((q, i) => ({ q, i }))
+  .sort((a, b) => (parseInt(b.q.passed_year, 10) || 0) - (parseInt(a.q.passed_year, 10) || 0) || a.i - b.i).map(x => x.q);
+
 const dash = (v) => (String(v ?? '').trim() ? String(v).trim() : '—');
 const joinLines = (...xs) => xs.filter(x => String(x ?? '').trim()).join('\n');
 
-const educationOf = (cv) => cv.education.map(q => ({
+const educationOf = (cv) => educationDesc(cv).map(q => ({
   title: q.title || '—', major: q.specialisation || '',
   institute: [q.institution, q.board].filter(Boolean).join(', '), year: q.passed_year || '',
 }));

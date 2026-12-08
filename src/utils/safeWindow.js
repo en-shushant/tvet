@@ -47,6 +47,26 @@ export function writeSafeDocument(win, html) {
   return win;
 }
 
+/** Open a blank tab right now (inside the click), to be filled once the page is built; browsers block a tab opened after a wait. */
+export function openPendingWindow(message = 'Preparing…') {
+  const w = window.open('', '_blank');
+  if (w) writeSafeDocument(w, `<!doctype html><html><head><title>${message}</title></head><body style="font:16px sans-serif;padding:24px;color:#555">${message}</body></html>`);
+  return w;
+}
+
+/** Print a written window once its pictures have loaded (or after a few seconds), so it never prints blank or hangs. */
+export function printWhenReady(win, maxMs = 6000) {
+  if (!win) return;
+  let done = false;
+  const go = () => { if (done) return; done = true; try { win.focus?.(); win.print(); } catch { /* window closed */ } };
+  const imgs = [...(win.document?.images || [])].filter(i => !i.complete);
+  if (!imgs.length) { setTimeout(go, 200); return; }
+  let left = imgs.length;
+  const one = () => { if (--left <= 0) setTimeout(go, 100); };
+  imgs.forEach(i => { i.addEventListener('load', one); i.addEventListener('error', one); });
+  setTimeout(go, maxMs);
+}
+
 /** Open a new tab and write a page into it safely. */
 export function openSafeDocument(html) {
   return writeSafeDocument(window.open('', '_blank'), html);

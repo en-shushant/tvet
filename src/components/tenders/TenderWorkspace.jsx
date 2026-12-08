@@ -27,7 +27,7 @@ import RequirementsChecklist from './RequirementsChecklist.jsx';
 import FirmDataCheck, { tenderGapCount, bidderFirms } from './FirmDataCheck.jsx';
 import { useFirmFacts } from '../../utils/useFirmFacts.js';
 import Select from '../ui/Select.jsx';
-import { openSafeDocument } from '../../utils/safeWindow.js';
+import { openPendingWindow, writeSafeDocument, printWhenReady } from '../../utils/safeWindow.js';
 
 /**
  * One tender, worked through in the order the work happens.
@@ -297,15 +297,15 @@ export default function TenderWorkspace({ tenderId, startAt, clients, institutes
 
   const makeCVs = async (bidder, mode, letters = true, signing = {}) => {
     setBusy(true); setErr('');
+    const w = mode === 'word' ? null : openPendingWindow('Preparing the CVs…');   // opened inside the click so it is not blocked
     try {
       const pack = await api('GET', `/tenders/${tender.id}/cv?bidder_id=${bidder.id}`, null, token);
-      if (!pack.cvs.length) { setErr(`Nobody is on ${bidder.display_name}’s team yet.`); return; }
+      if (!pack.cvs.length) { w?.close(); setErr(`Nobody is on ${bidder.display_name}’s team yet.`); return; }
       // The signing date, picked in the Submit step, goes on every CV's "Date:" line.
       pack.tender = { ...pack.tender, cv_date: formatCvDate(signing.date, signing.style) };
       if (mode === 'word') { await cv.downloadDOCX(pack, { letters }); return; }
-      const w = openSafeDocument(cv.buildPrintHTML(pack, { letters }));
-      if (w) setTimeout(() => w.print(), 300);
-    } catch (e) { setErr(e.message || 'Could not build the CVs.'); }
+      if (w) { writeSafeDocument(w, cv.buildPrintHTML(pack, { letters })); printWhenReady(w); }
+    } catch (e) { w?.close(); setErr(e.message || 'Could not build the CVs.'); }
     finally { setBusy(false); }
   };
 

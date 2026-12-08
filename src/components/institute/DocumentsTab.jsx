@@ -12,6 +12,9 @@ import { safeHref } from '../../utils/safeWindow.js';
 import NepaliInput from '../ui/NepaliInput.jsx';
 import LetterPreview from '../shortlisting/LetterPreview.jsx';
 import LetterWriter from '../letters/LetterWriter.jsx';
+import { FIRM_FORMATS } from '../../utils/eoiLetters.js';
+import { CV_FORMATS } from '../../reports/cv.jsx';
+import { DEFAULT_TEMPLATE, TEMPLATE_TOKENS } from '../../reports/expLetter.js';
 import { getCurrentFY } from '../../constants/data.js';
 
 const ACCEPT = 'image/*';
@@ -252,6 +255,24 @@ export function DocumentsTab({ institute, token, canEdit, onUpdate, isShortlistO
   const [fields, setFields] = useState(() => fromInst(institute));
   const [designing, setDesigning] = useState(false);
   const [writing, setWriting] = useState(false);
+  const [expTpl, setExpTpl] = useState(institute.expLetterTemplate || '');
+  const [expMsg, setExpMsg] = useState('');
+  const [fmtMsg, setFmtMsg] = useState('');
+  const [letterFmt, setLetterFmt] = useState(institute.letterFormat || 'letterhead');
+  const [cvFmt, setCvFmt] = useState(institute.cvFormat || '');
+  const saveFormat = async (path, body, apply) => {
+    setFmtMsg('');
+    try { await api('PUT', `/institutes/${institute.id}/${path}`, body, token); apply(); setFmtMsg('Saved.'); }
+    catch (e) { setFmtMsg(e.message || 'Could not save.'); }
+  };
+  const saveExpTpl = async () => {
+    setExpMsg('');
+    try {
+      const t = expTpl.trim() === DEFAULT_TEMPLATE.trim() ? '' : expTpl;
+      await api('PUT', `/institutes/${institute.id}/exp-letter-template`, { template: t }, token);
+      setExpMsg(t ? 'Saved. This firm’s experience letters now use this wording.' : 'Saved. This firm uses the standard wording.');
+    } catch (e) { setExpMsg(e.message || 'Could not save.'); }
+  };
   /** The firm's own letter with a stand-in recipient, built from what is on screen, saved or not. */
   const sampleRow = () => ({
     institute_id: institute.id, institute_name: institute.name, institute_acronym: institute.acronym,
@@ -349,6 +370,42 @@ export function DocumentsTab({ institute, token, canEdit, onUpdate, isShortlistO
           <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0 20px'}}>
             <DocImgUpload label="Authorized Signature" value={fields.sign} onChange={v=>set('sign',v)} disabled={!canEdit} token={token} processFile={removeImageBackground} kind="asset"/>
             <DocImgUpload label="Stamp / Seal" value={fields.stamp} onChange={v=>set('stamp',v)} disabled={!canEdit} token={token} processFile={removeImageBackground} kind="asset"/>
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="section-title" style={{marginBottom:4}}>Formats for this firm</div>
+          <div style={{fontSize:12, color:'var(--text3)', marginBottom:12}}>Each firm keeps its own look. These apply whenever this firm leads a bidder; wording for the experience letter and the EOI letters is set below and in the tender.</div>
+          <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0 20px'}}>
+            <label style={{fontSize:12, fontWeight:600, color:'var(--text3)'}}>EOI letters look
+              <select aria-label="EOI letters look" value={letterFmt} disabled={!canEdit} style={{display:'block', width:'100%', marginTop:6, padding:'10px 12px', borderRadius:8, border:'1px solid var(--border)', background:'var(--surface)', color:'var(--text)', fontSize:14}}
+                onChange={e=>{ const v=e.target.value; saveFormat('letter-format', { letter_format: v }, ()=>setLetterFmt(v)); }}>
+                {Object.entries(FIRM_FORMATS).map(([k,v]) => <option key={k} value={k}>{v.label}</option>)}
+              </select>
+            </label>
+            <label style={{fontSize:12, fontWeight:600, color:'var(--text3)'}}>CV format
+              <select aria-label="CV format" value={cvFmt} disabled={!canEdit} style={{display:'block', width:'100%', marginTop:6, padding:'10px 12px', borderRadius:8, border:'1px solid var(--border)', background:'var(--surface)', color:'var(--text)', fontSize:14}}
+                onChange={e=>{ const v=e.target.value; saveFormat('cv-format', { cv_format: v }, ()=>setCvFmt(v)); }}>
+                <option value="">Whatever the tender asks for</option>
+                {CV_FORMATS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+              </select>
+            </label>
+          </div>
+          {fmtMsg && <div role="status" style={{fontSize:12, color:'var(--text3)', marginTop:8}}>{fmtMsg}</div>}
+        </div>
+
+        <div className="card">
+          <div className="section-title" style={{marginBottom:4}}>Experience letter wording</div>
+          <div style={{fontSize:12, color:'var(--text3)', marginBottom:10}}>
+            The text of this firm’s experience letters for its staff. Leave it as it is to use the standard wording. Blank line = new paragraph; a line starting with “- ” is a bullet;
+            {' {duties}'} on its own line lists the person’s duties. Fill-ins: {TEMPLATE_TOKENS.slice(0, 11).map(t => `{${t}}`).join(' ')}
+          </div>
+          <textarea aria-label="Experience letter wording" rows={14} value={expTpl || DEFAULT_TEMPLATE} onChange={e=>setExpTpl(e.target.value)} disabled={!canEdit}
+            style={{width:'100%', padding:'10px 12px', borderRadius:8, border:'1px solid var(--border)', background:'var(--surface)', color:'var(--text)', fontSize:13, fontFamily:'inherit'}}/>
+          <div style={{display:'flex', gap:8, alignItems:'center', marginTop:8}}>
+            <Btn variant="tonal" disabled={!canEdit} onClick={saveExpTpl}>Save wording</Btn>
+            <Btn variant="text" disabled={!canEdit} onClick={()=>setExpTpl('')}>Use standard wording</Btn>
+            {expMsg && <span role="status" style={{fontSize:12, color:'var(--text3)'}}>{expMsg}</span>}
           </div>
         </div>
 

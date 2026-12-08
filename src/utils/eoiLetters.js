@@ -157,3 +157,35 @@ export function lettersFor(forms = [], firms = []) {
   if (on('conduct')) out.push('conduct');
   return firms.length ? out : [];
 }
+
+/* ── A firm's own saved wording ─────────────────────────────────────────── */
+
+const keyOf = (kind, firms) => (kind === 'poa' && firms.length > 1 ? `${kind}:jv` : kind);
+
+/** The values a saved wording stands in for: {who}, {tender} and {notice}. */
+function fills(tender, firms) {
+  const b = bidderNames(firms);
+  return { who: b.joint ? b.short : (b.short || 'the firm'), tender: quoted(tender), notice: noticeLine(tender) };
+}
+
+/** Wording turned into a reusable form: this bidder's name, notice and date become fill-ins. */
+export function templatize(text, tender, firms) {
+  const v = fills(tender, firms);
+  let out = String(text || '');
+  for (const k of ['tender', 'notice', 'who']) if (v[k]) out = out.split(v[k]).join(`{${k}}`);
+  return out;
+}
+
+/** A saved wording with its fill-ins replaced for this bidder. */
+export function fillTemplate(text, tender, firms) {
+  const v = fills(tender, firms);
+  return String(text || '').replace(/\{(who|tender|notice)\}/g, (_, k) => v[k]);
+}
+
+/** The letter for a bidder: the lead firm's saved wording if it has one, else the standard draft. */
+export function letterFor(kind, tender = {}, firms = []) {
+  const saved = firms[0]?.letterTemplates?.[keyOf(kind, firms)];
+  if (saved?.body) return { subject: fillTemplate(saved.subject, tender, firms), body: fillTemplate(saved.body, tender, firms), fromFirm: true };
+  return draftLetter(kind, tender, firms);
+}
+export const templateKey = keyOf;
