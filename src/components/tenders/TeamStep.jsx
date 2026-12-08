@@ -56,7 +56,7 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
   // While a person's panel is open, what is typed there is kept and saved as you go.
   const autosave = useProgress({
     key: `team-${tender.id}-${activeBidder}`, value: rows, saved: rowsFor(activeBidder),
-    enabled: editing !== null, restore: setRows,
+    restore: setRows,
     persist: async (v) => {
       if (v.some(r => (r.firm_experience || []).some(f => !f.institute_id && !String(f.org_name || '').trim()))) {
         throw new Error('Choose the firm (or type the company) for each other-firm row to save it — kept on this device meanwhile.');
@@ -449,6 +449,11 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
       )}
 
       {bidders.length > 1 && active && <h3 className="tw-section-title" style={{ margin: '0 0 12px' }}>{active.display_name}</h3>}
+
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', margin: '0 0 12px' }}>
+        <Btn className="btn btn-primary btn-sm" disabled={busy || autosave.saving || !autosave.dirty} onClick={autosave.sendNow}>Save team</Btn>
+        <ProgressNote progress={autosave} canSave={false} />
+      </div>
 
       {positions.length === 0 && (
         <div className="tw-empty" style={{ marginBottom: 12 }}>
