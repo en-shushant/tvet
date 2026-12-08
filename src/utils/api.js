@@ -219,6 +219,7 @@ export function normInst(r) {
     letterTemplates: r.letter_templates || {},
     separatorTheme: r.separator_theme || '',
     separatorTitles: Array.isArray(r.separator_titles) ? r.separator_titles : [],
+    separatorOpts: r.separator_opts && typeof r.separator_opts === 'object' ? r.separator_opts : {},
     localAgent: r.local_agent || '',
     orgProfile: r.org_profile || '',
     totalStaff: r.total_staff != null ? String(r.total_staff) : '',

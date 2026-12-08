@@ -215,8 +215,10 @@ async function plugin(fastify, opts) {
     const theme = String(request.body?.theme ?? '');
     if (theme && !/^(frame|block|geo|minimal|motif|band|diag|badge|stripes|grid|wave)$/.test(theme)) return reply.code(400).send({ error: 'Unknown design' });
     const titles = (Array.isArray(request.body?.titles) ? request.body.titles : []).map(t => String(t || '').trim().slice(0, 160)).filter(Boolean).slice(0, 40);
+    const style = ['annex', 'annexure', 'annexTo', 'annexureTo'].includes(request.body?.style) ? request.body.style : 'annex';
+    const numbering = ['num', 'alpha', 'roman'].includes(request.body?.numbering) ? request.body.numbering : 'num';
     if (!(await canWriteInstitutes(request.user, [request.params.id]))) return reply.code(403).send({ error: 'You are not assigned to this firm.' });
-    const { rows } = await pool.query('UPDATE institutes SET separator_theme=$1, separator_titles=$2::jsonb WHERE id=$3 RETURNING id, separator_theme, separator_titles', [theme || null, titles.length ? JSON.stringify(titles) : null, request.params.id]);
+    const { rows } = await pool.query('UPDATE institutes SET separator_theme=$1, separator_titles=$2::jsonb, separator_opts=$3::jsonb WHERE id=$4 RETURNING id, separator_theme, separator_titles, separator_opts', [theme || null, titles.length ? JSON.stringify(titles) : null, JSON.stringify({ style, numbering }), request.params.id]);
     if (!rows.length) return reply.code(404).send({ error: 'Not found' });
     return rows[0];
   });

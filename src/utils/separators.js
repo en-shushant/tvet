@@ -38,12 +38,46 @@ export const annexTitles = (list) => {
   const own = (Array.isArray(list) ? list : []).map(t => String(t || '').trim()).filter(Boolean);
   return own.length ? own : DEFAULT_ANNEXES;
 };
+/** How the sheet words itself: "Annex", "Annexure", and the two that say what they belong to. */
+export const LABEL_STYLES = {
+  annex:      { label: 'Annex 1',                       word: 'Annex',    to: false },
+  annexure:   { label: 'Annexure 1',                    word: 'Annexure', to: false },
+  annexTo:    { label: 'Annex 1 to the EOI / RFP',      word: 'Annex',    to: true },
+  annexureTo: { label: 'Annexure 1 to the EOI / RFP',   word: 'Annexure', to: true },
+};
+export const NUMBERINGS = { num: '1, 2, 3', alpha: 'A, B, C', roman: 'I, II, III' };
+const ROMAN = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+/** The number of the i-th annex (1-based) as digits, letters or Roman numerals. */
+export function numberText(n, numbering = 'num') {
+  if (numbering === 'alpha') { let out = '', x = n; while (x > 0) { x -= 1; out = String.fromCharCode(65 + (x % 26)) + out; x = Math.floor(x / 26); } return out; }
+  if (numbering === 'roman') { let out = '', x = n; for (const [v, r] of ROMAN) while (x >= v) { out += r; x -= v; } return out || String(n); }
+  return String(n);
+}
+/**
+ * The annexes with their numbers. A line that starts with "-" is a sub-annex of the line above it,
+ * numbered 3.1, 3.2 under annex 3 (or A.1, I.1 in the other numberings).
+ */
+export function annexItems(list, numbering = 'num') {
+  let n = 0, sub = 0;
+  return annexTitles(list).map(raw => {
+    const m = /^\s*[-–•]\s*(.+)$/.exec(raw);
+    if (m && n > 0) { sub += 1; return { title: m[1].trim(), number: `${numberText(n, numbering)}.${sub}`, sub: true }; }
+    n += 1; sub = 0;
+    return { title: (m ? m[1] : raw).trim(), number: numberText(n, numbering), sub: false };
+  });
+}
+/** The words for the sheet: its heading word, its number, and the "to …" line when the style has one. */
+export function labelFor(number, opts = {}, assignment = '') {
+  const st = LABEL_STYLES[opts.style] || LABEL_STYLES.annex;
+  const a = String(assignment || '').trim();
+  return { word: st.word, number, toLine: st.to && a ? `to ${a}` : '' };
+}
 /** "Annex 3" for a number, or the number as written when it is already a label. */
 export const annexLabel = (n) => `Annex ${n}`;
 
 const body = (m) => `<div class="sp-in">
-    <div class="sp-no"><span class="sp-k">Annex</span><span class="sp-n">${esc(m.number)}</span></div>
-    <h1 class="sp-t">${esc(m.title)}</h1>
+    <div class="sp-no"><span class="sp-k">${esc(m.word || 'Annex')}</span><span class="sp-n">${esc(m.number)}</span></div>
+    <h1 class="sp-t">${esc(m.title)}</h1>${m.toLine ? `<div class="sp-to">${esc(m.toLine)}</div>` : ''}
     <div class="sp-f">${esc(m.firm)}${m.tender ? `<span>${esc(m.tender)}</span>` : ''}</div></div>`;
 
 /** One sheet: model is { number, title, firm, tender }. */
@@ -53,8 +87,8 @@ export function separatorHTML(themeKey, m) {
 }
 
 /** All the sheets of a firm, in order. */
-export const sheetsFor = (themeKey, titles, firm, tender = '') =>
-  annexTitles(titles).map((title, i) => separatorHTML(themeKey, { number: i + 1, title, firm, tender }));
+export const sheetsFor = (themeKey, titles, firm, tender = '', opts = {}, assignment = '') =>
+  annexItems(titles, opts.numbering).map(it => separatorHTML(themeKey, { ...labelFor(it.number, opts, assignment), title: it.title, firm, tender }));
 
 export const SEPARATOR_CSS = `
 .sp{position:relative;width:210mm;height:297mm;overflow:hidden;box-sizing:border-box;break-after:page;background:#fff;color:#111;font-family:Inter,Arial,sans-serif}
@@ -64,7 +98,7 @@ export const SEPARATOR_CSS = `
 .sp-k{display:block;font-size:15pt;letter-spacing:.35em;text-transform:uppercase}
 .sp-n{display:block;font-size:110pt;line-height:1;font-weight:700}
 .sp-t{margin:10mm 0 0;font-size:30pt;line-height:1.2;font-weight:600;letter-spacing:-.01em}
-.sp-f{margin-top:22mm;font-size:12pt;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.sp-f span{display:block;margin-top:2mm;font-size:10pt;letter-spacing:0;text-transform:none}
+.sp-to{margin-top:4mm;font-size:14pt;font-style:italic;opacity:.75}.sp-f{margin-top:22mm;font-size:12pt;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.sp-f span{display:block;margin-top:2mm;font-size:10pt;letter-spacing:0;text-transform:none}
 /* classic frame */
 .sp-frame{font-family:Georgia,serif;color:#1F3A5F}.sp-frame::before{content:"";position:absolute;inset:12mm;border:1.2mm solid #1F3A5F}.sp-frame::after{content:"";position:absolute;inset:17mm;border:.35mm solid #1F3A5F}
 .sp-frame .sp-in{align-items:center;text-align:center}.sp-frame .sp-n{font-weight:400}.sp-frame .sp-t{font-weight:400;font-style:italic}.sp-frame .sp-no{border-bottom:.4mm solid #1F3A5F;padding-bottom:8mm}

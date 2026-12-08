@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { saveAs } from 'file-saver';
 import { Btn } from '../../md.jsx';
+import Select from '../ui/Select.jsx';
 import { api } from '../../utils/api.js';
-import { SEPARATOR_THEMES, THEME_KEYS, SEPARATOR_CSS, DEFAULT_ANNEXES, annexTitles, separatorHTML, sheetsFor, separatorsPrintHTML } from '../../utils/separators.js';
+import { SEPARATOR_THEMES, THEME_KEYS, SEPARATOR_CSS, DEFAULT_ANNEXES, LABEL_STYLES, NUMBERINGS, annexTitles, separatorHTML, sheetsFor, separatorsPrintHTML } from '../../utils/separators.js';
 import { buildSeparatorsDocx } from '../../utils/separatorsDocx.js';
 import { openPendingWindow, showHtml, printWhenReady } from '../../utils/safeWindow.js';
 
@@ -26,22 +27,26 @@ export default function AnnexSeparatorsCard({ institute, token, canEdit }) {
   const [theme, setTheme] = useState(institute.separatorTheme || 'minimal');
   const [text, setText] = useState(annexTitles(institute.separatorTitles).join('\n'));
   const [tender, setTender] = useState('');
+  const [style, setStyle] = useState(institute.separatorOpts?.style || 'annex');
+  const [numbering, setNumbering] = useState(institute.separatorOpts?.numbering || 'num');
+  const [assignment, setAssignment] = useState('');
+  const opts = { style, numbering };
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const titles = text.split('\n').map(t => t.trim()).filter(Boolean);
 
   const save = async () => {
     setBusy(true); setMsg('');
-    try { await api('PUT', `/institutes/${institute.id}/separators`, { theme, titles }, token); setMsg('Saved.'); }
+    try { await api('PUT', `/institutes/${institute.id}/separators`, { theme, titles, style, numbering }, token); setMsg('Saved.'); }
     catch (e) { setMsg(e.message || 'Could not save.'); } finally { setBusy(false); }
   };
   const pdf = () => {
     const w = openPendingWindow(); if (!w) { setMsg('Allow pop-ups to get the PDF.'); return; }
-    showHtml(w, separatorsPrintHTML(sheetsFor(theme, titles, firm, tender), `Annex separators - ${firm}`)); printWhenReady(w);
+    showHtml(w, separatorsPrintHTML(sheetsFor(theme, titles, firm, tender, opts, assignment), `Annex separators - ${firm}`)); printWhenReady(w);
   };
   const word = async () => {
     setBusy(true); setMsg('');
-    try { saveAs(await buildSeparatorsDocx({ theme, titles, firm, tender }), `Annex separators - ${institute.acronym || firm}.docx`.replace(/[\\/:*?"<>|]/g, '_')); }
+    try { saveAs(await buildSeparatorsDocx({ theme, titles, firm, tender, opts, assignment }), `Annex separators - ${institute.acronym || firm}.docx`.replace(/[\\/:*?"<>|]/g, '_')); }
     catch (e) { setMsg(e.message || 'Could not build the Word file.'); } finally { setBusy(false); }
   };
 
@@ -63,7 +68,17 @@ export default function AnnexSeparatorsCard({ institute, token, canEdit }) {
         ))}
       </div>
 
-      <label className="tw-hint" htmlFor="annex-titles" style={{ display: 'block', marginBottom: 4 }}>Annexes, one per line (in order)</label>
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 10 }}>
+        <label className="tw-hint">Wording
+          <Select className="tw-in" style={{ display: 'block', width: 'auto' }} aria-label="Annex wording" value={style} disabled={!canEdit} onChange={e => setStyle(e.target.value)}>
+            {Object.entries(LABEL_STYLES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select></label>
+        <label className="tw-hint">Numbering
+          <Select className="tw-in" style={{ display: 'block', width: 'auto' }} aria-label="Annex numbering" value={numbering} disabled={!canEdit} onChange={e => setNumbering(e.target.value)}>
+            {Object.entries(NUMBERINGS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></label>
+        {LABEL_STYLES[style].to && <label className="tw-hint" style={{ flex: 1, minWidth: 220 }}>“to …” line (the assignment)
+          <input className="tw-in" style={{ display: 'block', width: '100%' }} value={assignment} placeholder="EOI for the assignment name" onChange={e => setAssignment(e.target.value)} /></label>}
+      </div>
+      <label className="tw-hint" htmlFor="annex-titles" style={{ display: 'block', marginBottom: 4 }}>Annexes, one per line, in order. Start a line with “-” for a sub-annex (3.1, 3.2 …)</label>
       <textarea id="annex-titles" className="tw-in" rows={8} style={{ width: '100%' }} value={text} disabled={!canEdit} onChange={e => setText(e.target.value)} />
       <label className="tw-hint" htmlFor="annex-tender" style={{ display: 'block', margin: '10px 0 4px' }}>Line under the firm name (optional, for example the tender)</label>
       <input id="annex-tender" className="tw-in" style={{ width: '100%' }} value={tender} onChange={e => setTender(e.target.value)} />

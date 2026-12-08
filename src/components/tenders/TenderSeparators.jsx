@@ -3,7 +3,7 @@ import { saveAs } from 'file-saver';
 import { Btn } from '../../md.jsx';
 import Select from '../ui/Select.jsx';
 import { api, normInst } from '../../utils/api.js';
-import { SEPARATOR_THEMES, THEME_KEYS, SEPARATOR_CSS, annexTitles, sheetsFor, separatorsPrintHTML } from '../../utils/separators.js';
+import { SEPARATOR_THEMES, THEME_KEYS, SEPARATOR_CSS, LABEL_STYLES, NUMBERINGS, annexTitles, sheetsFor, separatorsPrintHTML } from '../../utils/separators.js';
 import { buildSeparatorsDocx } from '../../utils/separatorsDocx.js';
 import { openPendingWindow, showHtml, printWhenReady } from '../../utils/safeWindow.js';
 import { Thumb } from '../institute/AnnexSeparatorsCard.jsx';
@@ -16,6 +16,10 @@ export default function TenderSeparators({ bidder, lead, tender, token }) {
   const [theme, setTheme] = useState('minimal');
   const [text, setText] = useState(annexTitles([]).join('\n'));
   const [msg, setMsg] = useState('');
+  const [style, setStyle] = useState('annex');
+  const [numbering, setNumbering] = useState('num');
+  const [assignment, setAssignment] = useState(`${tender?.stage || 'EOI'} for “${tender?.title || ''}”`);
+  const opts = { style, numbering };
   // A joint venture's sheets name every partner, lead first.
   const firms = (bidder.firms || []).slice().sort((a, b) => (b === lead) - (a === lead));
   const firm = firms.length > 1 ? `${firms.map(f => f.name).join(' & ')} (Joint Venture)` : (lead?.name || bidder.display_name);
@@ -27,6 +31,8 @@ export default function TenderSeparators({ bidder, lead, tender, token }) {
       if (!live) return;
       const f = normInst(r);
       if (f.separatorTheme) setTheme(f.separatorTheme);
+      if (f.separatorOpts?.style) setStyle(f.separatorOpts.style);
+      if (f.separatorOpts?.numbering) setNumbering(f.separatorOpts.numbering);
       setText(annexTitles(f.separatorTitles).join('\n'));
     }).catch(() => {});
     return () => { live = false; };
@@ -36,10 +42,10 @@ export default function TenderSeparators({ bidder, lead, tender, token }) {
   const line = tender?.title || '';
   const pdf = () => {
     const w = openPendingWindow(); if (!w) { setMsg('Allow pop-ups to get the PDF.'); return; }
-    showHtml(w, separatorsPrintHTML(sheetsFor(theme, titles, firm, line), `Annex separators - ${bidder.display_name}`)); printWhenReady(w);
+    showHtml(w, separatorsPrintHTML(sheetsFor(theme, titles, firm, line, opts, assignment), `Annex separators - ${bidder.display_name}`)); printWhenReady(w);
   };
   const word = async () => {
-    try { saveAs(await buildSeparatorsDocx({ theme, titles, firm, tender: line }), `Annex separators - ${bidder.display_name}.docx`.replace(/[\\/:*?"<>|]/g, '_')); }
+    try { saveAs(await buildSeparatorsDocx({ theme, titles, firm, tender: line, opts, assignment }), `Annex separators - ${bidder.display_name}.docx`.replace(/[\\/:*?"<>|]/g, '_')); }
     catch (e) { setMsg(e.message || 'Could not build the Word file.'); }
   };
 
@@ -57,8 +63,18 @@ export default function TenderSeparators({ bidder, lead, tender, token }) {
             </button>
           ))}
         </div>
+        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 10 }}>
+          <label className="tw-hint">Wording
+            <Select className="tw-in" style={{ display: 'block', width: 'auto' }} aria-label="Annex wording" value={style} onChange={e => setStyle(e.target.value)}>
+              {Object.entries(LABEL_STYLES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select></label>
+          <label className="tw-hint">Numbering
+            <Select className="tw-in" style={{ display: 'block', width: 'auto' }} aria-label="Annex numbering" value={numbering} onChange={e => setNumbering(e.target.value)}>
+              {Object.entries(NUMBERINGS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></label>
+          {LABEL_STYLES[style].to && <label className="tw-hint" style={{ flex: 1, minWidth: 220 }}>“to …” line
+            <input className="tw-in" style={{ display: 'block', width: '100%' }} value={assignment} onChange={e => setAssignment(e.target.value)} /></label>}
+        </div>
         <label className="tw-hint" htmlFor={`annex-${bidder.id}`} style={{ display: 'block', marginBottom: 4 }}>
-          Annexes for this tender, one per line. Starts from {lead?.acronym || lead?.name || 'the lead firm'}&apos;s list; the firm&apos;s own list is not changed.</label>
+          Annexes for this tender, one per line; start a line with “-” for a sub-annex (3.1, 3.2). Starts from {lead?.acronym || lead?.name || 'the lead firm'}&apos;s list; the firm&apos;s own list is not changed.</label>
         <textarea id={`annex-${bidder.id}`} className="tw-in" rows={8} style={{ width: '100%' }} value={text} onChange={e => setText(e.target.value)} />
         <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <Btn className="btn btn-secondary btn-sm" disabled={!titles.length} onClick={pdf}>Print / PDF</Btn>
