@@ -111,12 +111,23 @@ export function describeAccepted(position) {
  * post's trade — an NSTB certificate must name it; a degree must be one the
  * rules count towards it, which is what the person's eligible trades say.
  */
+/** TSLC (Pre-Diploma), Diploma, Bachelor and above: enough to stand in for an NSTB Level 1 or 2. */
+const academicMeetsNstb = (level) => level === 'TSLC' || educationRank(level) >= 2;
+
 function holdingsFor(person, option, occupationId) {
   const quals = person?.qualifications || person?.academics || [];
   const related = option.related && occupationId;
   if (option.ladder === 'vocational') {
-    return quals.filter(q => streamOf(q) === 'Vocational' && vocationalMeets(q.level, option.level)
-      && (!related || String(q.occupation_id || '') === String(occupationId)));
+    const eligible = (person?.eligible_occupations || []).some(o => String(o.id) === String(occupationId));
+    // A certificate granted this trade through a rule (a Beautician certificate for Nail Art) counts as much as one that names it.
+    const certs = quals.filter(q => streamOf(q) === 'Vocational' && vocationalMeets(q.level, option.level)
+      && (!related || String(q.occupation_id || '') === String(occupationId) || eligible));
+    // In a related trade only: a TSLC, Diploma or Bachelor in its sector is as good as an NSTB Level 1 or 2 for it.
+    // (An unrelated "Bachelor AND NSTB Level 1" still needs both.)
+    const degrees = (option.level === 'Level 1' || option.level === 'Level 2') && related && eligible
+      ? quals.filter(q => streamOf(q) === 'General' && academicMeetsNstb(levelOfQualification(q)))
+      : [];
+    return [...certs, ...degrees];
   }
   const need = educationRank(option.level);
   if (related && !(person?.eligible_occupations || []).some(o => String(o.id) === String(occupationId))) return [];

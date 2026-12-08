@@ -658,3 +658,34 @@ describe('editor additions/edits need an admin or superadmin to verify them', ()
     expect(pool).toMatch(/canVerify=\{isAdmin\}/);
   });
 });
+
+describe('a degree or diploma stands in for NSTB Level 1 or 2 in a related trade', () => {
+  const BAKER = 1, NAIL = 167, BEAUTICIAN = 52;
+  const gen = (level, year = '2070') => ({ kind: 'Academic', stream: 'General', education_level: level, passed_year: year });
+  const nstb = (level, occ, year = '2070') => ({ kind: 'Academic', stream: 'Vocational', level, occupation_id: occ, passed_year: year });
+  const person = (quals, trades = []) => ({ qualifications: quals, eligible_occupations: trades.map(id => ({ id })) });
+  const post = (level, occ) => ({ title: 'Co-Trainer', occupation_id: occ, education_options: [{ any: [{ ladder: 'vocational', level, related: true }], min_years: 5 }] });
+  const ok = (p, pos) => checkAgainstPosition(p, pos, 2082).ok;
+
+  it('lets a Bachelor, Diploma or TSLC meet a Level 1 or Level 2 post in a trade they are eligible for', () => {
+    for (const lvl of ['Bachelor', 'Diploma', 'TSLC']) {
+      expect(ok(person([gen(lvl)], [BAKER]), post('Level 1', BAKER))).toBe(true);
+      expect(ok(person([gen(lvl)], [BAKER]), post('Level 2', BAKER))).toBe(true);
+    }
+  });
+  it('does not stretch to Level 3 or to a trade they are not eligible for', () => {
+    expect(ok(person([gen('Bachelor')], [BAKER]), post('Level 3', BAKER))).toBe(false);
+    expect(ok(person([gen('Bachelor')], []), post('Level 1', BAKER))).toBe(false);
+  });
+  it('does not let a +2 or SLC stand in', () => {
+    expect(ok(person([gen('+2/HSEB')], [BAKER]), post('Level 1', BAKER))).toBe(false);
+    expect(ok(person([gen('SLC/SEE')], [BAKER]), post('Level 1', BAKER))).toBe(false);
+  });
+  it('counts a certificate that a rule granted the trade through, such as Beautician for Nail Art', () => {
+    expect(ok(person([nstb('Level 2', BEAUTICIAN)], [NAIL]), post('Level 2', NAIL))).toBe(true);
+    expect(ok(person([nstb('Level 2', BEAUTICIAN)], []), post('Level 2', NAIL))).toBe(false);
+  });
+  it('still counts the years from the qualification', () => {
+    expect(ok(person([gen('Bachelor', '2080')], [BAKER]), post('Level 1', BAKER))).toBe(false);
+  });
+});
