@@ -178,7 +178,10 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
         return (
           <span key={r.id || `${r.person_id}-${idx}`} className={`tw-person${fit && !fit.ok ? ' is-short' : ''}`}
             title={fit && !fit.ok ? `Short of what the notice asks: ${fit.reasons.join('; ')}` : undefined}>
-            {r.full_name}
+            {r.person_id
+              ? <a href={`/hr/${r.person_id}/edit`} target="_blank" rel="noopener noreferrer" title="Open their record to edit (new tab)"
+                  style={{ color: 'inherit', textDecoration: 'underline', textDecorationStyle: 'dotted', textUnderlineOffset: 3 }}>{r.full_name}</a>
+              : r.full_name}
             {fit && !fit.ok && <span className="tw-tag amber" style={{ margin: 0 }}>{fit.reasons[0]}</span>}
             <button type="button" aria-label={`CV wording for ${r.full_name}`}
               onClick={() => { setAskJoining(false); setEditing(e => e === idx ? null : idx); }}>
