@@ -14,6 +14,7 @@ import LetterPreview from '../shortlisting/LetterPreview.jsx';
 import LetterWriter from '../letters/LetterWriter.jsx';
 import { FIRM_FORMATS } from '../../utils/eoiLetters.js';
 import { CV_FORMATS } from '../../reports/cv.jsx';
+import FirmLetterWording from './FirmLetterWording.jsx';
 import { DEFAULT_TEMPLATE, TEMPLATE_TOKENS } from '../../reports/expLetter.js';
 import { getCurrentFY } from '../../constants/data.js';
 
@@ -408,6 +409,8 @@ export function DocumentsTab({ institute, token, canEdit, onUpdate, isShortlistO
             {expMsg && <span role="status" style={{fontSize:12, color:'var(--text3)'}}>{expMsg}</span>}
           </div>
         </div>
+
+        <FirmLetterWording institute={institute} token={token} canEdit={canEdit}/>
 
         <div className="card">
           <div className="section-title" style={{marginBottom:4}}>Letter Settings</div>
