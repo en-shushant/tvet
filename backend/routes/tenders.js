@@ -37,6 +37,8 @@ const TENDER_FIELDS = [
   'exclude_restricted',
   // Whom the bidders' letters are addressed to: the position, and the office if it is not the client's name.
   'letter_to_title', 'letter_to_office',
+  // The client's address and contacts as this notice prints them, for the EOI's letter of application.
+  'client_address', 'client_phone', 'client_fax', 'client_email',
 ];
 /** Blank means "the notice does not say", which is not the same as zero. */
 const numOrNull = (v) => (v === '' || v === null || v === undefined) ? null : Number(v);

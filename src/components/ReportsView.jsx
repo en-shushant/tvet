@@ -279,6 +279,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
             occupationAliases: t.occupation_aliases || {}, trades: t.trades || [],
             submissionDate: t.submission_date, submissionTime: t.submission_time,
             clientId: t.client_id ?? null, clientManual: t.client_name_manual || '',
+            clientAddress: t.client_address || '', clientPhone: t.client_phone || '', clientFax: t.client_fax || '', clientEmail: t.client_email || '',
             keyExperts: keyExpertsFrom(pack),
           });
         })
@@ -679,8 +680,13 @@ function ReportsView({ institutes, clients, embedded = false }) {
     if (!tenderReport) return null;
     const c = (clients || []).find(x => String(x.id) === String(tenderReport.clientId));
     return { ...tenderReport,
-      client: c ? { fullName: c.fullName, address: c.address, phone: c.phone, fax: c.fax, email: c.email, logo: clientLogoOf(c), gon: !!c.useGonLogo }
-                : { fullName: tenderReport.clientManual || '' } };
+      client: { ...(c ? { fullName: c.fullName, address: c.address, phone: c.phone, fax: c.fax, email: c.email, logo: clientLogoOf(c), gon: !!c.useGonLogo }
+                     : { fullName: tenderReport.clientManual || '' }),
+                // What this notice prints wins over the client's record.
+                ...(tenderReport.clientAddress ? { address: tenderReport.clientAddress } : {}),
+                ...(tenderReport.clientPhone ? { phone: tenderReport.clientPhone } : {}),
+                ...(tenderReport.clientFax ? { fax: tenderReport.clientFax } : {}),
+                ...(tenderReport.clientEmail ? { email: tenderReport.clientEmail } : {}) } };
   }, [tenderReport, clients]);
 
   useEffect(() => {

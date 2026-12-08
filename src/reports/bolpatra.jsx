@@ -311,13 +311,14 @@ const nowBsMonth = () => (new Date().getFullYear() + 56) * 12 + new Date().getMo
 const norm = (x) => String(x || '').trim().toLowerCase();
 
 /**
- * Form 5's rows from a tender's CV pack (GET /tenders/:id/cv): its "Key expert"
- * posts only, each under the firm the person joined. Experience is the time in
+ * Form 5's rows from a tender's CV pack (GET /tenders/:id/cv): everyone on the
+ * team, key experts first, each under the firm the person joined. Experience is the time in
  * the jobs the CV lists; "specific" is the time in jobs of the same post.
  */
 function keyExpertsFrom(pack) {
   const lead = pack?.tender?.lead_institute_id;
-  return (pack?.cvs || []).filter(cv => cv.post_category === 'Key expert').map(cv => {
+  const everyone = [...(pack?.cvs || [])].sort((a, b) => (b.post_category === 'Key expert') - (a.post_category === 'Key expert'));
+  return everyone.map(cv => {
     const months = (e) => { const f = bsMonth(e.from_date); const t = e.is_current ? nowBsMonth() : bsMonth(e.to_date);
       return f != null && t != null && t > f ? t - f : 0; };
     const post = norm(cv.task_role || cv.proposed_position);
@@ -364,7 +365,7 @@ const SECTION2_NOTE = '(Provide Company Profile with description of the backgrou
 function model3a(exps, clients, inst) {
   return {
     columns: ['S. N.', 'Name of assignment', 'Location', 'Value of Contract', 'Year Completed', 'Client', 'Description of work carried out'],
-    widths:  [600, 2200, 1400, 1200, 900, 1400, 1938],
+    widths:  [450, 1600, 1050, 1000, 800, 1100, 3638],
     rows: exps.map((exp, i) => [
       String(i + 1),
       dash(exp.assignmentName),
@@ -666,9 +667,9 @@ function model4bTools(opts = {}) {
 
 // ─── On-screen rendering ─────────────────────────────────────────────────────
 
-const TH = { background:'#dce6f1', border:'1px solid #8ba3bd', padding:'6px 8px',
+const TH = { wordBreak:'break-word', overflowWrap:'anywhere', background:'#dce6f1', border:'1px solid #8ba3bd', padding:'6px 8px',
              fontSize:11, fontWeight:600, textAlign:'left', color:'#111' };
-const TD = { border:'1px solid #8ba3bd', padding:'6px 8px', fontSize:11,
+const TD = { wordBreak:'break-word', overflowWrap:'anywhere', border:'1px solid #8ba3bd', padding:'6px 8px', fontSize:11,
              verticalAlign:'top', color:'var(--text1)' };
 
 function GridTable({ model }) {
@@ -676,8 +677,8 @@ function GridTable({ model }) {
     return <div style={{fontSize:12, color:'var(--text3)', padding:'8px 0'}}>No assignments in range.</div>;
   }
   return (
-    <div style={{overflowX:'auto'}}>
-      <table style={{borderCollapse:'collapse', width:'100%'}}>
+    <div>
+      <table style={{borderCollapse:'collapse', width:'100%', tableLayout:'fixed'}}>
         <thead><tr>{model.columns.map(c => <th key={c} style={TH}>{c}</th>)}</tr></thead>
         <tbody>
           {model.rows.map((row, i) => (
@@ -712,8 +713,8 @@ function Cell({ pairs }) {
 function Section4B({ firms, opts = {} }) {
   const tools = model4bTools(opts);
   const Plain = ({ columns, rows, empty }) => rows.length ? (
-    <div style={{overflowX:'auto'}}>
-      <table style={{borderCollapse:'collapse', width:'100%'}}>
+    <div>
+      <table style={{borderCollapse:'collapse', width:'100%', tableLayout:'fixed'}}>
         <thead><tr>{columns.map(c => <th key={c} style={TH}>{c}</th>)}</tr></thead>
         <tbody>{rows.map((r, i) => (
           <tr key={i}>{r.map((v, j) => <td key={j} style={TD}>{v || '—'}</td>)}</tr>
@@ -830,7 +831,7 @@ function SectionBody({ section, inst, exps, clients, opts }) {
         {items.map((item, i) => (
           <div key={i}>
             <div style={{fontSize:12.5, marginBottom:6}}>{item.caption}</div>
-            <table style={{borderCollapse:'collapse', width:'100%'}}>
+            <table style={{borderCollapse:'collapse', width:'100%', tableLayout:'fixed'}}>
               <tbody>
                 {item.rows.map((row, r) => (
                   <tr key={r}>{row.map((cell, c) => <Cell key={c} pairs={cell} />)}</tr>
@@ -864,7 +865,7 @@ function SectionBody({ section, inst, exps, clients, opts }) {
   const m = model4a(inst, opts);
   return (
     <div>
-      <table style={{borderCollapse:'collapse', width:'100%'}}>
+      <table style={{borderCollapse:'collapse', width:'100%', tableLayout:'fixed'}}>
         <thead>
           <tr><th style={{...TH, textAlign:'center'}} colSpan={2}>Annual Turnover</th></tr>
           <tr><th style={{...TH, textAlign:'center'}}>Year</th><th style={{...TH, textAlign:'center'}}>Amount Currency</th></tr>
@@ -1108,7 +1109,8 @@ const printShell = (title, bodyHtml) => `<!DOCTYPE html><html><head><meta charse
   th { font-weight: bold; text-align: left; }
   .ctr { text-align: center; } .rt { text-align: right; }
   .info { margin: 0 0 14px 22px; padding: 0; }
-  .info li { margin-bottom: 12px; padding-left: 4px; line-height: 1.5; }
+  .info li { margin-bottom: 12px; padding-left: 4px; line-height: 1.5; text-align: justify; }
+  p { text-align: justify; }
   .info .val { white-space: pre-wrap; font-weight: bold; }
   .cap-head { text-align: center; font-weight: bold; font-size: 14px; margin-bottom: 12px; }
   .spec { margin-bottom: 18px; page-break-inside: avoid; }
@@ -1245,7 +1247,7 @@ function docxKit(D) {
   const NO_BORDERS = { top: N, bottom: N, left: N, right: N };
 
   const p = (text, o = {}) => new Paragraph({
-    alignment: o.align,
+    alignment: o.align ?? (String(text ?? '').length > 90 ? D.AlignmentType.JUSTIFIED : undefined),
     spacing: o.spacing,
     keepNext: o.keepNext,
     children: [new TextRun({
@@ -1258,7 +1260,7 @@ function docxKit(D) {
   // is dropped by Word.
   const lines = (text, o = {}) => {
     const arr = String(text ?? '').split('\n');
-    return arr.length && arr.some(Boolean) ? arr.map(l => p(l, o)) : [p('', o)];
+    return arr.length && arr.some(Boolean) ? arr.map(l => p(l, { align: D.AlignmentType.LEFT, ...o })) : [p('', o)];
   };
 
   const cell = (children, o = {}) => new TableCell({
@@ -1289,7 +1291,7 @@ function docx4B(D, kit, firms, opts = {}) {
     const body = dataRows.map(r => new TableRow({
       children: r.map((v, i) => cell(lines(v || '—'), { width: w[i] })),
     }));
-    return new Table({ width: { size: CONTENT_W, type: WidthType.DXA }, columnWidths: w, rows: [head, ...body] });
+    return new Table({ width: { size: CONTENT_W, type: WidthType.DXA }, columnWidths: w, layout: D.TableLayoutType.FIXED, rows: [head, ...body] });
   };
 
   firms.forEach(({ inst }, fi) => {
@@ -1352,7 +1354,7 @@ function docxSection(D, kit, section, inst, exps, clients, opts) {
   if (section === '5') {
     const m = model5(inst, opts);
     const w = scaleWidths(m.widths);
-    out.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [
+    out.push(new Table({ width: { size: CONTENT_W, type: WidthType.DXA }, columnWidths: w, layout: D.TableLayoutType.FIXED, rows: [
       new TableRow({ tableHeader: true, children: m.columns.map((c, i) => cell(p(c, { bold: true }), { width: w[i] })) }),
       ...m.rows.map(r => new TableRow({ children: r.map((v, i) => cell(p(v || ''), { width: w[i] })) })),
     ] }));
@@ -1386,7 +1388,7 @@ function docxSection(D, kit, section, inst, exps, clients, opts) {
     const body = m.rows.length
       ? m.rows.map(r => new TableRow({ children: r.map((v, i) => cell(lines(v || '—'), { width: w[i] })) }))
       : [new TableRow({ children: [cell(p('No assignments in range.'), { colspan: m.columns.length, width: CONTENT_W })] })];
-    out.push(new Table({ width: { size: CONTENT_W, type: WidthType.DXA }, columnWidths: w, rows: [header, ...body] }));
+    out.push(new Table({ width: { size: CONTENT_W, type: WidthType.DXA }, columnWidths: w, layout: D.TableLayoutType.FIXED, rows: [header, ...body] }));
     return out;
   }
 

@@ -129,6 +129,19 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
       </div>
 
       <div className="form-group">
+        <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 6 }}>Client’s address and contacts</div>
+        <div className="tw-grid-2">
+          <MdTextField label="Full address of client" value={form.client_address || ''} onChange={e => set('client_address', e.target.value)} />
+          <MdTextField label="Telephone no." value={form.client_phone || ''} onChange={e => set('client_phone', e.target.value)} />
+          <MdTextField label="Fax no." value={form.client_fax || ''} onChange={e => set('client_fax', e.target.value)} />
+          <MdTextField label="Email address" value={form.client_email || ''} onChange={e => set('client_email', e.target.value)} />
+        </div>
+        <div className="tw-hint" style={{ marginTop: 4 }}>
+          Printed under “To” in the EOI’s letter of application. Empty = taken from the client’s record.
+        </div>
+      </div>
+
+      <div className="form-group">
         <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 6 }}>Letters are addressed to</div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
           <MdTextField label="Position" value={form.letter_to_title || ''} placeholder="The Project Director"

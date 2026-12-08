@@ -35,7 +35,7 @@ describe('EOI Form 5 — Key Experts', () => {
   it('falls back to the firm’s key-staff list without a tender', () => {
     expect(model5(lead, {}).rows[0]).toEqual(['1', 'Sita Karki', 'Team Leader', '', '', '', 'Nepali']);
   });
-  it('builds rows from the tender’s CV pack — key-expert posts only, years from the jobs', () => {
+  it('builds rows from the tender’s CV pack — everyone on the team, key experts first, years from the jobs', () => {
     const now = (new Date().getFullYear() + 56);
     const pack = { tender: { lead_institute_id: 1 }, cvs: [
       { post_category: 'Key expert', proposed_position: 'M&E Officer', person: { full_name: 'Ram' },
@@ -44,7 +44,8 @@ describe('EOI Form 5 — Key Experts', () => {
                      { position: 'Accountant', from_date: '2070/01/01', to_date: '2072/01/01' }] },
       { post_category: 'Trainer', proposed_position: 'Main Trainer', person: { full_name: 'X' }, education: [], experience: [] }] };
     const k = keyExpertsFrom(pack);
-    expect(k).toHaveLength(1);
+    expect(k).toHaveLength(2);
+    expect(k[1].name).toBe('X');
     expect(k[0]).toMatchObject({ firmId: 2, name: 'Ram', qualification: 'MBA', nationality: 'Nepali' });
     expect(Number(k[0].years)).toBeGreaterThanOrEqual(5);
     expect(Number(k[0].specific)).toBeGreaterThanOrEqual(3);
