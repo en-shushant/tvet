@@ -127,19 +127,33 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
 
   const open = (slot) => { setOpenSlot(s => s === slot ? null : slot); setQuery(''); setShowAll(false); setEditing(null); };
 
-  const assign = (p) => {
+  const assign = async (p) => {
     const pos = targetPosition;
-    const next = [...rows, { person_id: p.id, full_name: p.full_name, person_type: p.person_type,
+    const base = { person_id: p.id, full_name: p.full_name, person_type: p.person_type,
       bidder_id: activeBidder, position_id: pos?.id || null,
       occupation_id: pos?.occupation_id
         || (p.eligible_occupations || []).find(o => wanted.includes(o.id))?.id || null,
-      proposed_position: pos?.title || '' }];
+      proposed_position: pos?.title || '' };
     // Stay open while the post still has room.
-    const filledNow = next.filter(r => r.position_id === pos?.id).length;
+    const filledNow = rows.filter(r => r.position_id === pos?.id).length + 1;
     if (!pos || filledNow >= need(pos)) setOpenSlot(null);
-    // The CV's "Years with TP" and employment record come from the job start date, so ask for it now.
-    setEditing(rows.length); setAskJoining(true);
-    save(next);
+    const at = rows.length;
+    setEditing(at); setAskJoining(true);
+    save([...rows, base]);
+    // Their job start date comes from their own record when it already says when they joined this firm.
+    const joined = await joiningFromProfile(p.id);
+    if (joined) setRows(cur => { const next = cur.map((r, i) => (i === at && r.person_id === p.id && !r.joining_date ? { ...r, joining_date: joined } : r)); onSaveTeam(activeBidder, next); return next; });
+  };
+  /** The start of a current post at the leading firm on this person's record, as a full BS date; '' if it is not there. */
+  const joiningFromProfile = async (personId) => {
+    try {
+      const full = await api('GET', `/hr/people/${personId}`, null, token);
+      const names = [lead?.name, lead?.acronym].map(x => String(x || '').trim().toLowerCase()).filter(Boolean);
+      if (!names.length) return '';
+      const hit = (full.experience || []).find(e => e.is_current && /^\d{4}\/\d{2}\/\d{2}$/.test(String(e.from_date || '').trim())
+        && names.some(n => String(e.organisation || '').toLowerCase().includes(n) || n.includes(String(e.organisation || '').trim().toLowerCase()) && String(e.organisation || '').trim()));
+      return hit ? hit.from_date.trim() : '';
+    } catch { return ''; }
   };
   const unassign = (idx) => { setEditing(null); save(rows.filter((_, i) => i !== idx)); };
 
