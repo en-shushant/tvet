@@ -13,6 +13,7 @@ import NepaliInput from '../ui/NepaliInput.jsx';
 import LetterPreview from '../shortlisting/LetterPreview.jsx';
 import LetterWriter from '../letters/LetterWriter.jsx';
 import FirmLettersCard from './FirmLettersCard.jsx';
+import AnnexSeparatorsCard from './AnnexSeparatorsCard.jsx';
 import { getCurrentFY } from '../../constants/data.js';
 
 const ACCEPT = 'image/*';
@@ -354,6 +355,8 @@ export function DocumentsTab({ institute, token, canEdit, onUpdate, isShortlistO
         </div>
 
         <FirmLettersCard institute={institute} token={token} canEdit={canEdit}/>
+
+        <AnnexSeparatorsCard institute={institute} token={token} canEdit={canEdit}/>
 
         <div className="card">
           <div className="section-title" style={{marginBottom:4}}>Letter Settings</div>

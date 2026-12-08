@@ -1,0 +1,29 @@
+import { themeOf, annexTitles } from './separators.js';
+
+/**
+ * The same sheets as an editable Word file: one page per annex, in the firm's colour and type,
+ * with the page framed or the title banded where the design does. Word cannot draw the CSS
+ * shapes (triangles, waves, circles), so those designs are carried by colour, type and borders.
+ */
+export async function buildSeparatorsDocx({ theme, titles, firm, tender = '' }) {
+  const { Document, Packer, Paragraph, TextRun, AlignmentType, BorderStyle, ShadingType, PageBreak } = await import('docx');
+  const th = themeOf(theme);
+  const align = th.align === 'center' ? AlignmentType.CENTER : AlignmentType.LEFT;
+  const font = th.font;
+  const children = [];
+  annexTitles(titles).forEach((title, i) => {
+    const run = (text, o = {}) => new TextRun({ text, font, ...o });
+    const band = th.shade ? { shading: { type: ShadingType.CLEAR, fill: th.color, color: 'auto' } } : {};
+    children.push(new Paragraph({ spacing: { before: 3200 }, alignment: align, children: [run('ANNEX', { size: 30, color: th.shade ? 'FFFFFF' : th.color, characterSpacing: 120 })], ...band, indent: th.shade ? { left: 200 } : undefined }));
+    children.push(new Paragraph({ alignment: align, children: [run(String(i + 1), { size: 220, bold: true, color: th.shade ? 'FFFFFF' : th.color })], ...band, indent: th.shade ? { left: 200 } : undefined }));
+    children.push(new Paragraph({ spacing: { before: 500, after: 500 }, alignment: align,
+      border: { top: { style: BorderStyle.SINGLE, size: 12, color: th.color, space: 12 } },
+      children: [run(title, { size: 60, bold: !th.frame, italics: th.frame && th.font === 'Georgia', color: th.ink })] }));
+    children.push(new Paragraph({ spacing: { before: 1800 }, alignment: align, children: [run(String(firm || '').toUpperCase(), { size: 24, color: '666666', characterSpacing: 40 })] }));
+    if (tender) children.push(new Paragraph({ alignment: align, children: [run(tender, { size: 20, color: '888888' })] }));
+    if (i < annexTitles(titles).length - 1) children.push(new Paragraph({ children: [new PageBreak()] }));
+  });
+  const edge = th.frame ? { style: th.frame && th.font === 'Georgia' ? BorderStyle.DOUBLE : BorderStyle.SINGLE, size: 18, color: th.color, space: 24 } : undefined;
+  return Packer.toBlob(new Document({ sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1000, bottom: 1000, left: 1400, right: 1400 },
+    borders: edge ? { pageBorderTop: edge, pageBorderBottom: edge, pageBorderLeft: edge, pageBorderRight: edge } : undefined } }, children }] }));
+}

@@ -787,6 +787,8 @@ async function runMigrations() {
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS letter_format TEXT`,
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS exp_letter_template TEXT`,
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS letter_templates JSONB`,
+    `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS separator_theme TEXT`,
+    `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS separator_titles JSONB`,
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS letter_top_margin NUMERIC`,
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS letter_lr_padding NUMERIC`,
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS letter_bottom_padding NUMERIC`,
