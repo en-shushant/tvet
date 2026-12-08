@@ -295,7 +295,9 @@ describe('a notice covering more than one trade', () => {
     const block = view.slice(view.indexOf('if (targetPosition) {'), view.indexOf('if (!wanted.length) return available;'));
     expect(block).toMatch(/targetPosition\.occupation_id/);
     // By trade and level for the role (main trainer one level up); see trainer-level.test.js.
-    expect(block).toMatch(/fitsTrainerLevel\(p, occ, allOccupations, targetPosition\.title\)/);
+    expect(block).toMatch(/fitsTrainerLevel\(p, occ, allOccupations, post\.title\)/);
+    // A co-trainer post also accepts whoever meets the main trainer post of the same trade.
+    expect(block).toMatch(/isMainTrainerRole\(x\.title\)/);
   });
 
   it('groups the team step by trade', async () => {

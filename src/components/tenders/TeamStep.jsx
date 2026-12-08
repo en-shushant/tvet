@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useProgress, ProgressNote } from './useProgress.jsx';
 import { Btn } from '../../md.jsx';
 import { api } from '../../utils/api.js';
-import { checkAgainstPosition, experienceYears, highestEducation, fitsTrainerLevel, criteriaChecks } from '../../utils/hrFit.js';
+import { checkAgainstPosition, experienceYears, highestEducation, fitsTrainerLevel, criteriaChecks, isMainTrainerRole } from '../../utils/hrFit.js';
 import { useOccupations } from '../../utils/useMasterData.js';
 import { groupPositions, positionBar, need, teamProgress, leadOf } from './common.js';
 import { toast } from '../ui/Feedback.jsx';
@@ -115,10 +115,15 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
     if (targetPosition) {
       const occ = allOccupations.find(o => o.id === targetPosition.occupation_id)
         || (targetPosition.occupation_id ? { id: targetPosition.occupation_id } : null);
-      return available.filter(p => {
-        const c = checkAgainstPosition(p, targetPosition);
-        return (c.ok || c.onlyTraining) && fitsTrainerLevel(p, occ, allOccupations, targetPosition.title);
-      });
+      // Whoever may lead a trade may also assist in it, so a co-trainer post also accepts
+      // anyone who meets the main trainer post of the same trade.
+      const posts = isMainTrainerRole(targetPosition.title) ? [targetPosition]
+        : [targetPosition, ...positions.filter(x => x.id !== targetPosition.id && x.occupation_id === targetPosition.occupation_id
+            && isMainTrainerRole(x.title))];
+      return available.filter(p => posts.some(post => {
+        const c = checkAgainstPosition(p, post);
+        return (c.ok || c.onlyTraining) && fitsTrainerLevel(p, occ, allOccupations, post.title);
+      }));
     }
     if (!wanted.length) return available;
     return available.filter(p => (p.eligible_occupations || []).some(o => wanted.includes(o.id)));
