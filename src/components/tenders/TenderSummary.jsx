@@ -10,6 +10,7 @@
 import { useState } from 'react';
 import { totalNeeded, teamProgress } from './common.js';
 import { packFigures } from './pack.js';
+import { bidderParts, partsDone } from './bidderFlow.js';
 import { parseDeadline, daysUntil, todayUtcDay } from './kpis.js';
 
 const FOLD_KEY = 'tvettrack_tender_summary';
@@ -145,6 +146,25 @@ export default function TenderSummary({ tender, docs = [], forms = [], reqs = []
                 tone={firmGaps ? 'warn' : 'ok'} onClick={() => onGo(5)} title="Open the firm data check" />
             )}
           </div>
+
+          {s.bidders.length > 1 && (
+            <ul className="tw-bidder-lines" aria-label="Each bidder’s progress">
+              {s.bidders.map(b => {
+                const parts = bidderParts(tender, b, docs, forms);
+                return (
+                  <li key={b.id}>
+                    <button type="button" className="tw-link" onClick={() => onGo(5, b.id)}>
+                      {b.display_name}
+                    </button>
+                    <span className="tw-hint">
+                      {partsDone(parts)} of {parts.length} done · {parts.map(x => `${x.label}: ${x.summary}`).join(' · ')}
+                      {b.status && b.status !== 'Preparing' ? ` · ${b.status}` : ''}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
 
           {facts.length > 0 && (
             <div className="tw-facts">

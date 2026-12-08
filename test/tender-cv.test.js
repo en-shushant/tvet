@@ -619,8 +619,8 @@ describe('documents are one bidder’s submission', () => {
   it('opens the RFP on an EOI only for a shortlisted bidder', () => {
     // A proposal is invited from a bidder that got through the EOI.
     expect(view).toMatch(/const rfpOpen = \(b\) => !isEOI \|\| b\.status === 'Shortlisted'/);
-    expect(view).toMatch(/disabled=\{!rfpOpen\(b\)\}/);
-    expect(view).toMatch(/Opens once this bidder is marked Shortlisted/);
+    expect(view).toMatch(/\{rfpOpen\(b\) \? \(/);
+    expect(view).toMatch(/The RFP opens once this bidder is marked Shortlisted/);
   });
 
   it('keeps the RFP open on the RFP stage itself', () => {

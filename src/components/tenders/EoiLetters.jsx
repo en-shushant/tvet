@@ -36,7 +36,6 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
       if (live) setFirmRows(got);
     })();
     return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids.join(',')]);
 
   const firmsOf = (b) => (b.firms || []).map(f => ({ ...(firmRows[f.institute_id] || {}), name: firmRows[f.institute_id]?.name || f.name, acronym: firmRows[f.institute_id]?.acronym || f.acronym }));

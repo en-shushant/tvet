@@ -74,6 +74,7 @@ async function mount() {
   await flush(); await flush(); await flush();
 }
 const click = async (el) => { await act(async () => { el.click(); }); await flush(); await flush(); };
+const openPart = (re) => click([...container.querySelectorAll('[aria-label="Parts of this bidder’s documents"] button')].find(b => re.test(b.textContent)));
 const buttons = (text) => [...container.querySelectorAll('button, [role=button], [data-md]')].filter(b => b.textContent.trim() === text);
 
 beforeEach(() => { savedDocs = []; });
@@ -149,6 +150,7 @@ describe('the summary above every step, and the saved EOI', () => {
     await mount();
     await click(buttons('Open')[0]);
     await click([...container.querySelectorAll('.tw-rail .tw-step')].find(b => /Submit/.test(b.textContent)));
+    await openPart(/EOI/);
     const rows = [...container.querySelectorAll('.tw-saved li')].map(l => l.textContent);
     expect(rows[0]).toContain('Bolpatra_EOI_v2.docx');
     expect(rows[0]).toContain('Latest');
@@ -162,6 +164,7 @@ describe('the summary above every step, and the saved EOI', () => {
     await mount();
     await click(buttons('Open')[0]);
     await click([...container.querySelectorAll('.tw-rail .tw-step')].find(b => /Submit/.test(b.textContent)));
+    await openPart(/EOI/);
     expect(container.querySelector('.tw-saved')).toBeNull();
     expect(container.textContent).toContain('Build the EOI');
     expect(container.querySelector('.tw-summary').textContent).toContain('0 of 1 saved');
@@ -173,14 +176,36 @@ describe('the summary above every step, and the saved EOI', () => {
     try {
       await mount();
       await click(buttons('Open')[0]);
-      await click([...container.querySelectorAll('.tw-rail .tw-step')].find(b => /Submit/.test(b.textContent)));
+      await click([...container.querySelectorAll('.tw-rail .tw-step')].find(b => /WLTTI · Documents/.test(b.textContent)));
+      expect(window.location.pathname).toBe('/tenders/1/5/5');
       expect(container.querySelectorAll('.tw-bidder')).toHaveLength(1);
       expect(container.querySelector('.tw-bidder').textContent).toContain('WLTTI');
-      const tab = [...container.querySelectorAll('[aria-label="Whose documents"] button')].find(b => /CHRA/.test(b.textContent));
-      await click(tab);
+      const rail = [...container.querySelectorAll('.tw-rail .tw-step-label')].map(l => l.textContent);
+      expect(rail).toEqual(expect.arrayContaining(['WLTTI · Team', 'WLTTI · Documents', 'CHRA + IC (JV) · Team', 'CHRA + IC (JV) · Documents']));
+      expect(rail).not.toContain('Submit');
+      await click([...container.querySelectorAll('.tw-rail .tw-step')].find(b => /CHRA \+ IC \(JV\) · Documents/.test(b.textContent)));
+      expect(window.location.pathname).toBe('/tenders/1/5/6');
       expect(container.querySelectorAll('.tw-bidder')).toHaveLength(1);
       expect(container.querySelector('.tw-bidder').textContent).toContain('Joint venture led by CHRA');
+      expect(container.querySelector('.tw-bidder').textContent).toContain('of 4 done');
+      await openPart(/EOI/);
+      expect(window.location.pathname).toBe('/tenders/1/5/6/doc');
       expect(container.textContent).toContain('The RFP opens once this bidder is marked Shortlisted');
+    } finally { list[0].bidders = was; }
+  });
+
+  it('lists each bidder’s progress in the summary, and the line opens that bidder’s documents', async () => {
+    const was = list[0].bidders;
+    list[0].bidders = [...was, { id: 6, display_name: 'CHRA + IC (JV)', firms: [{ institute_id: 1, name: 'CHRA', role: 'Lead' }, { institute_id: 2, name: 'IC', role: 'JV Member' }] }];
+    try {
+      await mount();
+      await click(buttons('Open')[0]);
+      const lines = [...container.querySelectorAll('.tw-bidder-lines li')];
+      expect(lines).toHaveLength(2);
+      expect(lines[1].textContent).toContain('CHRA + IC (JV)');
+      expect(lines[1].textContent).toContain('of 4 done');
+      await click(lines[1].querySelector('button'));
+      expect(window.location.pathname).toBe('/tenders/1/5/6');
     } finally { list[0].bidders = was; }
   });
 });

@@ -6,6 +6,8 @@ import { BIDDER_STATUSES, leadOf } from './common.js';
 import Select from '../ui/Select.jsx';
 import { CV_FORMATS } from '../../reports/cv.jsx';
 import { todayISO, formatCvDate } from '../../reports/cvDate.js';
+import { bidderParts, partsDone } from './bidderFlow.js';
+import { submitProblems, packFigures } from './pack.js';
 
 const FIELD_TAG = { detailed_tasks: 'Tasks', key_qualifications: 'Qualifications', adequacy: 'Adequacy', activities: 'Activities' };
 
@@ -48,7 +50,7 @@ function SavedDocs({ docs, bidderId, kind, onDownload, onRemove }) {
 export default function SubmitStep({ tender, busy, variants, advanced = false, docFamily, setDocFamily,
                                      onPrepareReport, onMakeCVs, onSetBidderStatus, docs = [], onDownloadDoc, onRemoveDoc,
                                      onAdvance, onOpenStage, onSaveVariant, footer, formsPack, history, onDownloadPack,
-                                     activeBidder, setActiveBidder }) {
+                                     activeBidder, setActiveBidder, part, setPart, forms = [], reqs = [], firmCheck }) {
   const bidders = tender.bidders || [];
   const isEOI = tender.stage === 'EOI';
   const shortlisted = bidders.filter(b => b.status === 'Shortlisted');
@@ -77,7 +79,6 @@ export default function SubmitStep({ tender, busy, variants, advanced = false, d
   // One bidder at a time: with several, a tab picks whose documents are shown, so a block is never another bidder's.
   const current = bidders.find(b => b.id === activeBidder) || bidders[0];
   const shownBidders = bidders.length > 1 && current ? [current] : bidders;
-  const documentCount = (b) => ['EOI', 'RFP'].filter(k => docs.some(d => d.bidder_id === b.id && d.kind === k)).length;
 
   const firmIds = [...new Set(bidders.flatMap(b => (b.firms || []).map(f => f.institute_id)))];
   const firmName = (id) => bidders.flatMap(b => b.firms || []).find(f => f.institute_id === id);
@@ -92,41 +93,22 @@ export default function SubmitStep({ tender, busy, variants, advanced = false, d
         it is known.
       </p>
 
-      {formsPack}
-
-      {bidders.length > 1 && (
-        <div className="tw-seg" role="group" aria-label="Whose documents" style={{ marginBottom: 14 }}>
-          {bidders.map(b => (
-            <button key={b.id} type="button" aria-pressed={b.id === current?.id} onClick={() => setActiveBidder?.(b.id)}>
-              {b.display_name}
-              <span className="tw-seg-n">{b.status && b.status !== 'Preparing' ? b.status : `${documentCount(b)} saved`}</span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="tw-section-head" style={{ marginBottom: 14 }}>
-        <label htmlFor="tender-doc-format" className="tw-section-title" style={{ fontWeight: 600 }}>
-          Format the client asks for</label>
-        {/* The client dictates the format, so it is chosen rather than fixed by
-            the stage — the same choice the Reports menu offers. */}
-        <Select id="tender-doc-format" className="tw-in" style={{ width: 'auto', minWidth: 240 }}
-          value={docFamily} onChange={e => setDocFamily(e.target.value)}>
-          {REPORT_CATALOG.map(fam => <option key={fam.id} value={fam.id}>{fam.label}</option>)}
-        </Select>
-      </div>
-
       {shownBidders.map(b => {
         const lead = leadOf(b);
         const n = cvCount(b);
+        const parts = bidderParts(tender, b, docs, forms);
+        // Opens on the first part still to do, unless one was chosen (or is in the address).
+        const firstOpen = parts.find(x => !x.done && (x.key !== 'forms' || packFigures(forms, []).formsOn > 0))?.key || 'pack';
+        const here = parts.some(x => x.key === part) ? part : firstOpen;
+        const stageSaved = docs.some(d => d.bidder_id === b.id && d.kind === tender.stage);
         return (
           <div key={b.id} className="tw-bidder">
             <div className="tw-bidder-head">
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="tw-bidder-name">{b.display_name}</div>
-                {b.firms.length > 1 && (
-                  <div className="tw-bidder-firms">Joint venture led by {lead?.name}</div>
-                )}
+                <div className="tw-bidder-firms">
+                  {b.firms.length > 1 ? `Joint venture led by ${lead?.name} · ` : ''}{partsDone(parts)} of {parts.length} done
+                </div>
               </div>
               <span className="tw-hint">Result</span>
               <Select className="tw-in" style={{ width: 'auto', minWidth: 150 }} aria-label={`Result for ${b.display_name}`}
@@ -136,117 +118,151 @@ export default function SubmitStep({ tender, busy, variants, advanced = false, d
               </Select>
             </div>
 
-            {isEOI && (
-              <div className="tw-doc">
-                <span className="tw-doc-name">EOI</span>
-                <span className="tw-doc-what">
-                  {b.firms.length > 1
-                    ? 'Built from every partner’s experience, lead first.'
-                    : `Built from ${lead?.acronym || lead?.name || 'the firm'}’s experience.`}
-                </span>
-                <Btn className={`btn btn-sm ${docs.some(d => d.bidder_id === b.id && d.kind === 'EOI') ? 'btn-secondary' : 'btn-primary'}`}
-                  onClick={() => onPrepareReport(tender, 'EOI', b, docFamily)}>
-                  {docs.some(d => d.bidder_id === b.id && d.kind === 'EOI') ? 'Build it again →' : 'Build the EOI →'}</Btn>
-              </div>
+            <div className="tw-seg" role="group" aria-label="Parts of this bidder’s documents" style={{ margin: '10px 0' }}>
+              {parts.map(x => (
+                <button key={x.key} type="button" aria-pressed={x.key === here} onClick={() => setPart?.(x.key)}>
+                  {x.done && <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 14, marginRight: 4 }}>check</span>}
+                  {x.label}<span className="tw-seg-n">{x.summary}</span>
+                </button>
+              ))}
+            </div>
+
+            {here === 'forms' && formsPack}
+
+            {here === 'cvs' && (
+              <>
+                <div className="tw-doc">
+                  <span className="tw-doc-name">CV pack</span>
+                  <span className="tw-doc-what">
+                    {n ? `${n} CV${n === 1 ? '' : 's'} from the Team step${b.firms.length > 1 ? `, in ${lead?.acronym || lead?.name}’s wording` : ''}.`
+                      : 'Nobody on this bidder’s team yet.'}
+                  </span>
+                  <Btn className="btn btn-secondary btn-sm" disabled={busy || !n} onClick={() => onMakeCVs(b, 'print', !noLetters[b.id], { date: dateOf(b), style: cvDateStyle })}>
+                    Print</Btn>
+                  <Btn className="btn btn-secondary btn-sm" disabled={busy || !n} onClick={() => onMakeCVs(b, 'word', !noLetters[b.id], { date: dateOf(b), style: cvDateStyle })}>
+                    Word</Btn>
+                </div>
+                <div className="tw-opts-body" style={{ marginTop: 8 }}>
+                  <span className="tw-hint" title="Set on the Notice step">{formatLabel}</span>
+                  <label className="tw-hint" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}
+                    title="Printed on the signature line of every CV in the pack. Clear it to leave the line blank.">
+                    CV date
+                    <input type="date" className="tw-in" style={{ width: 'auto' }} aria-label={`CV date for ${b.display_name}`}
+                      value={dateOf(b)} onChange={e => setCvDate(d => ({ ...d, [b.id]: e.target.value }))} />
+                    <Select className="tw-in" style={{ width: 'auto' }} aria-label="How the CV date is written"
+                      value={cvDateStyle} onChange={e => setCvDateStyle(e.target.value)}>
+                      <option value="bs">BS</option>
+                      <option value="ad">AD</option>
+                    </Select>
+                    {dateOf(b) && <span style={{ color: 'var(--text3)' }}>→ {formatCvDate(dateOf(b), cvDateStyle)}</span>}
+                  </label>
+                  <label className="tw-hint" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}
+                    title="Each CV followed by the experience letter of each firm of ours it lists">
+                    <input type="checkbox" checked={!noLetters[b.id]} onChange={e => setNoLetters(x => ({ ...x, [b.id]: !e.target.checked }))} />
+                    Experience letters
+                  </label>
+                </div>
+              </>
             )}
-            {isEOI && <SavedDocs docs={docs} bidderId={b.id} kind="EOI" onDownload={onDownloadDoc} onRemove={onRemoveDoc} />}
 
-            {rfpOpen(b) ? (
-            <div className={`tw-doc`}>
-              <span className="tw-doc-name">RFP</span>
-              <span className="tw-doc-what">
-                {rfpOpen(b)
-                  ? (isEOI ? 'The technical proposal, set up the same way.'
-                           : 'The technical proposal, set up for this bidder.')
-                  : 'Opens once this bidder is marked Shortlisted — a proposal is only invited from a bidder that got through the EOI.'}
-              </span>
-              <Btn className={`btn btn-sm ${isEOI ? 'btn-secondary' : 'btn-primary'}`} disabled={!rfpOpen(b)}
-                onClick={() => onPrepareReport(tender, 'RFP', b, docFamily)}>
-                {docs.some(d => d.bidder_id === b.id && d.kind === 'RFP') ? 'Build it again →' : 'Build the RFP →'}</Btn>
-            </div>
-            ) : <p className="tw-hint" style={{ margin: '6px 0' }}>The RFP opens once this bidder is marked Shortlisted.</p>}
-            <SavedDocs docs={docs} bidderId={b.id} kind="RFP" onDownload={onDownloadDoc} onRemove={onRemoveDoc} />
+            {here === 'doc' && (
+              <>
+                <div className="tw-section-head" style={{ marginBottom: 10 }}>
+                  <label htmlFor="tender-doc-format" className="tw-section-title" style={{ fontWeight: 600 }}>
+                    Format the client asks for</label>
+                  {/* The client dictates the format, so it is chosen rather than fixed by
+                      the stage — the same choice the Reports menu offers. */}
+                  <Select id="tender-doc-format" className="tw-in" style={{ width: 'auto', minWidth: 240 }}
+                    value={docFamily} onChange={e => setDocFamily(e.target.value)}>
+                    {REPORT_CATALOG.map(fam => <option key={fam.id} value={fam.id}>{fam.label}</option>)}
+                  </Select>
+                </div>
+                {isEOI && (
+                  <div className="tw-doc">
+                    <span className="tw-doc-name">EOI</span>
+                    <span className="tw-doc-what">
+                      {b.firms.length > 1
+                        ? 'Built from every partner’s experience, lead first.'
+                        : `Built from ${lead?.acronym || lead?.name || 'the firm'}’s experience.`}
+                    </span>
+                    <Btn className={`btn btn-sm ${docs.some(d => d.bidder_id === b.id && d.kind === 'EOI') ? 'btn-secondary' : 'btn-primary'}`}
+                      onClick={() => onPrepareReport(tender, 'EOI', b, docFamily)}>
+                      {docs.some(d => d.bidder_id === b.id && d.kind === 'EOI') ? 'Build it again →' : 'Build the EOI →'}</Btn>
+                  </div>
+                )}
+                {isEOI && <SavedDocs docs={docs} bidderId={b.id} kind="EOI" onDownload={onDownloadDoc} onRemove={onRemoveDoc} />}
 
-            <div className="tw-doc">
-              <span className="tw-doc-name">CV pack</span>
-              <span className="tw-doc-what">
-                {n ? `${n} CV${n === 1 ? '' : 's'} from the Team step${b.firms.length > 1 ? `, in ${lead?.acronym || lead?.name}’s wording` : ''}.`
-                  : 'Nobody on this bidder’s team yet.'}
-              </span>
-              <Btn className="btn btn-secondary btn-sm" disabled={busy || !n} onClick={() => onMakeCVs(b, 'print', !noLetters[b.id], { date: dateOf(b), style: cvDateStyle })}>
-                Print</Btn>
-              <Btn className="btn btn-secondary btn-sm" disabled={busy || !n} onClick={() => onMakeCVs(b, 'word', !noLetters[b.id], { date: dateOf(b), style: cvDateStyle })}>
-                Word</Btn>
-            </div>
-            <div className="tw-doc">
-              <span className="tw-doc-name">Pack</span>
-              <span className="tw-doc-what">The CV pack and the saved {tender.stage}, with a note of where each form stands, as one zip.</span>
-              <Btn className="btn btn-primary btn-sm" disabled={busy} onClick={() => onDownloadPack(b)}>Download pack (zip)</Btn>
-            </div>
-            <details className="tw-opts">
-              <summary>More for this bidder <span className="tw-hint">· other reports, CV date and letters</span></summary>
-            <div className="tw-doc">
-              <span className="tw-doc-name">Reports</span>
-              <span className="tw-doc-what">Open another report for this bidder, set up from this notice.</span>
-              <Btn className="btn btn-secondary btn-sm" onClick={() => onPrepareReport(tender, tender.stage, b, 'detailed')}>Detailed experience</Btn>
-              <Btn className="btn btn-secondary btn-sm" onClick={() => onPrepareReport(tender, tender.stage, b, 'firmwise')}>Firm-wise summary</Btn>
-            </div>
-            <details className="tw-opts">
-              <summary>CV options <span className="tw-hint">· {formatLabel} · dated {formatCvDate(dateOf(b), cvDateStyle) || 'blank'}{noLetters[b.id] ? ' · no letters' : ' · with letters'}</span></summary>
-              <div className="tw-opts-body">
-              <span className="tw-hint" title="Set on the Notice step">{formatLabel}</span>
-              <label className="tw-hint" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}
-                title="Printed on the signature line of every CV in the pack. Clear it to leave the line blank.">
-                CV date
-                <input type="date" className="tw-in" style={{ width: 'auto' }} aria-label={`CV date for ${b.display_name}`}
-                  value={dateOf(b)} onChange={e => setCvDate(d => ({ ...d, [b.id]: e.target.value }))} />
-                <Select className="tw-in" style={{ width: 'auto' }} aria-label="How the CV date is written"
-                  value={cvDateStyle} onChange={e => setCvDateStyle(e.target.value)}>
-                  <option value="bs">BS</option>
-                  <option value="ad">AD</option>
-                </Select>
-                {dateOf(b) && <span style={{ color: 'var(--text3)' }}>→ {formatCvDate(dateOf(b), cvDateStyle)}</span>}
-              </label>
-              <label className="tw-hint" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}
-                title="Each CV followed by the experience letter of each firm of ours it lists">
-                <input type="checkbox" checked={!noLetters[b.id]} onChange={e => setNoLetters(x => ({ ...x, [b.id]: !e.target.checked }))} />
-                Experience letters
-              </label>
-              </div>
-            </details>
-            </details>
+                {rfpOpen(b) ? (
+                  <div className="tw-doc">
+                    <span className="tw-doc-name">RFP</span>
+                    <span className="tw-doc-what">
+                      {isEOI ? 'The technical proposal, set up the same way.' : 'The technical proposal, set up for this bidder.'}
+                    </span>
+                    <Btn className={`btn btn-sm ${isEOI ? 'btn-secondary' : 'btn-primary'}`}
+                      onClick={() => onPrepareReport(tender, 'RFP', b, docFamily)}>
+                      {docs.some(d => d.bidder_id === b.id && d.kind === 'RFP') ? 'Build it again →' : 'Build the RFP →'}</Btn>
+                  </div>
+                ) : <p className="tw-hint" style={{ margin: '6px 0' }}>The RFP opens once this bidder is marked Shortlisted.</p>}
+                <SavedDocs docs={docs} bidderId={b.id} kind="RFP" onDownload={onDownloadDoc} onRemove={onRemoveDoc} />
+
+                <div className="tw-doc">
+                  <span className="tw-doc-name">Reports</span>
+                  <span className="tw-doc-what">Open another report for this bidder, set up from this notice.</span>
+                  <Btn className="btn btn-secondary btn-sm" onClick={() => onPrepareReport(tender, tender.stage, b, 'detailed')}>Detailed experience</Btn>
+                  <Btn className="btn btn-secondary btn-sm" onClick={() => onPrepareReport(tender, tender.stage, b, 'firmwise')}>Firm-wise summary</Btn>
+                </div>
+              </>
+            )}
+
+            {here === 'pack' && (
+              <>
+                {firmCheck}
+                {(() => {
+                  const open = submitProblems(forms, reqs);
+                  return open.length
+                    ? <ul className="tw-hint" aria-label="Still open" style={{ margin: '8px 0' }}>{open.map(x => <li key={x}>{x}</li>)}</ul>
+                    : <p className="tw-hint" style={{ margin: '8px 0' }}>Nothing open: every switched-on form is approved and every mandatory item is met.</p>;
+                })()}
+                <div className="tw-doc">
+                  <span className="tw-doc-name">Pack</span>
+                  <span className="tw-doc-what">
+                    The CV pack and the saved {tender.stage}{stageSaved ? '' : ' (not built yet)'}, with a note of where each form stands, as one zip.
+                  </span>
+                  <Btn className="btn btn-primary btn-sm" disabled={busy} onClick={() => onDownloadPack(b)}>Download pack (zip)</Btn>
+                </div>
+                {isEOI && (
+                  <section className="tw-section" style={{ marginTop: 20 }}>
+                    <div className="tw-section-head">
+                      <h3 className="tw-section-title">After the shortlist</h3>
+                    </div>
+                    {tender.led_to?.length > 0 ? (
+                      <div className="tw-hint" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                        This EOI has already gone to RFP.
+                        {tender.led_to.map(c => (
+                          <Btn key={c.id} className="btn btn-secondary btn-sm" onClick={() => onOpenStage(c.id)}>
+                            Open the {c.stage} →</Btn>
+                        ))}
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+                        <Btn className="btn btn-primary btn-sm" disabled={busy || !shortlisted.length} onClick={onAdvance}>
+                          {shortlisted.length
+                            ? `Take ${shortlisted.length === 1 ? shortlisted[0].display_name : `the ${shortlisted.length} shortlisted bidders`} to RFP →`
+                            : 'Take the shortlisted bidders to RFP →'}</Btn>
+                        <span className="tw-hint">
+                          {shortlisted.length
+                            ? 'Creates the RFP stage with the same notice, trades, posts and teams. The EOI stays as submitted.'
+                            : 'Mark a bidder Shortlisted above first.'}
+                        </span>
+                      </div>
+                    )}
+                  </section>
+                )}
+              </>
+            )}
           </div>
         );
       })}
-
-      {isEOI && (
-        <section className="tw-section" style={{ marginTop: 20 }}>
-          <div className="tw-section-head">
-            <h3 className="tw-section-title">After the shortlist</h3>
-          </div>
-          {tender.led_to?.length > 0 ? (
-            <div className="tw-hint" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              This EOI has already gone to RFP.
-              {tender.led_to.map(c => (
-                <Btn key={c.id} className="btn btn-secondary btn-sm" onClick={() => onOpenStage(c.id)}>
-                  Open the {c.stage} →</Btn>
-              ))}
-            </div>
-          ) : (
-            <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-              <Btn className="btn btn-primary btn-sm" disabled={busy || !shortlisted.length} onClick={onAdvance}>
-                {shortlisted.length
-                  ? `Take ${shortlisted.length === 1 ? shortlisted[0].display_name : `the ${shortlisted.length} shortlisted bidders`} to RFP →`
-                  : 'Take the shortlisted bidders to RFP →'}</Btn>
-              <span className="tw-hint">
-                {shortlisted.length
-                  ? 'Creates the RFP stage with the same notice, trades, posts and teams. The EOI stays as submitted.'
-                  : 'Mark a bidder Shortlisted above first.'}
-              </span>
-            </div>
-          )}
-        </section>
-      )}
 
       {advanced && <details className="tw-more" style={{ marginTop: 10 }}>
         <summary>CV wording library{library.length ? ` (${library.length})` : ''}</summary>

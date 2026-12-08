@@ -19,6 +19,7 @@ import CopyTender from './CopyTender.jsx';
 import FormsPack from './FormsPack.jsx';
 import EoiLetters from './EoiLetters.jsx';
 import TenderHistory from './TenderHistory.jsx';
+import { bidderParts, partsDone, PART_KEYS } from './bidderFlow.js';
 import { buildPackZip } from './packZip.js';
 import { submitProblems, packNote } from './pack.js';
 import { saveAs } from 'file-saver';
@@ -47,6 +48,8 @@ export default function TenderWorkspace({ tenderId, startAt, clients, institutes
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [activeBidder, setActiveBidder] = useState(null);
+  // Which part of the bidder's documents is open (forms, cvs, doc, pack); null = the first one still to do.
+  const [part, setPart] = useState(null);
   // One format per notice: every bidder answers it in the format the client set.
   const [docFamily, setDocFamily] = useState(null);
   const [copying, setCopying] = useState(false);
@@ -159,7 +162,14 @@ export default function TenderWorkspace({ tenderId, startAt, clients, institutes
     // Normally where the work stands; a fresh copy opens on its notice instead,
     // since its reference number and deadline are the first thing it lacks.
     load(tenderId, { chooseStep: !startAt })
-      .then(() => { if (startAt) setStep(startAt); })
+      .then((t) => {
+        if (startAt) setStep(startAt);
+        // /tenders/<id>/<step>/<bidder>: which bidder's flow the address points at.
+        const fromAddress = Number(window.location.pathname.split('/')[4]);
+        if (fromAddress && (t?.bidders || []).some(b => b.id === fromAddress)) setActiveBidder(fromAddress);
+        const partFromAddress = window.location.pathname.split('/')[5];
+        if (PART_KEYS.includes(partFromAddress)) setPart(partFromAddress);
+      })
       .catch(e => setErr(e.message || 'Could not open the tender.'));
   }, [tenderId, startAt, load]);
 
@@ -167,9 +177,11 @@ export default function TenderWorkspace({ tenderId, startAt, clients, institutes
   // this history entry, it does not add one, so Back still goes to the list.
   useEffect(() => {
     if (!tender?.id || !window.location.pathname.startsWith('/tenders')) return;
-    const url = step >= 1 ? `/tenders/${tender.id}/${step}` : `/tenders/${tender.id}`;
+    const perBidder = (step === 4 || step === 5) && (tender.bidders || []).length > 1 && activeBidder;
+    const onParts = step === 5 && activeBidder && part;
+    const url = step >= 1 ? `/tenders/${tender.id}/${step}${perBidder || onParts ? `/${activeBidder}` : ''}${onParts ? `/${part}` : ''}` : `/tenders/${tender.id}`;
     if (url !== window.location.pathname) window.history.replaceState(window.history.state, '', url);
-  }, [tender?.id, step]);
+  }, [tender?.id, step, activeBidder, part, tender?.bidders]);
 
   if (!tender) {
     return (
@@ -359,6 +371,9 @@ export default function TenderWorkspace({ tenderId, startAt, clients, institutes
 
   const steps = railSteps(tender);
   const go = (n) => { if (n === 0 || (steps[n - 1] && !steps[n - 1].locked)) { setStep(n); window.scrollTo?.({ top: 0 }); } };
+  /** Open a step, and with it whose flow: Team and Documents belong to one bidder each. */
+  const goTo = (n, bidder) => { if (bidder) setActiveBidder(bidder.id); setPart(null); go(n); };
+  const railItems = railItemsFor(tender, steps, docs, forms);
 
   /** The bar at the foot of every step: back, a note, and the way on. */
   const footer = ({ primary, primaryDisabled, note } = {}) => (
@@ -424,7 +439,7 @@ export default function TenderWorkspace({ tenderId, startAt, clients, institutes
         )}
       </div>
 
-      {saved && <TenderSummary tender={tender} docs={docs} forms={forms} reqs={reqs} firmGaps={firmFacts && bidderFirms(tender, firmFacts).length ? tenderGapCount(tender, firmFacts) : null} onGo={go} />}
+      {saved && <TenderSummary tender={tender} docs={docs} forms={forms} reqs={reqs} firmGaps={firmFacts && bidderFirms(tender, firmFacts).length ? tenderGapCount(tender, firmFacts) : null} onGo={(n, bidderId) => goTo(n, bidderId ? bidders.find(b => b.id === bidderId) : null)} />}
 
       {copying && (
         <CopyTender tender={tender} token={token} onClose={() => setCopying(false)}
@@ -441,23 +456,27 @@ export default function TenderWorkspace({ tenderId, startAt, clients, institutes
               <span className="tw-step-sum">What to do next</span>
             </button></li>
           )}
-          {steps.map((s, i) => (
-            <li key={s.label}>
-              <button type="button" disabled={s.locked} onClick={() => go(i + 1)}
-                className={`tw-step${step === i + 1 ? ' is-current' : ''}${s.done && step !== i + 1 ? ' is-done' : ''}`}
-                aria-current={step === i + 1 ? 'step' : undefined}
-                aria-label={`Step ${i + 1}, ${s.label}${s.done ? ', done' : ''}: ${s.locked ? s.lockedWhy : s.summary}`}
-                title={s.locked ? s.lockedWhy : `${s.label}: ${s.summary}`}>
-                <span className="tw-step-n">
-                  {s.done && step !== i + 1
-                    ? <span className="material-icons-round" style={{ fontSize: 15 }}>check</span>
-                    : i + 1}
-                </span>
-                <span className="tw-step-label">{s.label}</span>
-                <span className="tw-step-sum">{s.locked ? s.lockedWhy : s.summary}</span>
-              </button>
-            </li>
-          ))}
+          {railItems.map((it, i) => {
+            const { s, n, bidder } = it;
+            const current = step === n && (!bidder || activeBidder === bidder.id);
+            return (
+              <li key={it.key} className={bidder ? 'tw-step-bidder' : undefined}>
+                <button type="button" disabled={s.locked} onClick={() => goTo(n, bidder)}
+                  className={`tw-step${current ? ' is-current' : ''}${s.done && !current ? ' is-done' : ''}`}
+                  aria-current={current ? 'step' : undefined}
+                  aria-label={`Step ${i + 1}, ${s.label}${s.done ? ', done' : ''}: ${s.locked ? s.lockedWhy : s.summary}`}
+                  title={s.locked ? s.lockedWhy : `${s.label}: ${s.summary}`}>
+                  <span className="tw-step-n">
+                    {s.done && !current
+                      ? <span className="material-icons-round" style={{ fontSize: 15 }}>check</span>
+                      : i + 1}
+                  </span>
+                  <span className="tw-step-label">{s.label}</span>
+                  <span className="tw-step-sum">{s.locked ? s.lockedWhy : s.summary}</span>
+                </button>
+              </li>
+            );
+          })}
         </ol>
 
         <div className="tw-panel">
@@ -483,7 +502,7 @@ export default function TenderWorkspace({ tenderId, startAt, clients, institutes
               onSaveTeam={saveTeam} footer={footer} />
           )}
           {step === 5 && saved && (
-            <SubmitStep tender={tender} busy={busy} activeBidder={activeBidder} setActiveBidder={setActiveBidder} onDownloadPack={downloadPack} history={<TenderHistory events={events} />} formsPack={<><FormsPack forms={forms} canWrite={canWrite} onChange={changeForm} /><EoiLetters tender={tender} bidders={bidders.length > 1 ? bidders.filter(b => b.id === (activeBidder ?? bidders[0]?.id)) : bidders} forms={forms} token={token} canWrite={canWrite} /><FirmDataCheck tender={tender} facts={firmFacts} /></>} variants={variants} advanced={advanced} docs={docs} onDownloadDoc={downloadDoc} onRemoveDoc={removeDoc}
+            <SubmitStep tender={tender} busy={busy} activeBidder={activeBidder} setActiveBidder={setActiveBidder} onDownloadPack={downloadPack} history={<TenderHistory events={events} />} formsPack={<><FormsPack forms={forms} canWrite={canWrite} onChange={changeForm} /><EoiLetters tender={tender} bidders={bidders.length > 1 ? bidders.filter(b => b.id === (activeBidder ?? bidders[0]?.id)) : bidders} forms={forms} token={token} canWrite={canWrite} /></>} firmCheck={<FirmDataCheck tender={tender} facts={firmFacts} />} part={part} setPart={setPart} forms={forms} reqs={reqs} variants={variants} advanced={advanced} docs={docs} onDownloadDoc={downloadDoc} onRemoveDoc={removeDoc}
               docFamily={docFamily || defaultFamilyFor(tender.stage)} setDocFamily={setDocFamily}
               onPrepareReport={onPrepareReport} onMakeCVs={makeCVs} onSetBidderStatus={setBidderStatus}
               onAdvance={advance} onOpenStage={openStage} onSaveVariant={saveVariant} footer={footer} />
@@ -534,6 +553,28 @@ export function railSteps(t) {
       summary: !bidders.length ? 'Documents and results'
         : results.length ? `${results.length} of ${bidders.length} results in` : `${t.stage} and CV packs` },
   ];
+}
+
+/**
+ * What the rail shows. One bidder: the five steps. Several: the three shared steps (Notice,
+ * Requirements, Bidders), then a Team and a Documents step for each bidder, so each bidder
+ * has its own flow instead of a switch inside a page.
+ */
+export function railItemsFor(t, steps, docs = [], forms = []) {
+  const bidders = t.bidders || [];
+  if (bidders.length < 2) return steps.map((s, i) => ({ key: s.label, n: i + 1, bidder: null, s }));
+  const out = steps.slice(0, 3).map((s, i) => ({ key: s.label, n: i + 1, bidder: null, s }));
+  for (const b of bidders) {
+    const tp = teamProgress(t.positions || [], t.people || [], b.id);
+    const teamDone = tp.needed ? tp.filled >= tp.needed : tp.people > 0;
+    out.push({ key: `team-${b.id}`, n: 4, bidder: b, s: { label: `${b.display_name} · Team`, done: teamDone, locked: steps[3].locked, lockedWhy: steps[3].lockedWhy,
+      summary: tp.needed ? `${tp.filled}/${tp.needed} posts filled` : `${tp.people} proposed` } });
+    const parts = bidderParts(t, b, docs, forms);
+    const result = b.status && b.status !== 'Preparing';
+    out.push({ key: `docs-${b.id}`, n: 5, bidder: b, s: { label: `${b.display_name} · Documents`, done: !!result, locked: steps[4].locked, lockedWhy: steps[4].lockedWhy,
+      summary: result ? `${b.status} · ${partsDone(parts)} of ${parts.length} done` : `${partsDone(parts)} of ${parts.length} done` } });
+  }
+  return out;
 }
 
 /** Open a tender where its work actually stands, not always at the top. */

@@ -422,20 +422,7 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
         </div>
       )}
 
-      {bidders.length > 1 && (
-        <div className="tw-seg" role="group" aria-label="Whose team" style={{ marginBottom: 16 }}>
-          {bidders.map(b => {
-            const pr = progress(b);
-            return (
-              <button key={b.id} type="button" aria-pressed={b.id === activeBidder}
-                onClick={() => setActiveBidder(b.id)}>
-                {b.display_name}
-                <span className="tw-seg-n">{pr.needed ? `${pr.filled}/${pr.needed}` : pr.people}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+      {bidders.length > 1 && active && <h3 className="tw-section-title" style={{ margin: '0 0 12px' }}>{active.display_name}</h3>}
 
       {positions.length === 0 && (
         <div className="tw-empty" style={{ marginBottom: 12 }}>
