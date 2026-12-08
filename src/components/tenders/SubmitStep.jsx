@@ -85,7 +85,7 @@ export default function SubmitStep({ tender, busy, variants, advanced = false, d
   const library = variants.filter(v => !v.institute_id || firmIds.includes(v.institute_id));
 
   return (
-    <>
+    <div className="jx jx-docs">
       <h2 className="tw-panel-title">Submit</h2>
       <p className="tw-panel-lede">
         Build each bidder&apos;s documents. The {isEOI ? 'EOI' : 'RFP'} opens in Reports already set up for
@@ -118,7 +118,7 @@ export default function SubmitStep({ tender, busy, variants, advanced = false, d
               </Select>
             </div>
 
-            <div className="tw-seg" role="group" aria-label="Parts of this bidder’s documents" style={{ margin: '10px 0' }}>
+            <div className="tw-seg jx-parts" role="group" aria-label="Parts of this bidder’s documents">
               {parts.map(x => (
                 <button key={x.key} type="button" aria-pressed={x.key === here} onClick={() => setPart?.(x.key)}>
                   {x.done && <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 14, marginRight: 4 }}>check</span>}
@@ -302,7 +302,7 @@ export default function SubmitStep({ tender, busy, variants, advanced = false, d
           onClose={() => setVariantModal(null)}
           onSave={async (form) => { await onSaveVariant(form, variantModal.data); setVariantModal(null); }} />
       )}
-    </>
+    </div>
   );
 }
 

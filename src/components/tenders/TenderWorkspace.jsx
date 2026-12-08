@@ -480,7 +480,7 @@ export default function TenderWorkspace({ tenderId, startAt, clients, institutes
         </ol>
 
 
-        <div className="tw-panel">
+        <div className="tw-panel jx">
           {bidders.length > 1 && (step === 4 || step === 5) && (
             <div className="tw-seg tw-bidder-bar" role="group" aria-label="Whose work" style={{ marginBottom: 14 }}>
               <span className="tw-hint" style={{ alignSelf: 'center', marginRight: 6 }}>Bidder</span>

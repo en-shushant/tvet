@@ -129,7 +129,7 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
       </div>
 
       <div className="form-group">
-        <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 6 }}>Client’s address and contacts</div>
+        <div className="tw-section-head"><h3 className="tw-section-title">Client’s address and contacts</h3></div>
         <div className="tw-grid-2">
           <MdTextField label="Full address of client" value={form.client_address || ''} onChange={e => set('client_address', e.target.value)} />
           <MdTextField label="Telephone no." value={form.client_phone || ''} onChange={e => set('client_phone', e.target.value)} />
@@ -142,7 +142,7 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
       </div>
 
       <div className="form-group">
-        <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 6 }}>Letters are addressed to</div>
+        <div className="tw-section-head"><h3 className="tw-section-title">Letters are addressed to</h3></div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
           <MdTextField label="Position" value={form.letter_to_title || ''} placeholder="The Project Director"
             onChange={e => set('letter_to_title', e.target.value)} />
