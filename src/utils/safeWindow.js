@@ -48,23 +48,36 @@ export function writeSafeDocument(win, html) {
 }
 
 /** Open a blank tab right now (inside the click), to be filled once the page is built; browsers block a tab opened after a wait. */
-export function openPendingWindow(message = 'Preparing…') {
-  const w = window.open('', '_blank');
-  if (w) writeSafeDocument(w, `<!doctype html><html><head><title>${message}</title></head><body style="font:16px sans-serif;padding:24px;color:#555">${message}</body></html>`);
-  return w;
+export function openPendingWindow() {
+  return window.open('', '_blank');
 }
 
-/** Print a written window once its pictures have loaded (or after a few seconds), so it never prints blank or hangs. */
-export function printWhenReady(win, maxMs = 6000) {
+/**
+ * Show a built page in a tab opened by openPendingWindow(), as a page of its own (a blob address), not written
+ * into the blank tab: such a tab scrolls, prints and saves as PDF like any other. Scripts stay forbidden.
+ */
+export function showHtml(win, html) {
+  if (!win) return null;
+  const url = URL.createObjectURL(new Blob([withNoScriptPolicy(html)], { type: 'text/html' }));
+  win.location.href = url;
+  setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
+  return win;
+}
+
+/** Print a shown page once it and its pictures have loaded (or after a few seconds), so it never prints blank or hangs. */
+export function printWhenReady(win, maxMs = 8000) {
   if (!win) return;
-  let done = false;
-  const go = () => { if (done) return; done = true; try { win.focus?.(); win.print(); } catch { /* window closed */ } };
-  const imgs = [...(win.document?.images || [])].filter(i => !i.complete);
-  if (!imgs.length) { setTimeout(go, 200); return; }
-  let left = imgs.length;
-  const one = () => { if (--left <= 0) setTimeout(go, 100); };
-  imgs.forEach(i => { i.addEventListener('load', one); i.addEventListener('error', one); });
-  setTimeout(go, maxMs);
+  const started = Date.now();
+  const tick = () => {
+    try {
+      if (win.closed) return;
+      const d = win.document;
+      const ready = String(win.location.href).startsWith('blob:') && d.readyState === 'complete' && [...d.images].every(i => i.complete);
+      if (ready || Date.now() - started > maxMs) { win.focus?.(); win.print(); return; }
+    } catch { /* not readable yet */ }
+    setTimeout(tick, 200);
+  };
+  setTimeout(tick, 300);
 }
 
 /** Open a new tab and write a page into it safely. */

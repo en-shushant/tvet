@@ -8,7 +8,7 @@ import { FIRM_FORMATS, DEFAULT_FORMAT, LETTER_KINDS, letterFor, lettersFor } fro
 import { buildLetterDocx } from '../../utils/eoiLettersDocx.js';
 import { buildPackZip } from './packZip.js';
 import { letterPrintHTML, printDocument } from '../../utils/eoiLettersPrint.js';
-import { openPendingWindow, writeSafeDocument, printWhenReady } from '../../utils/safeWindow.js';
+import { openPendingWindow, showHtml, printWhenReady } from '../../utils/safeWindow.js';
 
 /**
  * The POA, declarations and ethics letters for each bidder: worded from the notice and
@@ -53,7 +53,7 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
   const make = (b, kind) => buildLetterDocx({ letter: { kind, ...textOf(b, kind) }, tender, firms: firmsOf(b), date, sign: withSign, stamp: withStamp });
   const section = (b, kind) => letterPrintHTML({ letter: { kind, ...textOf(b, kind) }, tender, firms: firmsOf(b), date, sign: withSign, stamp: withStamp });
   // PDF: the browser's own print, which saves as PDF; the tab opens in the click so it is not blocked.
-  const pdf = (b, kinds, title) => { const w = openPendingWindow('Preparing the letters…'); if (!w) { setErr('Allow pop-ups to get the PDF.'); return; } writeSafeDocument(w, printDocument(kinds.map(k => section(b, k)), title)); printWhenReady(w); };
+  const pdf = (b, kinds, title) => { const w = openPendingWindow(); if (!w) { setErr('Allow pop-ups to get the PDF.'); return; } showHtml(w, printDocument(kinds.map(k => section(b, k)), title)); printWhenReady(w); };
   const one = async (b, kind) => { setBusy(true); setErr(''); try { saveAs(await make(b, kind), fileName(b, kind)); } catch (e) { setErr(e.message || 'Could not build that letter.'); } finally { setBusy(false); } };
   const all = async (b) => {
     setBusy(true); setErr('');
