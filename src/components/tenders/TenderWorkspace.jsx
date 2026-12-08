@@ -373,7 +373,7 @@ export default function TenderWorkspace({ tenderId, startAt, clients, institutes
   const go = (n) => { if (n === 0 || (steps[n - 1] && !steps[n - 1].locked)) { setStep(n); window.scrollTo?.({ top: 0 }); } };
   /** Open a step, and with it whose flow: Team and Documents belong to one bidder each. */
   const goTo = (n, bidder) => { if (bidder) setActiveBidder(bidder.id); setPart(null); go(n); };
-  const railItems = railItemsFor(tender, steps, docs, forms);
+  const railItems = railItemsFor(tender, steps, docs, forms, activeBidder);
 
   /** The bar at the foot of every step: back, a note, and the way on. */
   const footer = ({ primary, primaryDisabled, note } = {}) => (
@@ -479,7 +479,19 @@ export default function TenderWorkspace({ tenderId, startAt, clients, institutes
           })}
         </ol>
 
+
         <div className="tw-panel">
+          {bidders.length > 1 && (step === 4 || step === 5) && (
+            <div className="tw-seg tw-bidder-bar" role="group" aria-label="Whose work" style={{ marginBottom: 14 }}>
+              <span className="tw-hint" style={{ alignSelf: 'center', marginRight: 6 }}>Bidder</span>
+              {bidderBar(tender, docs, forms).map(({ b, team, docs: d }) => (
+                <button key={b.id} type="button" aria-pressed={b.id === (activeBidder ?? bidders[0]?.id)}
+                  onClick={() => { setActiveBidder(b.id); setPart(null); }}>
+                  {b.display_name}<span className="tw-seg-n">team {team} · docs {d}</span>
+                </button>
+              ))}
+            </div>
+          )}
           <ErrorBanner msg={err} onDismiss={() => setErr('')} />
           {step === 0 && saved && <ChecklistHome tender={tender} steps={steps} onOpen={go} advanced={advanced} onAdvanced={setAdvanced} />}
           {step === 1 && (
@@ -560,21 +572,31 @@ export function railSteps(t) {
  * Requirements, Bidders), then a Team and a Documents step for each bidder, so each bidder
  * has its own flow instead of a switch inside a page.
  */
-export function railItemsFor(t, steps, docs = [], forms = []) {
+export function railItemsFor(t, steps, docs = [], forms = [], activeId = null) {
   const bidders = t.bidders || [];
-  if (bidders.length < 2) return steps.map((s, i) => ({ key: s.label, n: i + 1, bidder: null, s }));
-  const out = steps.slice(0, 3).map((s, i) => ({ key: s.label, n: i + 1, bidder: null, s }));
-  for (const b of bidders) {
+  const plain = steps.map((s, i) => ({ key: s.label, n: i + 1, bidder: null, s }));
+  if (bidders.length < 2) return plain;
+  // Several bidders: the same five steps, but Team and Documents speak for the bidder chosen in the bar below.
+  const b = bidders.find(x => x.id === activeId) || bidders[0];
+  const tp = teamProgress(t.positions || [], t.people || [], b.id);
+  const parts = bidderParts(t, b, docs, forms);
+  const result = b.status && b.status !== 'Preparing';
+  return [
+    ...plain.slice(0, 3),
+    { key: 'team', n: 4, bidder: b, s: { ...steps[3], done: tp.needed ? tp.filled >= tp.needed : tp.people > 0,
+      summary: tp.needed ? `${tp.filled}/${tp.needed} posts filled` : `${tp.people} proposed` } },
+    { key: 'docs', n: 5, bidder: b, s: { ...steps[4], label: 'Documents', done: !!result,
+      summary: `${partsDone(parts)} of ${parts.length} done${result ? ` · ${b.status}` : ''}` } },
+  ];
+}
+
+/** One line per bidder for the bar under the rail: its name and how far its team and documents are. */
+export function bidderBar(t, docs = [], forms = []) {
+  return (t.bidders || []).map(b => {
     const tp = teamProgress(t.positions || [], t.people || [], b.id);
-    const teamDone = tp.needed ? tp.filled >= tp.needed : tp.people > 0;
-    out.push({ key: `team-${b.id}`, n: 4, bidder: b, s: { label: `${b.display_name} · Team`, done: teamDone, locked: steps[3].locked, lockedWhy: steps[3].lockedWhy,
-      summary: tp.needed ? `${tp.filled}/${tp.needed} posts filled` : `${tp.people} proposed` } });
     const parts = bidderParts(t, b, docs, forms);
-    const result = b.status && b.status !== 'Preparing';
-    out.push({ key: `docs-${b.id}`, n: 5, bidder: b, s: { label: `${b.display_name} · Documents`, done: !!result, locked: steps[4].locked, lockedWhy: steps[4].lockedWhy,
-      summary: result ? `${b.status} · ${partsDone(parts)} of ${parts.length} done` : `${partsDone(parts)} of ${parts.length} done` } });
-  }
-  return out;
+    return { b, team: tp.needed ? `${tp.filled}/${tp.needed}` : `${tp.people}`, docs: `${partsDone(parts)}/${parts.length}` };
+  });
 }
 
 /** Open a tender where its work actually stands, not always at the top. */

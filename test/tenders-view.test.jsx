@@ -176,14 +176,15 @@ describe('the summary above every step, and the saved EOI', () => {
     try {
       await mount();
       await click(buttons('Open')[0]);
-      await click([...container.querySelectorAll('.tw-rail .tw-step')].find(b => /WLTTI · Documents/.test(b.textContent)));
+      await click([...container.querySelectorAll('.tw-rail .tw-step')].find(b => /Documents/.test(b.textContent)));
       expect(window.location.pathname).toBe('/tenders/1/5/5');
       expect(container.querySelectorAll('.tw-bidder')).toHaveLength(1);
       expect(container.querySelector('.tw-bidder').textContent).toContain('WLTTI');
       const rail = [...container.querySelectorAll('.tw-rail .tw-step-label')].map(l => l.textContent);
-      expect(rail).toEqual(expect.arrayContaining(['WLTTI · Team', 'WLTTI · Documents', 'CHRA + IC (JV) · Team', 'CHRA + IC (JV) · Documents']));
-      expect(rail).not.toContain('Submit');
-      await click([...container.querySelectorAll('.tw-rail .tw-step')].find(b => /CHRA \+ IC \(JV\) · Documents/.test(b.textContent)));
+      expect(rail).toEqual(['Overview', 'Notice', 'Requirements', 'Bidders', 'Team', 'Documents']);
+      const bar = [...container.querySelectorAll('[aria-label="Whose work"] button')];
+      expect(bar.map(x => x.textContent)).toEqual([expect.stringContaining('WLTTI'), expect.stringContaining('CHRA + IC (JV)')]);
+      await click(bar[1]);
       expect(window.location.pathname).toBe('/tenders/1/5/6');
       expect(container.querySelectorAll('.tw-bidder')).toHaveLength(1);
       expect(container.querySelector('.tw-bidder').textContent).toContain('Joint venture led by CHRA');
