@@ -52,6 +52,11 @@ const noticeLine = (t) => (letterDate(t.published_date) ? `, in accordance with 
 
 const signatoryOf = (f) => `${f.signatory || 'the authorised signatory'}${f.designation ? `, ${f.designation}` : ''}`;
 
+/** The people who authorise the firm's attorney on its power of attorney, when the firm has set them. */
+export const grantorsOf = (f) => (Array.isArray(f?.poaGrantors) ? f.poaGrantors : []).filter(g => g && String(g.name || '').trim());
+const joinList = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0] || '');
+const grantorsText = (f) => joinList(grantorsOf(f).map(g => `${g.name}${g.designation ? `, ${g.designation}` : ''}`));
+
 /**
  * The default wording of one letter for one bidder: { subject, body }.
  * Paragraphs are split by a blank line; a line starting with "- " is a bullet.
@@ -72,6 +77,17 @@ export function draftLetter(kind, tender = {}, firms = []) {
             `The Attorney is hereby authorised, on behalf of the ${b.short}, to perform all necessary acts, deeds and things in connection with the submission of the Expression of Interest (EOI) for the assignment titled ${t}.`,
             `The Attorney is further authorised to sign, seal, submit and deliver the EOI documents and all related papers, correspondence, commitments and undertakings on behalf of the Joint Venture, and to represent the JV in all matters related thereto, in accordance with the Joint Venture Agreement executed among the parties.`,
             `- To make corrections, additions, alterations or deletions in the Expression of Interest wherever necessary.\n- To sign such other forms as are required to be filed.\n- To appoint any substitute in his or her place and to revoke the appointment at pleasure.\n- We agree to ratify all acts, deeds and things done by the Attorney on our behalf in pursuance of the present.`,
+          ].join('\n\n'),
+        };
+      }
+      if (grantorsOf(lead).length) {
+        const many = grantorsOf(lead).length > 1;
+        return {
+          subject: 'Power of Attorney',
+          body: [
+            `${many ? 'We' : 'I'}, ${grantorsText(lead)} of ${nameOf(lead)}, hereby authorise ${signatoryOf(lead)} to represent and act on behalf of the company in all matters related to ${t}${notice}.`,
+            `The attorney is authorised to sign and submit all necessary documents for the Expression of Interest, the Technical and Financial Proposal, and to execute the contract as per the ToR (if awarded), together with any other matter related to this assignment.`,
+            `The specimen signature of the attorney is given hereunder. ${many ? 'We' : 'I'} confirm that all acts and documents executed by the attorney under this Power of Attorney shall be valid and binding on the company.`,
           ].join('\n\n'),
         };
       }
@@ -127,9 +143,19 @@ export function draftLetter(kind, tender = {}, firms = []) {
 
 /** The people who sign: one per firm, each on behalf of their own firm. */
 export function signersOf(kind, firms = []) {
+  // With authorising people set, they sign the single firm's POA (the stamp on the first), the attorney giving a specimen above.
+  const gs = kind === 'poa' && firms.length === 1 ? grantorsOf(firms[0]) : [];
+  if (gs.length) return gs.map((g, i) => ({ firm: nameOf(firms[0]), name: g.name, designation: g.designation || '', sign: null, stamp: i === 0 ? firms[0].stamp || null : null }));
   const all = firms.map(f => ({ firm: nameOf(f), name: f.signatory || '', designation: f.designation || '', sign: f.sign || null, stamp: f.stamp || null }));
   // A single firm's POA is signed by that firm alone; joint letters carry every partner.
   return all;
+}
+
+/** The attorney's specimen signature block on a power of attorney with authorising people; null otherwise. */
+export function specimenOf(kind, firms = []) {
+  if (kind !== 'poa' || firms.length !== 1 || !grantorsOf(firms[0]).length) return null;
+  const f = firms[0];
+  return { name: f.signatory || '', designation: f.designation || '', sign: f.sign || null };
 }
 
 /** The recipient block, lines in order. */
@@ -168,21 +194,22 @@ const keyOf = (kind, firms) => (kind === 'poa' && firms.length > 1 ? `${kind}:jv
 /** The values a saved wording stands in for: {who}, {tender} and {notice}. */
 function fills(tender, firms) {
   const b = bidderNames(firms);
-  return { who: b.joint ? b.short : (b.short || 'the firm'), tender: quoted(tender), notice: noticeLine(tender) };
+  return { who: b.joint ? b.short : (b.short || 'the firm'), tender: quoted(tender), notice: noticeLine(tender),
+    attorney: signatoryOf(firms[0] || {}), grantors: grantorsText(firms[0] || {}) };
 }
 
 /** Wording turned into a reusable form: this bidder's name, notice and date become fill-ins. */
 export function templatize(text, tender, firms) {
   const v = fills(tender, firms);
   let out = String(text || '');
-  for (const k of ['tender', 'notice', 'who']) if (v[k]) out = out.split(v[k]).join(`{${k}}`);
+  for (const k of ['grantors', 'attorney', 'tender', 'notice', 'who']) if (v[k]) out = out.split(v[k]).join(`{${k}}`);
   return out;
 }
 
 /** A saved wording with its fill-ins replaced for this bidder. */
 export function fillTemplate(text, tender, firms) {
   const v = fills(tender, firms);
-  return String(text || '').replace(/\{(who|tender|notice)\}/g, (_, k) => v[k]);
+  return String(text || '').replace(/\{(who|tender|notice|attorney|grantors)\}/g, (_, k) => v[k]);
 }
 
 /** The letter for a bidder: the lead firm's saved wording if it has one, else the standard draft. */

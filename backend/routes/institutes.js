@@ -210,6 +210,16 @@ async function plugin(fastify, opts) {
     return rows[0];
   });
 
+  /** The people who authorise this firm's attorney on the power of attorney: [{ name, designation }]. */
+  fastify.put('/:id/poa-grantors', { preHandler: requireWriter }, async (request, reply) => {
+    if (!(await canWriteInstitutes(request.user, [request.params.id]))) return reply.code(403).send({ error: 'You are not assigned to this firm.' });
+    const raw = Array.isArray(request.body?.grantors) ? request.body.grantors : [];
+    const grantors = raw.slice(0, 10).map(g => ({ name: String(g?.name ?? '').trim().slice(0, 120), designation: String(g?.designation ?? '').trim().slice(0, 120) })).filter(g => g.name);
+    const { rows } = await pool.query('UPDATE institutes SET poa_grantors = $1::jsonb WHERE id = $2 RETURNING id, poa_grantors', [JSON.stringify(grantors), request.params.id]);
+    if (!rows.length) return reply.code(404).send({ error: 'Not found' });
+    return rows[0];
+  });
+
   /** The design of this firm's annex separator sheets and the annex titles on them. */
   fastify.put('/:id/separators', { preHandler: requireWriter }, async (request, reply) => {
     const theme = String(request.body?.theme ?? '');

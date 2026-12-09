@@ -217,6 +217,7 @@ export function normInst(r) {
     letterFormat: r.letter_format || '',
     expLetterTemplate: r.exp_letter_template || '',
     letterTemplates: r.letter_templates || {},
+    poaGrantors: Array.isArray(r.poa_grantors) ? r.poa_grantors : [],
     separatorTheme: r.separator_theme || '',
     separatorTitles: Array.isArray(r.separator_titles) ? r.separator_titles : [],
     separatorOpts: r.separator_opts && typeof r.separator_opts === 'object' ? r.separator_opts : {},

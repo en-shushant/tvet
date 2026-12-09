@@ -11,8 +11,8 @@ const expShow = (t) => t.replace(/\{(\w+)\}/g, (m, k) => (WORDS[k] ? `[${WORDS[k
 const expSave = (t) => t.replace(/\[([^\]]+)\]/g, (m, w) => { const k = Object.keys(WORDS).find(x => WORDS[x] === w); return k ? `{${k}}` : m; });
 
 const SAMPLE_TENDER = { title: 'Tender title' };
-const eoiShow = (t, firm) => t.replace(/\{who\}/g, firm).replace(/\{tender\}/g, '“[Tender title]”').replace(/\{notice\}/g, '[, in accordance with the notice date]');
-const eoiSave = (t, firm) => t.split(firm).join('{who}').split('“[Tender title]”').join('{tender}').split('[, in accordance with the notice date]').join('{notice}');
+const eoiShow = (t, firm) => t.replace(/\{who\}/g, firm).replace(/\{tender\}/g, '“[Tender title]”').replace(/\{notice\}/g, '[, in accordance with the notice date]').replace(/\{attorney\}/g, '[Attorney]').replace(/\{grantors\}/g, '[Authorising people]');
+const eoiSave = (t, firm) => t.split(firm).join('{who}').split('“[Tender title]”').join('{tender}').split('[, in accordance with the notice date]').join('{notice}').split('[Attorney]').join('{attorney}').split('[Authorising people]').join('{grantors}');
 
 const ROWS = [
   { key: 'exp', label: 'Experience letter', note: 'For staff on a CV pack.' },
@@ -29,6 +29,7 @@ export default function FirmLettersCard({ institute, token, canEdit }) {
   const [tpl, setTpl] = useState(institute.letterTemplates || {});
   const [letterFmt, setLetterFmt] = useState(institute.letterFormat || 'letterhead');
   const [cvFmt, setCvFmt] = useState(institute.cvFormat || '');
+  const [grantors, setGrantors] = useState(Array.isArray(institute.poaGrantors) ? institute.poaGrantors : []);
   const [open, setOpen] = useState('');
   const [text, setText] = useState('');
   const [msg, setMsg] = useState('');
@@ -62,6 +63,11 @@ export default function FirmLettersCard({ institute, token, canEdit }) {
   });
   const saveFormat = (path, body, apply) => guard(async () => { await api('PUT', `/institutes/${institute.id}/${path}`, body, token); apply(); setMsg('Saved.'); });
 
+  const setG = (i, k, v) => setGrantors(gs => gs.map((g, j) => (j === i ? { ...g, [k]: v } : g)));
+  const saveGrantors = () => guard(async () => {
+    const r = await api('PUT', `/institutes/${institute.id}/poa-grantors`, { grantors }, token);
+    setGrantors(r.poa_grantors || []); setMsg('Saved.');
+  });
   const sel = { display: 'block', width: '100%', marginTop: 6, padding: '10px 12px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontSize: 14 };
   return (
     <div className="card">
@@ -105,6 +111,26 @@ export default function FirmLettersCard({ institute, token, canEdit }) {
           )}
         </div>
       ))}
+      <div style={{ borderTop: '1px solid var(--border)', padding: '10px 0' }}>
+        <div style={{ fontWeight: 600, fontSize: 13 }}>Who authorises the power of attorney</div>
+        <div style={{ fontSize: 12, color: 'var(--text3)', marginBottom: 6 }}>
+          Leave empty if the firm’s signatory signs for the company. Add one or more people to have them authorise the signatory
+          as attorney: they sign the letter, and the attorney’s specimen signature is shown above them.
+        </div>
+        {grantors.map((g, i) => (
+          <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
+            <input aria-label={`Authorising person ${i + 1} name`} placeholder="Name" value={g.name || ''} disabled={!canEdit} onChange={e => setG(i, 'name', e.target.value)}
+              style={{ flex: 1, padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontSize: 13 }} />
+            <input aria-label={`Authorising person ${i + 1} designation`} placeholder="Designation" value={g.designation || ''} disabled={!canEdit} onChange={e => setG(i, 'designation', e.target.value)}
+              style={{ flex: 1, padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', fontSize: 13 }} />
+            <Btn variant="text" disabled={!canEdit} onClick={() => setGrantors(gs => gs.filter((_, j) => j !== i))}>Remove</Btn>
+          </div>
+        ))}
+        <div style={{ display: 'flex', gap: 8 }}>
+          <Btn variant="tonal" disabled={!canEdit} onClick={() => setGrantors(gs => [...gs, { name: '', designation: '' }])}>Add a person</Btn>
+          <Btn variant="tonal" disabled={!canEdit} onClick={saveGrantors}>Save</Btn>
+        </div>
+      </div>
       {msg && <div role="status" style={{ fontSize: 12, color: 'var(--text3)', marginTop: 8 }}>{msg}</div>}
     </div>
   );

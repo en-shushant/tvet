@@ -161,16 +161,16 @@ function buildPrintHTML(pack, { letters = true } = {}) {
 <style>
   @page { size: A4; margin: 16mm; }
   :root { color-scheme: light; }
-  body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #000; background: #fff; margin: 0; }
+  body { font-family: 'Times New Roman', Times, serif; font-size: 12px; color: #000; background: #fff; margin: 0; }
   h2 { font-size: 13px; text-align: center; margin: 0 0 12px; text-transform: none; }
   h3 { font-size: 11.5px; margin: 14px 0 5px; background: #eee; padding: 3px 6px; }
   h3 .num { display: inline-block; min-width: 22px; }
   table { border-collapse: collapse; width: 100%; table-layout: fixed; margin-bottom: 4px; }
-  th, td { border: 1px solid #000; padding: 4px 6px; vertical-align: top; font-size: 10.5px;
+  th, td { border: 1px solid #000; padding: 4px 6px; vertical-align: top; font-size: 11.5px;
            word-wrap: break-word; overflow-wrap: break-word; }
   th { background: #eee; text-align: left; font-weight: bold; }
   ul { margin: 4px 0 4px 16px; padding: 0; }
-  li, p { font-size: 10.5px; margin: 3px 0; }
+  li, p { font-size: 11.5px; margin: 3px 0; }
   .muted { color: #555; font-style: italic; }
   .sign { display: flex; gap: 24px; align-items: flex-end; margin: 26px 0 2px; }
   .sign-line { flex: 1; border-bottom: 1px solid #000; height: 28px; }
@@ -318,7 +318,7 @@ async function downloadDOCX(pack, { letters = true, capture = false } = {}) {
       ])
     : [cvSection([new Paragraph({ children: [new TextRun({ text: 'Nobody has been proposed on this tender yet.', size: 19 })] })])];
   const doc = new Document({
-    styles: { default: { document: { run: { font: 'Arial', size: 20 } } } },
+    styles: { default: { document: { run: { font: 'Times New Roman', size: 22 } } } },
     sections,
   });
   const blob = await Packer.toBlob(doc);

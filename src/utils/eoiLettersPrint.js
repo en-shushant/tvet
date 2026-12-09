@@ -1,5 +1,5 @@
 import { esc } from '../reports/helpers.js';
-import { FIRM_FORMATS, DEFAULT_FORMAT, letterDate, addressee, parseBody, signersOf } from './eoiLetters.js';
+import { FIRM_FORMATS, DEFAULT_FORMAT, letterDate, addressee, parseBody, signersOf, specimenOf } from './eoiLetters.js';
 
 const mmOf = (v, d) => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
 
@@ -24,6 +24,10 @@ export function letterPrintHTML({ letter, tender, firms, date, sign = true, stam
       <p class="u"><b>For and on behalf of</b></p><p><b>${esc(s.firm)}</b></p>
       <div class="marks">${sign && s.sign ? `<img class="sg" src="${esc(s.sign)}" alt="Signature">` : ''}${stamp && s.stamp ? `<img class="st" src="${esc(s.stamp)}" alt="Stamp">` : ''}</div>
       <p>------------------------</p><p>${esc(s.name || '')}</p><p><b>${esc(s.designation || '')}</b></p></td>`).join('');
+  const sp = specimenOf(letter.kind, firms);
+  const specimen = sp ? `<div class="sp"><p class="u"><b>Specimen signature of the attorney</b></p>
+      <div class="marks">${sign && sp.sign ? `<img class="sg" src="${esc(sp.sign)}" alt="Specimen signature">` : '<div style="height:12mm"></div>'}</div>
+      <p>------------------------</p><p>${esc(sp.name)}</p><p><b>${esc(sp.designation)}</b></p></div>` : '';
   return `<section class="lt" style="font-family:'${fmt.font}',serif;font-size:${fmt.size}pt">
     ${head ? `<img class="lh" src="${esc(lead.letterhead)}" alt="">` : ''}
     <table class="frame"><thead><tr><td style="height:${top}mm"></td></tr></thead><tfoot><tr><td style="height:${bottom}mm"></td></tr></tfoot>
@@ -31,7 +35,7 @@ export function letterPrintHTML({ letter, tender, firms, date, sign = true, stam
       ${when ? `<p class="r"><b>Date: ${esc(when)}</b></p>` : ''}
       <p class="t">${fmt.toComma ? 'To,' : 'To'}</p>${to.map(l => `<p class="t">${esc(l)}</p>`).join('')}
       <p class="sub" style="color:#${fmt.subjectColor}">Subject: ${esc(letter.subject)}</p>
-      <p>Dear Sir/Madam,</p>${body}
+      <p>Dear Sir/Madam,</p>${body}${specimen}
       <table class="sig"><tr>${cols}</tr></table>
     </td></tr></tbody></table></section>`;
 }
@@ -44,7 +48,7 @@ p{margin:0 0 7pt;line-height:1.4}.j{text-align:justify}.r{text-align:right}.t{ma
 .sub{text-align:center;font-weight:bold;text-decoration:underline;margin:14pt 0 12pt}.h{font-weight:bold;margin:9pt 0 4pt}
 ul{margin:0 0 7pt;padding-left:22pt}li{margin-bottom:4pt;text-align:justify;line-height:1.4}
 .sig{width:100%;margin-top:18pt;break-inside:avoid}.sig td{text-align:center;vertical-align:top;padding:4pt}.sig p{margin:0 0 3pt}
-.marks{min-height:16mm}.sg{max-height:20mm;max-width:38mm}.st{max-height:24mm;max-width:30mm;margin-left:-6mm}.u{text-decoration:underline}`;
+.marks{min-height:26mm}.sg{max-height:20mm;max-width:38mm}.st{max-height:24mm;max-width:30mm;margin-left:-6mm}.u{text-decoration:underline}`;
 
 /** A whole printable document of one or more letters. */
 export function printDocument(sections, title = 'Letters') {

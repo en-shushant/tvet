@@ -243,8 +243,7 @@ export function letterHTML(letter, person, dateStr = letterDate()) {
 /* ── Word ───────────────────────────────────────────────────────────────── */
 
 const MM = 56.7;   // twips per mm
-const run = (t, bold = false) => new TextRun({ text: t, bold, size: 24, font: 'Times New Roman' });
-const para = (runs, opts = {}) => new Paragraph({ children: runs.map(([t, b]) => run(t, b)), alignment: AlignmentType.JUSTIFIED, spacing: { after: 200, line: 300 }, ...opts });
+const mkRun = (size) => (t, bold = false) => new TextRun({ text: t, bold, size, font: 'Times New Roman' });
 
 /** Fetch an image (data: URL or address) for embedding; null if it cannot be read. */
 export async function loadImage(src) {
@@ -263,6 +262,12 @@ export function letterSection(letter, person, images = {}, dateStr = letterDate(
   const f = m.firm;
   const hasHead = !!images.letterhead;
   const children = [];
+  // The experience letter is one page: the type is scaled down (never below 9pt) until the text fits, as in the print.
+  const topMm = hasHead ? saved(f.letter_top_margin, 45) : 16, lrMm = saved(f.letter_lr_padding, 20), botMm = hasHead ? saved(f.letter_bottom_padding, 30) : 16;
+  const fs = fitFontSize(m, 210 - 2 * lrMm, 297 - topMm - botMm - (hasHead ? 0 : 28));
+  const k = fs / 12;
+  const run = mkRun(Math.round(fs * 2));
+  const para = (runs, opts = {}) => new Paragraph({ children: runs.map(([t, b]) => run(t, b)), alignment: AlignmentType.JUSTIFIED, spacing: { after: Math.round(200 * k), line: Math.round(300 * (fs > 10.5 ? 1 : 0.9)) }, ...opts });
   if (!hasHead) {
     children.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [run(
       [f.reg_no && `REGD. NO. ${f.reg_no}`, f.pan && `PAN NO. ${f.pan}`].filter(Boolean).join('      '), true)] }));

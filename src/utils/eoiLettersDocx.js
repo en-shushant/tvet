@@ -1,4 +1,4 @@
-import { FIRM_FORMATS, DEFAULT_FORMAT, letterDate, addressee, parseBody, signersOf } from './eoiLetters.js';
+import { FIRM_FORMATS, DEFAULT_FORMAT, letterDate, addressee, parseBody, signersOf, specimenOf } from './eoiLetters.js';
 
 /** A data URL as bytes, type and natural size, so it can sit in a Word file at the right proportions. */
 async function imageOf(dataUrl) {
@@ -71,6 +71,15 @@ export async function buildLetterDocx({ letter, tender, firms, date, sign = true
     for (const b of block.bullets) out.push(new Paragraph({ numbering: { reference: 'bul', level: 0 }, spacing: { after: 80 }, alignment: AlignmentType.JUSTIFIED, children: [run(b)] }));
   }
 
+  const sp = specimenOf(letter.kind, firms);
+  if (sp) {
+    out.push(para([run('Specimen signature of the attorney', { bold: true, underline: {} })], { spacing: { before: 160, after: 60 } }));
+    const im = sign ? await imgRun(lead.sign, 100) : null;
+    out.push(para(im ? [im] : [run(' ')], { spacing: { after: 0 } }));
+    out.push(para([run('------------------------')], { spacing: { after: 0 } }));
+    out.push(para([run(sp.name || '')], { spacing: { after: 0 } }));
+    out.push(para([run(sp.designation || '', { bold: true })], { spacing: { after: 120 } }));
+  }
   // Signature columns: each firm signs for itself, with its own signature and seal.
   const signers = signersOf(letter.kind, firms);
   const cols = Math.max(1, signers.length);
