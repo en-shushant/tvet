@@ -240,7 +240,7 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
           {/* ── Personal ── */}
           <section ref={refs.personal} className="pf-section">
             <h2 className="tw-panel-title">Personal details</h2>
-            <div className="pf-grid pf-grid-3">
+            <div className="pf-role">
               <Field label="Role in the pool" group>
                 <div className="tw-seg" role="group" aria-label="Role in the pool">
                   {PERSON_TYPES.map(t => (
@@ -249,6 +249,10 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
                   ))}
                 </div>
               </Field>
+            </div>
+
+            <h3 className="pf-sub">Name</h3>
+            <div className="pf-grid pf-grid-3">
               <Field label="Full name *">
                 <input className="tw-in" value={form.full_name} autoFocus={isNew}
                   onChange={e => set('full_name', e.target.value)} placeholder="As on the citizenship" />
@@ -256,20 +260,22 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
               <Field label="Name in Nepali">
                 <NepaliInput className="tw-in" value={form.full_name_np || ''} onChange={e => set('full_name_np', e.target.value)} />
               </Field>
-              <Field label="Phone">
-                <input className="tw-in" type="tel" value={form.phone || ''} onChange={e => set('phone', e.target.value)} />
-              </Field>
-              <Field label="Email">
-                <input className="tw-in" type="email" value={form.email || ''} onChange={e => set('email', e.target.value)} />
-              </Field>
               <Field label="Father's name">
                 <input className="tw-in" value={form.father_name || ''} onChange={e => set('father_name', e.target.value)} />
               </Field>
+            </div>
+
+            <h3 className="pf-sub">Birth and citizenship</h3>
+            <div className="pf-grid pf-grid-4">
               <Field label="Gender">
                 <Select className="tw-in" value={form.gender || ''} onChange={e => set('gender', e.target.value)}>
                   <option value="">Not recorded</option>
                   <option>Female</option><option>Male</option><option>Other</option>
                 </Select>
+              </Field>
+              <Field label="Date of birth (BS)">
+                <input className="tw-in" value={form.date_of_birth || ''} placeholder="2058/09/11" inputMode="numeric"
+                  maxLength={10} onChange={e => set('date_of_birth', maskBsDate(e.target.value))} />
               </Field>
               <Field label="Citizenship number">
                 <input className="tw-in" value={form.citizenship_no || ''} onChange={e => set('citizenship_no', e.target.value)} />
@@ -284,11 +290,19 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
                   {CITIZENSHIP_DISTRICTS.map(d => <option key={d} value={d}>{d}</option>)}
                 </Select>
               </Field>
-              <Field label="Date of birth (BS)">
-                <input className="tw-in" value={form.date_of_birth || ''} placeholder="2058/09/11" inputMode="numeric"
-                  maxLength={10} onChange={e => set('date_of_birth', maskBsDate(e.target.value))} />
+            </div>
+
+            <h3 className="pf-sub">Contact</h3>
+            <div className="pf-grid pf-grid-2">
+              <Field label="Phone">
+                <input className="tw-in" type="tel" value={form.phone || ''} onChange={e => set('phone', e.target.value)} />
+              </Field>
+              <Field label="Email">
+                <input className="tw-in" type="email" value={form.email || ''} onChange={e => set('email', e.target.value)} />
               </Field>
             </div>
+
+            <h3 className="pf-sub">Address</h3>
             <div className="pf-grid pf-grid-2">
               <Field label="Permanent address">
                 <input className="tw-in" value={form.permanent_address || ''} onChange={e => set('permanent_address', e.target.value)} />
@@ -639,6 +653,9 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
                     <input className="tw-in" value={e.organisation || ''}
                       onChange={ev => setRow('experience', i, 'organisation', ev.target.value)} />
                   </Field>
+                  <RemoveBtn label="this position" onClick={() => delRow('experience', i)} />
+                </div>
+                <div className="pf-line pf-line-when">
                   <Field label="From (BS)">
                     <input className="tw-in" value={e.from_date || ''} placeholder="2073/01/01"
                       onChange={ev => setRow('experience', i, 'from_date', maskBsDate(ev.target.value))} />
@@ -648,9 +665,20 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
                       placeholder={e.is_current ? 'Present' : '2078/12/30'}
                       onChange={ev => setRow('experience', i, 'to_date', maskBsDate(ev.target.value))} />
                   </Field>
-                  <RemoveBtn label="this position" onClick={() => delRow('experience', i)} />
+                  <label className="pf-check pf-still">
+                    <input type="checkbox" checked={!!e.is_current}
+                      onChange={ev => setRow('experience', i, 'is_current', ev.target.checked)} />
+                    Still working here
+                  </label>
+                  <Field label="Employment">
+                    <Select className="tw-in" value={e.employment_type || ''}
+                      onChange={ev => setRow('experience', i, 'employment_type', ev.target.value)}>
+                      <option value="">Not stated</option>
+                      {['Full time', 'Part time', 'Contractual'].map(t => <option key={t}>{t}</option>)}
+                    </Select>
+                  </Field>
                 </div>
-                <div className="pf-line pf-line-gen2">
+                <div className="pf-line pf-line-two">
                   <Field label="Location">
                     <input className="tw-in" value={e.country || ''} placeholder="e.g. Bagmati, Kathmandu Metropolitan"
                       onChange={ev => setRow('experience', i, 'country', ev.target.value)} />
@@ -659,24 +687,12 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
                     <input className="tw-in" value={e.project_name || ''}
                       onChange={ev => setRow('experience', i, 'project_name', ev.target.value)} />
                   </Field>
-                  <Field label="Employment">
-                    <Select className="tw-in" value={e.employment_type || ''}
-                      onChange={ev => setRow('experience', i, 'employment_type', ev.target.value)}>
-                      <option value="">Not stated</option>
-                      {['Full time', 'Part time', 'Contractual'].map(t => <option key={t}>{t}</option>)}
-                    </Select>
-                  </Field>
-                  <label className="pf-check" style={{ alignSelf: 'end', marginBottom: 8 }}>
-                    <input type="checkbox" checked={!!e.is_current}
-                      onChange={ev => setRow('experience', i, 'is_current', ev.target.checked)} />
-                    Still working here
-                  </label>
                 </div>
                 {(() => {
                   const cap = maxEvents(e);
                   const n = parseInt(e.events_count, 10);
                   return (
-                    <div className="pf-line pf-line-gen2">
+                    <div className="pf-line pf-line-two">
                       <Field label="Clients (short names)" hint="As the experience letter names them, e.g. CTEVT, HELVETAS">
                         <input className="tw-in" value={e.clients || ''} placeholder="CTEVT, HELVETAS"
                           onChange={ev => setRow('experience', i, 'clients', ev.target.value)} />
