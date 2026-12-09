@@ -3870,7 +3870,7 @@ button:disabled, .btn:disabled { cursor: not-allowed; }
 .jx md-filled-tonal-button { --md-filled-tonal-button-container-color: #fff; --md-filled-tonal-button-label-text-color: var(--jx-ink); --md-filled-tonal-button-hover-label-text-color: var(--jx-ink); --md-filled-tonal-button-container-shape: 9px; --md-filled-tonal-button-label-text-weight: 500; border: 1px solid var(--jx-strong); border-radius: 9px; }
 .jx md-outlined-button { --md-outlined-button-outline-color: var(--jx-strong); --md-outlined-button-label-text-color: var(--jx-ink); --md-outlined-button-hover-label-text-color: var(--jx-ink); --md-outlined-button-container-shape: 9px; --md-outlined-button-label-text-weight: 500; }
 .jx md-text-button { --md-text-button-label-text-color: var(--jx-ink2); --md-text-button-hover-label-text-color: var(--jx-ink); --md-text-button-label-text-weight: 500; }
-:root .jx md-filled-button:not(.success):not(.warning) { --md-filled-button-container-color: #171717 !important; --md-filled-button-label-text-color: #fff !important; }
+:root .jx md-filled-button:not(.success):not(.warning) { --md-filled-button-container-color: var(--brand) !important; --md-filled-button-label-text-color: #fff !important; }
 .jx:not(.jx-docs) .tw-bidder { border: 0; border-bottom: 1px solid var(--jx-hair); border-radius: 8px; margin: 0 -10px !important; overflow: visible; background: none; transition: background-color 120ms ease; }
 .jx:not(.jx-docs) .tw-bidder:hover { background: var(--jx-subtle); }
 .jx:not(.jx-docs) .tw-bidder > .tw-bidder-head { background: none !important; padding: 13px 10px; }
@@ -3967,3 +3967,11 @@ textarea.tw-in, .field textarea, textarea.input { height: auto; min-height: 68px
 }
 .nav-item:hover .nav-kbd, .nav-item:focus-visible .nav-kbd { opacity: 1; }
 .sidebar.collapsed .nav-kbd, .nav-collapsed .nav-kbd { display: none; }
+
+/* Custom dropdowns match the text fields: 1px hairline, 6px corners, brand ring. */
+.sel-trigger { border: 1px solid var(--border2); border-radius: 6px; }
+.sel-trigger:hover:not(:disabled) { border-color: #b9c0ca; }
+.sel-trigger:focus-visible, .sel-trigger[aria-expanded="true"] { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-ring); }
+
+/* Selected chips and tabs keep the one accent: brand blue, not near-black. */
+.jx .tw-bidder-bar button[aria-pressed="true"]::after { background: var(--brand); }
