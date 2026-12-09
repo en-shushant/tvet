@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Btn } from '../md.jsx';
 import { toNpNum, BS_DATA } from '../constants/nepali.js';
 import { api } from '../utils/api.js';
+import { serviceBox } from '../utils/neaLetter.js';
 import { loadKalimatiCss } from '../utils/kalimatiFont.js';
 import Select from './ui/Select.jsx';
 import NepaliInput from './ui/NepaliInput.jsx';
@@ -305,12 +306,13 @@ function buildLetterHtml({ fields, row, imgs, topMm, bottomMm, lrMm, inclSign, i
   const sec2Items  = (fields.sec2Items || '').split('\n').filter(Boolean);
   const sec3Header = fields.sec3Header || '';
   const supplyLabel       = fields.supplyLabel       || '';
-  const supplyValue       = fields.supplyValue       || '';
+  const box = serviceBox(fields.serviceType);
+  const supplyValue       = fields.supplyValue || (box === 'supply' ? fields.serviceType : '');
   const constructionLabel = fields.constructionLabel || '';
-  const constructionValue = fields.constructionValue || '';
+  const constructionValue = fields.constructionValue || (box === 'construction' ? fields.serviceType : '');
   const consultingLabel   = fields.consultingLabel   || '';
   const otherServiceLabel = fields.otherServiceLabel || '';
-  const otherServiceValue = fields.otherServiceValue || '';
+  const otherServiceValue = fields.otherServiceValue || (box === 'other' ? fields.serviceType : '');
   const dateLabel      = fields.dateLabel      || '';
   const fyLabel        = fields.fyLabel        || '';
   const stampLabel     = fields.stampLabel     || '';
@@ -396,7 +398,7 @@ function buildLetterHtml({ fields, row, imgs, topMm, bottomMm, lrMm, inclSign, i
         </tr>
         <tr>
           <td class="w22" style="border:none;border-right:1px solid #666;padding:5px 8px;">${consultingLabel}</td>
-          <td style="border:none;border-right:1px solid #666;padding:5px 8px;">${fields.serviceType}</td>
+          <td style="border:none;border-right:1px solid #666;padding:5px 8px;">${box === 'consulting' ? fields.serviceType : ''}</td>
           <td class="w22" style="border:none;border-right:1px solid #666;padding:5px 8px;">${otherServiceLabel}</td>
           <td class="tall" style="border:none;padding:5px 8px;">${otherServiceValue}</td>
         </tr>

@@ -21,6 +21,16 @@ function adDateToBS(adStr) {
   return `${toNpNum(bs.y)}-${toNpNum(bs.m).padStart ? toNpNum(String(bs.m).padStart(2,'0')) : toNpNum(bs.m)}-${toNpNum(String(bs.d).padStart(2,'0'))}`;
 }
 
+// Which box of §3 a firm's service type belongs in: supply of goods (क),
+// construction (ख), other services (घ); anything else, training and consulting, (ग).
+export function serviceBox(type) {
+  const t = String(type || '');
+  if (/मालसामान|मालसमान|आपूर्ति/.test(t) && !/परामर्श/.test(t)) return 'supply';
+  if (/निर्माण/.test(t)) return 'construction';
+  if (/^\s*अन्य/.test(t)) return 'other';
+  return 'consulting';
+}
+
 export function bsDateLabel(adStr) {
   if (!adStr) return '';
   const [y, m, d] = adStr.slice(0, 10).split('-').map(Number);
@@ -359,6 +369,7 @@ export async function composeLetter(row, opts = {}) {
 
   const fyNp = fy ? toNpNum(fy) : '';
   const serviceType = svcType || 'सीपमूलक तथा व्यावसायिक तालिम कार्यक्रमहरु सञ्चालन';
+  const box = serviceBox(serviceType);
 
   let html = `<!DOCTYPE html>
 <html lang="ne">
@@ -487,15 +498,15 @@ export async function composeLetter(row, opts = {}) {
       <table style="width:100%;border-collapse:collapse;">
         <tr>
           <td class="w22" style="border:none;border-right:1px solid #666;border-bottom:1px solid #666;padding:5px 8px;">(क) मालसामान<br>आपूर्ति:</td>
-          <td class="tall" style="border:none;border-right:1px solid #666;border-bottom:1px solid #666;"></td>
+          <td class="tall" style="border:none;border-right:1px solid #666;border-bottom:1px solid #666;padding:5px 8px;">${box === 'supply' ? serviceType : ''}</td>
           <td class="w22" style="border:none;border-right:1px solid #666;border-bottom:1px solid #666;padding:5px 8px;">(ख) निर्माण कार्य</td>
-          <td class="tall" style="border:none;border-bottom:1px solid #666;"></td>
+          <td class="tall" style="border:none;border-bottom:1px solid #666;padding:5px 8px;">${box === 'construction' ? serviceType : ''}</td>
         </tr>
         <tr>
           <td class="w22" style="border:none;border-right:1px solid #666;padding:5px 8px;">(ग) परामर्श सेवा:</td>
-          <td style="border:none;border-right:1px solid #666;padding:5px 8px;">${serviceType}</td>
+          <td style="border:none;border-right:1px solid #666;padding:5px 8px;">${box === 'consulting' ? serviceType : ''}</td>
           <td class="w22" style="border:none;border-right:1px solid #666;padding:5px 8px;">(घ) अन्य सेवा:</td>
-          <td class="tall" style="border:none;"></td>
+          <td class="tall" style="border:none;padding:5px 8px;">${box === 'other' ? serviceType : ''}</td>
         </tr>
       </table>
     </td></tr>

@@ -367,6 +367,7 @@ export function DocumentsTab({ institute, token, canEdit, onUpdate, isShortlistO
               style={{width:'100%', padding:'10px 12px', borderRadius:8, border:'1px solid var(--border)', background:'var(--surface)', color:'var(--text)', fontSize:14}}/>
             <datalist id="service-type-list">
               <option value="सीपमूलक तथा व्यावसायिक तालिम कार्यक्रमहरु सञ्चालन"/>
+              <option value="मालसामान आपूर्ति"/>
               <option value="परामर्श सेवा"/>
               <option value="अन्य सेवा"/>
             </datalist>
