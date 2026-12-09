@@ -25,7 +25,7 @@ function adDateToBS(adStr) {
 // construction (ख), other services (घ); anything else, training and consulting, (ग).
 export function serviceBox(type) {
   const t = String(type || '');
-  if (/मालसामान|मालसमान|आपूर्ति/.test(t) && !/परामर्श/.test(t)) return 'supply';
+  if (/मालसामान|मालसमान|आपूर्ति|थोक|बिक्रि|बिक्री|खरिद/.test(t) && !/परामर्श/.test(t)) return 'supply';
   if (/निर्माण/.test(t)) return 'construction';
   if (/^\s*अन्य/.test(t)) return 'other';
   return 'consulting';
