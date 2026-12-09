@@ -15,6 +15,7 @@ import {
   HorizontalPositionRelativeFrom, VerticalPositionRelativeFrom, TextWrappingType,
 } from 'docx';
 import { esc } from './helpers.js';
+import { fontScale } from '../utils/eoiLetters.js';
 import { bsToAD } from '../constants/nepali.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -216,7 +217,7 @@ export function letterHTML(letter, person, dateStr = letterDate()) {
   const top = f.letterhead ? saved(f.letter_top_margin, 45) : 16;
   const lr = saved(f.letter_lr_padding, 20);
   const bottom = f.letterhead ? saved(f.letter_bottom_padding, 30) : 16;
-  const fs = fitFontSize(m, 210 - 2 * lr, 297 - top - bottom - (f.letterhead ? 0 : 28));
+  const fs = Math.round(fitFontSize(m, 210 - 2 * lr, 297 - top - bottom - (f.letterhead ? 0 : 28)) * fontScale(f.letter_font) * 2) / 2;
   const head = f.letterhead ? '' : `
     <div class="xl-head">
       <div class="xl-ids"><span>${f.reg_no ? `REGD. NO. ${esc(f.reg_no)}` : ''}</span><span>${f.pan ? `PAN NO. ${esc(f.pan)}` : ''}</span></div>
@@ -264,7 +265,7 @@ export function letterSection(letter, person, images = {}, dateStr = letterDate(
   const children = [];
   // The experience letter is one page: the type is scaled down (never below 9pt) until the text fits, as in the print.
   const topMm = hasHead ? saved(f.letter_top_margin, 45) : 16, lrMm = saved(f.letter_lr_padding, 20), botMm = hasHead ? saved(f.letter_bottom_padding, 30) : 16;
-  const fs = fitFontSize(m, 210 - 2 * lrMm, 297 - topMm - botMm - (hasHead ? 0 : 28));
+  const fs = Math.round(fitFontSize(m, 210 - 2 * lrMm, 297 - topMm - botMm - (hasHead ? 0 : 28)) * fontScale(f.letter_font) * 2) / 2;
   const k = fs / 12;
   const run = mkRun(Math.round(fs * 2), f.letter_font || 'Times New Roman');
   const para = (runs, opts = {}) => new Paragraph({ children: runs.map(([t, b]) => run(t, b)), alignment: AlignmentType.JUSTIFIED, spacing: { after: Math.round(200 * k), line: Math.round(300 * (fs > 10.5 ? 1 : 0.9)) }, ...opts });

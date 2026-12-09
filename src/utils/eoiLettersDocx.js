@@ -1,4 +1,4 @@
-import { FIRM_FORMATS, DEFAULT_FORMAT, letterDate, addressee, parseBody, signersOf, specimenOf, fontOf } from './eoiLetters.js';
+import { FIRM_FORMATS, DEFAULT_FORMAT, letterDate, addressee, parseBody, signersOf, specimenOf, fontOf, sizeOfFirm } from './eoiLetters.js';
 
 /** A data URL as bytes, type and natural size, so it can sit in a Word file at the right proportions. */
 async function imageOf(dataUrl) {
@@ -29,7 +29,7 @@ export async function buildLetterDocx({ letter, tender, firms, date, sign = true
   const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, AlignmentType, WidthType, BorderStyle, LevelFormat, Header, HorizontalPositionRelativeFrom, VerticalPositionRelativeFrom, TextWrappingType } = await import('docx');
   const lead = firms[0] || {};
   const fmt = FIRM_FORMATS[lead.letterFormat] || FIRM_FORMATS[DEFAULT_FORMAT];
-  const font = fontOf(lead), size = fmt.size * 2;
+  const font = fontOf(lead), size = Math.round(sizeOfFirm(lead) * 2);
   const run = (text, o = {}) => new TextRun({ text, font, size, ...o });
   const para = (children, o = {}) => new Paragraph({ spacing: { after: 140 }, ...o, children });
 

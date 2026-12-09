@@ -6,6 +6,7 @@ import {
 } from 'docx';
 import { saveAs } from 'file-saver';
 import { esc } from './helpers.js';
+import { fontScale } from '../utils/eoiLetters.js';
 import { letterHTML, letterSection, loadImage, LETTER_CSS, letterDate } from './expLetter.js';
 
 /**
@@ -148,12 +149,17 @@ function cvHTML(cv, tender, index) {
 }
 
 /** The pack's typeface: the lead firm's own choice, else Times New Roman. */
+/** The pack's type scale, relative to Times New Roman: set per pack from the lead firm's typeface. */
+let CV_SCALE = 1;
+const sz = (n) => Math.round(n * CV_SCALE);
 const SERIF = /^(Times|Cambria|Georgia|Book|Palatino|Garamond)/;
 const cvFontStack = (font) => (font ? `'${String(font).replace(/'/g, '')}', ${SERIF.test(font) ? 'serif' : 'sans-serif'}` : "'Times New Roman', Times, serif");
 
 /** CV 1, its experience letters, CV 2, its letters… — each letter states what its CV does. */
 function buildPrintHTML(pack, { letters = true } = {}) {
   const { tender, cvs } = pack;
+  const k = fontScale(tender.font);
+  const px = (n) => `${Math.round(n * k * 10) / 10}px`;
   const format = formatOf(pack);
   const date = letterDate();
   const body = cvs.length
@@ -165,28 +171,28 @@ function buildPrintHTML(pack, { letters = true } = {}) {
 <style>
   @page { size: A4; margin: 16mm; }
   :root { color-scheme: light; }
-  body { font-family: ${cvFontStack(tender.font)}; font-size: 12px; color: #000; background: #fff; margin: 0; }
-  h2 { font-size: 13px; text-align: center; margin: 0 0 12px; text-transform: none; }
-  h3 { font-size: 11.5px; margin: 14px 0 5px; background: #eee; padding: 3px 6px; }
+  body { font-family: ${cvFontStack(tender.font)}; font-size: ${px(12)}; color: #000; background: #fff; margin: 0; }
+  h2 { font-size: ${px(13)}; text-align: center; margin: 0 0 12px; text-transform: none; }
+  h3 { font-size: ${px(11.5)}; margin: 14px 0 5px; background: #eee; padding: 3px 6px; }
   h3 .num { display: inline-block; min-width: 22px; }
   table { border-collapse: collapse; width: 100%; table-layout: fixed; margin-bottom: 4px; }
-  th, td { border: 1px solid #000; padding: 4px 6px; vertical-align: top; font-size: 11.5px;
+  th, td { border: 1px solid #000; padding: 4px 6px; vertical-align: top; font-size: ${px(11.5)};
            word-wrap: break-word; overflow-wrap: break-word; }
   th { background: #eee; text-align: left; font-weight: bold; }
   ul { margin: 4px 0 4px 16px; padding: 0; }
-  li, p { font-size: 11.5px; margin: 3px 0; }
+  li, p { font-size: ${px(11.5)}; margin: 3px 0; }
   .muted { color: #555; font-style: italic; }
   .sign { display: flex; gap: 24px; align-items: flex-end; margin: 26px 0 2px; }
   .sign-line { flex: 1; border-bottom: 1px solid #000; height: 28px; }
   .sign-date { white-space: nowrap; }
-  .sign-note { font-size: 9.5px; font-style: italic; color: #333; margin-top: 2px; }
+  .sign-note { font-size: ${px(9.5)}; font-style: italic; color: #333; margin-top: 2px; }
   .cv { page-break-inside: auto; }
   @page letter { size: A4; margin: 0; }
   .xl { page: letter; }
   ${LETTER_CSS}
-  .cv-sub { text-align: center; font-size: 10.5px; margin: -8px 0 12px; }
+  .cv-sub { text-align: center; font-size: ${px(10.5)}; margin: -8px 0 12px; }
   .lbl { font-weight: bold; margin: 12px 0 2px; }
-  .hint { font-size: 9.5px; font-style: italic; color: #333; margin: 0 0 4px; }
+  .hint { font-size: ${px(9.5)}; font-style: italic; color: #333; margin: 0 0 4px; }
   ol.cert { margin: 4px 0 4px 18px; padding: 0; }
   .tail p { margin: 4px 0; }
   @media print { body { margin: 0; } }
@@ -205,10 +211,10 @@ const cell = (text, opts = {}) => new TableCell({
   width: opts.width ? { size: opts.width, type: WidthType.PERCENTAGE } : undefined,
   children: lines(text).length
     ? lines(text).map(l => new Paragraph({
-        children: [new TextRun({ text: l.replace(/^[•\-*]\s*/, ''), bold: !!opts.bold, size: 17 })],
+        children: [new TextRun({ text: l.replace(/^[•\-*]\s*/, ''), bold: !!opts.bold, size: sz(17) })],
         bullet: /^[•\-*]/.test(l) ? { level: 0 } : undefined,
       }))
-    : [new Paragraph({ children: [new TextRun({ text: String(text ?? '') || '—', bold: !!opts.bold, size: 17 })] })],
+    : [new Paragraph({ children: [new TextRun({ text: String(text ?? '') || '—', bold: !!opts.bold, size: sz(17) })] })],
 });
 
 const docxTable = (headers, rows) => new Table({
@@ -223,16 +229,16 @@ const docxTable = (headers, rows) => new Table({
 });
 
 const heading = (n, text) => new Paragraph({
-  children: [new TextRun({ text: `${n}.  ${text}`, bold: true, size: 20 })],
+  children: [new TextRun({ text: `${n}.  ${text}`, bold: true, size: sz(20) })],
   spacing: { before: 200, after: 80 }, shading: { fill: 'EEEEEE', type: ShadingType.CLEAR, color: 'auto' },
 });
 const prose = (text) => lines(text).length
   ? lines(text).map(l => new Paragraph({
-      children: [new TextRun({ text: l.replace(/^[•\-*]\s*/, ''), size: 19 })],
+      children: [new TextRun({ text: l.replace(/^[•\-*]\s*/, ''), size: sz(19) })],
       bullet: /^[•\-*]/.test(l) ? { level: 0 } : undefined,
       spacing: { after: 40 },
     }))
-  : [new Paragraph({ children: [new TextRun({ text: 'Not recorded.', italics: true, size: 19 })] })];
+  : [new Paragraph({ children: [new TextRun({ text: 'Not recorded.', italics: true, size: sz(19) })] })];
 
 function cvChildren(cv, tender, index) {
   const p = cv.person;
@@ -242,7 +248,7 @@ function cvChildren(cv, tender, index) {
   out.push(new Paragraph({
     children: [new TextRun({
       text: `Curriculum Vitae (CV) for Proposed ${p.person_type === 'Support Staff' ? 'Support' : 'Professional'} Staff`,
-      bold: true, size: 24,
+      bold: true, size: sz(24),
     })],
     alignment: AlignmentType.CENTER, spacing: { after: 160 },
   }));
@@ -285,24 +291,25 @@ function cvChildren(cv, tender, index) {
     : prose('')[0]);
 
   out.push(heading('VII', LABELS.certification));
-  out.push(new Paragraph({ children: [new TextRun({ text: CERTIFY, size: 19 })], spacing: { after: 400 } }));
+  out.push(new Paragraph({ children: [new TextRun({ text: CERTIFY, size: sz(19) })], spacing: { after: 400 } }));
   out.push(new Paragraph({
-    children: [new TextRun({ text: `_______________________          _______________________          Date: ${signDateText(dateText)}`, size: 19 })],
+    children: [new TextRun({ text: `_______________________          _______________________          Date: ${signDateText(dateText)}`, size: sz(19) })],
   }));
   out.push(new Paragraph({
     children: [new TextRun({
       text: '[Signature of staff member and authorised representative of the consultant]   [Day/Month/Year]',
-      italics: true, size: 16, color: '333333',
+      italics: true, size: sz(16), color: '333333',
     })], spacing: { after: 120 },
   }));
-  out.push(new Paragraph({ children: [new TextRun({ text: `Full name of staff member: ${p.full_name}`, size: 19 })] }));
+  out.push(new Paragraph({ children: [new TextRun({ text: `Full name of staff member: ${p.full_name}`, size: sz(19) })] }));
   out.push(new Paragraph({ children: [new TextRun({
-    text: `Full name of authorised representative: ${tender.authorized_rep || tender.institute_contact || ''}`, size: 19 })] }));
+    text: `Full name of authorised representative: ${tender.authorized_rep || tender.institute_contact || ''}`, size: sz(19) })] }));
   return out;
 }
 
 async function downloadDOCX(pack, { letters = true, capture = false } = {}) {
   const { tender, cvs } = pack;
+  CV_SCALE = fontScale(tender.font);
   const format = formatOf(pack);
   const date = letterDate();
   // Each firm's letterhead, signature and stamp, fetched once.
@@ -320,9 +327,9 @@ async function downloadDOCX(pack, { letters = true, capture = false } = {}) {
         cvSection(format === 'eoi_form5' ? cvChildren(cv, tender, 0) : modelChildren(cvModel(format, cv, tender), 0)),
         ...(letters ? (cv.letters || []).map(l => letterSection(l, cv.person, images.get(l.firm?.id), date)) : []),
       ])
-    : [cvSection([new Paragraph({ children: [new TextRun({ text: 'Nobody has been proposed on this tender yet.', size: 19 })] })])];
+    : [cvSection([new Paragraph({ children: [new TextRun({ text: 'Nobody has been proposed on this tender yet.', size: sz(19) })] })])];
   const doc = new Document({
-    styles: { default: { document: { run: { font: tender.font || 'Times New Roman', size: 22 } } } },
+    styles: { default: { document: { run: { font: tender.font || 'Times New Roman', size: sz(22) } } } },
     sections,
   });
   const blob = await Packer.toBlob(doc);
@@ -502,12 +509,12 @@ const proseCell = (c, width) => new TableCell({
   borders: ALL_BORDERS, margins: CELL_MARGIN, verticalAlign: VerticalAlign.TOP,
   width: width ? { size: width, type: WidthType.PERCENTAGE } : undefined,
   children: (lines(c.prose).length ? lines(c.prose) : ['—']).map(l => new Paragraph({
-    children: [new TextRun({ text: l.replace(/^[•\-*]\s*/, ''), size: 17 })],
+    children: [new TextRun({ text: l.replace(/^[•\-*]\s*/, ''), size: sz(17) })],
     bullet: /^[•\-*]/.test(l) ? { level: 0 } : undefined,
   })),
 });
 const anyCell = (c, width, opts = {}) => (c && typeof c === 'object' && 'prose' in c ? proseCell(c, width) : cell(String(c ?? ''), { ...opts, width }));
-const run = (text, o = {}) => new TextRun({ text, size: 19, ...o });
+const run = (text, o = {}) => new TextRun({ text, size: sz(19), ...o });
 /** Text width of an A4 page with 1-inch margins, in twips, and where the signature line stops to leave room for the date. */
 const PAGE_TEXT_WIDTH = 9026;
 const SIGN_LINE_END = 6400;
@@ -515,7 +522,7 @@ const SIGN_LINE_END = 6400;
 function modelChildren(m, index) {
   const out = [];
   if (index > 0) out.push(new Paragraph({ children: [], pageBreakBefore: true }));
-  out.push(new Paragraph({ children: [run(m.title, { bold: true, size: 24 })], alignment: AlignmentType.CENTER, spacing: { after: 160 } }));
+  out.push(new Paragraph({ children: [run(m.title, { bold: true, size: sz(24) })], alignment: AlignmentType.CENTER, spacing: { after: 160 } }));
   out.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE },
     rows: m.kv.map(([k, v]) => new TableRow({ children: [cell(k, { bold: true, width: 35 }), cell(v, { width: 65 })] })) }));
   for (const b of m.blocks) {
@@ -541,7 +548,7 @@ function modelChildren(m, index) {
     out.push(new Paragraph({
       tabStops: [{ type: TabStopType.LEFT, position: SIGN_LINE_END, leader: LeaderType.UNDERSCORE }, { type: TabStopType.RIGHT, position: PAGE_TEXT_WIDTH }],
       children: [run('\t'), run(`\t${m.dateText ? 'Date:' : r.right} ${signDateText(m.dateText)}`)], spacing: { before: 400 } }));
-    out.push(new Paragraph({ children: [run(r.left, { italics: true, size: 16, color: '333333' })] }));
+    out.push(new Paragraph({ children: [run(r.left, { italics: true, size: sz(16), color: '333333' })] }));
   }
   m.tail.forEach(([k, v]) => out.push(new Paragraph({ children: [run(`${k}: ${v || '______________________'}`)], spacing: { before: 120 } })));
   return out;

@@ -59,3 +59,15 @@ describe('a firm’s typeface', () => {
     expect(html).toContain("font-family:'Tahoma',sans-serif");
   });
 });
+
+import { sizeOfFirm, fontScale } from '../src/utils/eoiLetters.js';
+describe('type size per typeface', () => {
+  it('matches Arial 11 across typefaces', () => {
+    expect(sizeOfFirm({ letterFont: 'Arial' })).toBe(11);
+    expect(sizeOfFirm({ letterFont: 'Times New Roman' })).toBe(12);
+    expect(sizeOfFirm({ letterFont: 'Verdana' })).toBe(10);
+    expect(sizeOfFirm({ letterFormat: 'banner' })).toBe(12);   // no typeface chosen: the style's own size
+    expect(fontScale('Arial')).toBeCloseTo(11 / 12);
+    expect(fontScale(undefined)).toBe(1);
+  });
+});

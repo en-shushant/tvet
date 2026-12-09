@@ -1,5 +1,5 @@
 import { esc } from '../reports/helpers.js';
-import { FIRM_FORMATS, DEFAULT_FORMAT, letterDate, addressee, parseBody, signersOf, specimenOf, fontOf } from './eoiLetters.js';
+import { FIRM_FORMATS, DEFAULT_FORMAT, letterDate, addressee, parseBody, signersOf, specimenOf, fontOf, sizeOfFirm } from './eoiLetters.js';
 
 const mmOf = (v, d) => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
 
@@ -28,7 +28,7 @@ export function letterPrintHTML({ letter, tender, firms, date, sign = true, stam
   const specimen = sp ? `<div class="sp"><p class="u"><b>Specimen signature of the attorney</b></p>
       <div class="marks">${sign && sp.sign ? `<img class="sg" src="${esc(sp.sign)}" alt="Specimen signature">` : '<div style="height:12mm"></div>'}</div>
       <p>------------------------</p><p>${esc(sp.name)}</p><p><b>${esc(sp.designation)}</b></p></div>` : '';
-  return `<section class="lt" style="font-family:'${fontOf(lead)}',${/^(Times|Cambria|Georgia|Book|Palatino|Garamond)/.test(fontOf(lead)) ? 'serif' : 'sans-serif'};font-size:${fmt.size}pt">
+  return `<section class="lt" style="font-family:'${fontOf(lead)}',${/^(Times|Cambria|Georgia|Book|Palatino|Garamond)/.test(fontOf(lead)) ? 'serif' : 'sans-serif'};font-size:${sizeOfFirm(lead)}pt">
     ${head ? `<img class="lh" src="${esc(lead.letterhead)}" alt="">` : ''}
     <table class="frame"><thead><tr><td style="height:${top}mm"></td></tr></thead><tfoot><tr><td style="height:${bottom}mm"></td></tr></tfoot>
     <tbody><tr><td style="padding:0 ${lr}mm">
