@@ -64,6 +64,10 @@ function saveData(key, data) {
 const KNOWN_SCREENS = ['dashboard', 'institutes', 'detail', 'nstbAdd', 'clients', 'tenders', 'hr', 'shortlisting', 'documents',
   'renewals', 'quality', 'summary', 'comparison', 'compliance', 'reports', 'master', 'users', 'styleguide'];
 
+// "g" then the letter opens the screen (see the keydown handler).
+const GO_KEYS = { d: 'dashboard', i: 'institutes', c: 'clients', t: 'tenders', h: 'hr', s: 'shortlisting', r: 'renewals', m: 'master' };
+const NAV_KEY = Object.fromEntries(Object.entries(GO_KEYS).map(([k, id]) => [id, k]));
+
 function App() {
   const [session, setSession] = useState(() => getSession());
 
@@ -179,8 +183,30 @@ function App() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setPaletteOpen(o => !o);
+        return;
+      }
+      // Linear-style: "g" then a letter goes to a screen; "/" jumps to search.
+      // Ignored while typing, with a modifier held, or with a dialog open.
+      const el = e.target;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || /^md-/i.test(el.tagName))) return;
+      if (document.querySelector('[role="dialog"], dialog[open]')) return;
+      const k = e.key.toLowerCase();
+      if (goKey.armed) {
+        goKey.armed = false; clearTimeout(goKey.t);
+        const id = GO_KEYS[k];
+        const btn = id && document.querySelector(`.nav-item[data-nav="${id}"]`);
+        if (btn) { e.preventDefault(); btn.click(); }
+        return;
+      }
+      if (k === 'g') { goKey.armed = true; clearTimeout(goKey.t); goKey.t = setTimeout(() => { goKey.armed = false; }, 1200); return; }
+      if (k === '/') {
+        const box = document.querySelector('main input[type="search"], main input[placeholder*="earch"]');
+        e.preventDefault();
+        if (box) box.focus(); else setPaletteOpen(true);
       }
     };
+    const goKey = { armed: false, t: 0 };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
@@ -624,9 +650,11 @@ function App() {
                       aria-current={active ? 'page' : undefined}
                       onClick={() => handleNavigate(item.id)}
                       data-tip={item.label}
+                      data-nav={item.id}
                     >
                       <span className="nav-icon material-icons-round">{item.icon}</span>
                       <span className="nav-label">{item.label}</span>
+                      {NAV_KEY[item.id] && <kbd className="nav-kbd" aria-hidden="true">G {NAV_KEY[item.id].toUpperCase()}</kbd>}
                     </button>
                   );
                 })}

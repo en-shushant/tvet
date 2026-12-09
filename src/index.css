@@ -3957,3 +3957,13 @@ textarea.tw-in, .field textarea, textarea.input { height: auto; min-height: 68px
 .badge-expired, .badge-red, .tw-tag.red { background: var(--error-light); color: var(--red); border-color: color-mix(in srgb, var(--error) 22%, transparent); }
 .badge-info { background: var(--brand-soft); color: var(--brand-strong); border-color: color-mix(in srgb, var(--brand) 20%, transparent); }
 .badge-gray, .tw-tag.gray, .badge-purple { background: var(--muted); color: var(--text2); border-color: var(--border); }
+
+/* Keyboard hints in the sidebar: appear on hover or keyboard focus only. */
+.nav-item { position: relative; }
+.nav-kbd {
+  margin-left: auto; font: 500 10.5px var(--font); letter-spacing: .04em; color: var(--text3);
+  border: 1px solid var(--border); background: var(--surface); border-radius: 4px; padding: 1px 5px;
+  opacity: 0; transition: opacity .12s;
+}
+.nav-item:hover .nav-kbd, .nav-item:focus-visible .nav-kbd { opacity: 1; }
+.sidebar.collapsed .nav-kbd, .nav-collapsed .nav-kbd { display: none; }

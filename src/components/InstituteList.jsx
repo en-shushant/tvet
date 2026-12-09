@@ -20,11 +20,11 @@ const STATUS_TONE = {
 function RenewalNote({ renewalDue }) {
   const days = daysUntilRenewal(renewalDue);
   if (days == null) {
-    return <span style={{fontSize:'var(--fs-meta)', color:'var(--text3)'}}>Renewal date not set</span>;
+    return <span style={{fontSize:'var(--fs-meta)', color:'var(--text3)', opacity:.7}}>Not set</span>;
   }
   const overdue = days < 0;
   return (
-    <span style={{fontSize:'var(--fs-meta)', color: overdue ? 'var(--error)' : days <= 60 ? 'var(--warning)' : 'var(--text3)'}}>
+    <span style={{fontSize:'var(--fs-meta)', color: overdue ? 'var(--red)' : days <= 60 ? 'var(--amber)' : 'var(--text3)'}}>
       {overdue ? `Renewal overdue by ${Math.abs(days)} days` : `Renewal in ${days} days`}
     </span>
   );
