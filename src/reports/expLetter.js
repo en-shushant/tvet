@@ -179,7 +179,7 @@ const scaleOf = (v) => { const n = parseFloat(v); return Number.isFinite(n) && n
 
 export const LETTER_CSS = `
   .xl { width: 210mm; height: 297mm; overflow: hidden; position: relative; break-before: page; box-sizing: border-box;
-        font-family: 'Times New Roman', Times, serif; font-size: var(--fs, 12pt); color: #000; background-size: 210mm 297mm;
+        font-family: var(--ff, 'Times New Roman', Times, serif); font-size: var(--fs, 12pt); color: #000; background-size: 210mm 297mm;
         background-repeat: no-repeat; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .xl-head { text-align: center; border-bottom: 2px solid #333; padding-bottom: 6px; margin-bottom: 4px; }
   .xl-head .xl-ids { display: flex; justify-content: space-between; font-size: 9.5pt; font-weight: bold; }
@@ -224,7 +224,7 @@ export function letterHTML(letter, person, dateStr = letterDate()) {
       <div class="xl-contact">${esc([f.address, f.phone || f.mobile, f.email].filter(Boolean).join('  ·  '))}</div>
     </div>`;
   return `
-  <section class="xl" style="--fs:${fs}pt;--stamp:${scaleOf(f.letter_stamp_scale)};--sign:${scaleOf(f.letter_sign_scale)};padding:${top}mm ${lr}mm ${bottom}mm;${f.letterhead ? `background-image:url('${esc(f.letterhead)}');` : ''}">
+  <section class="xl" style="--fs:${fs}pt;${f.letter_font ? `--ff:'${esc(f.letter_font)}',${/^(Times|Cambria|Georgia|Book|Palatino|Garamond)/.test(f.letter_font) ? 'serif' : 'sans-serif'};` : ''}--stamp:${scaleOf(f.letter_stamp_scale)};--sign:${scaleOf(f.letter_sign_scale)};padding:${top}mm ${lr}mm ${bottom}mm;${f.letterhead ? `background-image:url('${esc(f.letterhead)}');` : ''}">
     ${head}
     <div class="xl-date">Date: ${esc(dateStr)}</div>
     <div class="xl-title">To Whom It May Concern</div>
@@ -243,7 +243,7 @@ export function letterHTML(letter, person, dateStr = letterDate()) {
 /* ── Word ───────────────────────────────────────────────────────────────── */
 
 const MM = 56.7;   // twips per mm
-const mkRun = (size) => (t, bold = false) => new TextRun({ text: t, bold, size, font: 'Times New Roman' });
+const mkRun = (size, font = 'Times New Roman') => (t, bold = false) => new TextRun({ text: t, bold, size, font });
 
 /** Fetch an image (data: URL or address) for embedding; null if it cannot be read. */
 export async function loadImage(src) {
@@ -266,7 +266,7 @@ export function letterSection(letter, person, images = {}, dateStr = letterDate(
   const topMm = hasHead ? saved(f.letter_top_margin, 45) : 16, lrMm = saved(f.letter_lr_padding, 20), botMm = hasHead ? saved(f.letter_bottom_padding, 30) : 16;
   const fs = fitFontSize(m, 210 - 2 * lrMm, 297 - topMm - botMm - (hasHead ? 0 : 28));
   const k = fs / 12;
-  const run = mkRun(Math.round(fs * 2));
+  const run = mkRun(Math.round(fs * 2), f.letter_font || 'Times New Roman');
   const para = (runs, opts = {}) => new Paragraph({ children: runs.map(([t, b]) => run(t, b)), alignment: AlignmentType.JUSTIFIED, spacing: { after: Math.round(200 * k), line: Math.round(300 * (fs > 10.5 ? 1 : 0.9)) }, ...opts });
   if (!hasHead) {
     children.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [run(

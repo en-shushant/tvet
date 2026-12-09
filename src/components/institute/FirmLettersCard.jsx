@@ -10,6 +10,7 @@ const WORDS = { name: 'Name', firm: 'Firm', position: 'Position', period: 'Dates
 const expShow = (t) => t.replace(/\{(\w+)\}/g, (m, k) => (WORDS[k] ? `[${WORDS[k]}]` : m));
 const expSave = (t) => t.replace(/\[([^\]]+)\]/g, (m, w) => { const k = Object.keys(WORDS).find(x => WORDS[x] === w); return k ? `{${k}}` : m; });
 
+export const FONTS = ['Arial', 'Times New Roman', 'Calibri', 'Cambria', 'Georgia', 'Book Antiqua', 'Tahoma', 'Verdana', 'Palatino Linotype', 'Century Gothic'];
 const SAMPLE_TENDER = { title: 'Tender title' };
 const eoiShow = (t, firm) => t.replace(/\{who\}/g, firm).replace(/\{tender\}/g, '“[Tender title]”').replace(/\{notice\}/g, '[, in accordance with the notice date]').replace(/\{attorney\}/g, '[Attorney]').replace(/\{grantors\}/g, '[Authorising people]');
 const eoiSave = (t, firm) => t.split(firm).join('{who}').split('“[Tender title]”').join('{tender}').split('[, in accordance with the notice date]').join('{notice}').split('[Attorney]').join('{attorney}').split('[Authorising people]').join('{grantors}');
@@ -29,6 +30,7 @@ export default function FirmLettersCard({ institute, token, canEdit }) {
   const [tpl, setTpl] = useState(institute.letterTemplates || {});
   const [letterFmt, setLetterFmt] = useState(institute.letterFormat || 'letterhead');
   const [cvFmt, setCvFmt] = useState(institute.cvFormat || '');
+  const [font, setFont] = useState(institute.letterFont || '');
   const [grantors, setGrantors] = useState(Array.isArray(institute.poaGrantors) ? institute.poaGrantors : []);
   const [open, setOpen] = useState('');
   const [text, setText] = useState('');
@@ -83,6 +85,12 @@ export default function FirmLettersCard({ institute, token, canEdit }) {
           <select aria-label="CV format" value={cvFmt} disabled={!canEdit} style={sel} onChange={e => { const v = e.target.value; saveFormat('cv-format', { cv_format: v }, () => setCvFmt(v)); }}>
             <option value="">Whatever the tender asks for</option>
             {CV_FORMATS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+          </select>
+        </label>
+        <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text3)' }}>Typeface for letters and CVs
+          <select aria-label="Typeface" value={font} disabled={!canEdit} style={sel} onChange={e => { const v = e.target.value; saveFormat('letter-font', { letter_font: v }, () => setFont(v)); }}>
+            <option value="">The letter style’s own</option>
+            {FONTS.map(f => <option key={f} value={f}>{f}</option>)}
           </select>
         </label>
       </div>

@@ -210,6 +210,17 @@ async function plugin(fastify, opts) {
     return rows[0];
   });
 
+  /** The typeface this firm's letters and CVs are set in (blank = the letter style's own). */
+  fastify.put('/:id/letter-font', { preHandler: requireWriter }, async (request, reply) => {
+    const FONTS = ['Arial', 'Times New Roman', 'Calibri', 'Cambria', 'Georgia', 'Book Antiqua', 'Tahoma', 'Verdana', 'Palatino Linotype', 'Century Gothic'];
+    const font = String(request.body?.letter_font ?? '').trim();
+    if (font && !FONTS.includes(font)) return reply.code(400).send({ error: 'Unknown font' });
+    if (!(await canWriteInstitutes(request.user, [request.params.id]))) return reply.code(403).send({ error: 'You are not assigned to this firm.' });
+    const { rows } = await pool.query('UPDATE institutes SET letter_font=$1 WHERE id=$2 RETURNING id, letter_font', [font || null, request.params.id]);
+    if (!rows.length) return reply.code(404).send({ error: 'Not found' });
+    return rows[0];
+  });
+
   /** The people who authorise this firm's attorney on the power of attorney: [{ name, designation }]. */
   fastify.put('/:id/poa-grantors', { preHandler: requireWriter }, async (request, reply) => {
     if (!(await canWriteInstitutes(request.user, [request.params.id]))) return reply.code(403).send({ error: 'You are not assigned to this firm.' });

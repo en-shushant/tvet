@@ -147,6 +147,10 @@ function cvHTML(cv, tender, index) {
   </section>`;
 }
 
+/** The pack's typeface: the lead firm's own choice, else Times New Roman. */
+const SERIF = /^(Times|Cambria|Georgia|Book|Palatino|Garamond)/;
+const cvFontStack = (font) => (font ? `'${String(font).replace(/'/g, '')}', ${SERIF.test(font) ? 'serif' : 'sans-serif'}` : "'Times New Roman', Times, serif");
+
 /** CV 1, its experience letters, CV 2, its letters… — each letter states what its CV does. */
 function buildPrintHTML(pack, { letters = true } = {}) {
   const { tender, cvs } = pack;
@@ -161,7 +165,7 @@ function buildPrintHTML(pack, { letters = true } = {}) {
 <style>
   @page { size: A4; margin: 16mm; }
   :root { color-scheme: light; }
-  body { font-family: 'Times New Roman', Times, serif; font-size: 12px; color: #000; background: #fff; margin: 0; }
+  body { font-family: ${cvFontStack(tender.font)}; font-size: 12px; color: #000; background: #fff; margin: 0; }
   h2 { font-size: 13px; text-align: center; margin: 0 0 12px; text-transform: none; }
   h3 { font-size: 11.5px; margin: 14px 0 5px; background: #eee; padding: 3px 6px; }
   h3 .num { display: inline-block; min-width: 22px; }
@@ -318,7 +322,7 @@ async function downloadDOCX(pack, { letters = true, capture = false } = {}) {
       ])
     : [cvSection([new Paragraph({ children: [new TextRun({ text: 'Nobody has been proposed on this tender yet.', size: 19 })] })])];
   const doc = new Document({
-    styles: { default: { document: { run: { font: 'Times New Roman', size: 22 } } } },
+    styles: { default: { document: { run: { font: tender.font || 'Times New Roman', size: 22 } } } },
     sections,
   });
   const blob = await Packer.toBlob(doc);

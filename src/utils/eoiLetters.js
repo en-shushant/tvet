@@ -14,6 +14,8 @@ export const FIRM_FORMATS = {
   plain: { label: 'Plain, serif', font: 'Times New Roman', size: 12, dateStyle: 'long', toItalic: false, toComma: false, subjectColor: '2E6C9E', subjectCenter: true },
 };
 export const DEFAULT_FORMAT = 'letterhead';
+/** The typeface a firm's documents are set in: its own choice, else its letter style's. */
+export const fontOf = (firm) => firm?.letterFont || (FIRM_FORMATS[firm?.letterFormat] || FIRM_FORMATS[DEFAULT_FORMAT]).font;
 export const formatOf = (firm) => FIRM_FORMATS[firm?.letterFormat] || FIRM_FORMATS[DEFAULT_FORMAT];
 
 export const LETTER_KINDS = {

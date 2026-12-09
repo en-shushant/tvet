@@ -45,3 +45,17 @@ describe('power of attorney with authorising people', () => {
     expect(fillTemplate('{attorney}', tender, [f])).toBe('Anil Neupane, Managing Director');
   });
 });
+
+import { fontOf } from '../src/utils/eoiLetters.js';
+describe('a firm’s typeface', () => {
+  it('is its own choice, else its letter style’s', () => {
+    expect(fontOf({ letterFont: 'Cambria', letterFormat: 'letterhead' })).toBe('Cambria');
+    expect(fontOf({ letterFormat: 'banner' })).toBe('Times New Roman');
+    expect(fontOf({})).toBe('Arial');
+  });
+  it('sets the printed letter in it', () => {
+    const f = { name: 'UTTE', acronym: 'UTTE', signatory: 'A', letterFont: 'Tahoma', letterFormat: 'banner' };
+    const html = letterPrintHTML({ letter: { kind: 'sdTor', ...draftLetter('sdTor', { title: 'T' }, [f]) }, tender: { title: 'T' }, firms: [f], date: '2026-12-09' });
+    expect(html).toContain("font-family:'Tahoma',sans-serif");
+  });
+});
