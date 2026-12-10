@@ -40,3 +40,15 @@ export function bidderFromKey(bidders = [], key) {
   const slugs = bidderSlugs(bidders);
   return bidders.find(b => slugs.get(b.id) === key) || (/^\d+$/.test(key) ? bidders.find(b => b.id === Number(key)) : null) || null;
 }
+
+/** The few words that name a tender in its address: its short name, or the start of its title. */
+export function tenderSlug(t) {
+  const own = slugify(t?.short_name);
+  if (own) return own.slice(0, 40).replace(/-+$/, '');
+  const words = slugify(t?.title).split('-').filter(Boolean);
+  let out = '';
+  for (const w of words) { if ((out + '-' + w).length > 32 && out) break; out = out ? `${out}-${w}` : w; }
+  return out;
+}
+/** /tenders/6-assistant-tailor — the number first, so the address survives a rename. */
+export const tenderPath = (t) => `/tenders/${t.id}${tenderSlug(t) ? `-${tenderSlug(t)}` : ''}`;

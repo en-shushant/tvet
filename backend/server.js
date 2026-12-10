@@ -695,6 +695,7 @@ async function runMigrations() {
     `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS client_fax TEXT`,
     `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS client_email TEXT`,
     `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS project_name TEXT`,
+    `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS short_name TEXT`,
     `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS method TEXT DEFAULT 'National'`,
     `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS office_address TEXT`,
     `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS funding_agency TEXT`,

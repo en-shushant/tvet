@@ -3996,3 +3996,40 @@ textarea.tw-in, .field textarea, textarea.input { height: auto; min-height: 68px
 /* A bidder's own page: no step rail, the panel takes the width. */
 .tw.tw-solo { display: block; }
 .tw.tw-solo .tw-panel { max-width: none; }
+
+/* ── Tender overview: compact and visual ─────────────────────────────── */
+.tw-summary { padding: 10px 12px; margin-bottom: 10px; }
+.tw-tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 8px; }
+.tw-tile { padding: 7px 10px; gap: 1px; border-radius: 8px; background: var(--surface); }
+.tw-tile-label { font-size: 11.5px; }
+.tw-tile-value { font-size: 14px; line-height: 1.25; }
+.tw-tile-sub { font-size: 12px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tw-tile.is-bad { background: var(--error-light); border-color: color-mix(in srgb, var(--error) 25%, transparent); }
+.tw-tile.is-warn { background: var(--warning-light); border-color: color-mix(in srgb, var(--warning) 25%, transparent); }
+.tw-tile.is-ok .tw-tile-bar > span { background: var(--success); }
+
+.tw-bcards { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.tw-bcards li { display: block; padding: 0; border: 0; }
+.tw-bcard { width: 100%; display: flex; flex-direction: column; gap: 5px; text-align: left; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font: inherit; color: var(--text); cursor: pointer; transition: border-color .12s, background-color .12s; }
+.tw-bcard:hover { border-color: var(--brand); background: var(--brand-softer); }
+.tw-bcard-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tw-bcard-name { font-size: 13.5px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tw-bcard .tw-tag { margin: 0; }
+.tw-bsegs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+.tw-bsegs i { height: 5px; border-radius: 3px; background: var(--border2); }
+.tw-bsegs i.on { background: var(--success); }
+.tw-bcard-sum { font-size: 12px; font-weight: 500; color: var(--text2); }
+.tw-bparts { display: none; flex-direction: column; gap: 1px; font-size: 12px; color: var(--text2); }
+.tw-bparts > span { display: flex; align-items: center; gap: 4px; }
+.tw-bparts .material-icons-round { font-size: 14px; color: var(--text3); }
+.tw-bparts .is-done .material-icons-round { color: var(--success); }
+.tw-bcard:hover .tw-bparts, .tw-bcard:focus-visible .tw-bparts { display: flex; }
+
+.tw-facts { margin-top: 8px; padding-top: 8px; }
+.tw-facts-list { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 16px; }
+.tw-facts-list dt { font-size: 11.5px; }
+.tw-facts-list dd { font-size: 12.5px; }
+
+.tw-panel { padding-top: 16px; }
+.jx .tw-panel-title { font-size: 20px; line-height: 26px; letter-spacing: -0.2px; margin-bottom: 4px; }
+.tw-open-problems { background: var(--warning-light); border: 1px solid color-mix(in srgb, var(--warning) 25%, transparent); border-radius: 8px; padding: 10px 14px 10px 30px; font-size: 13px; }

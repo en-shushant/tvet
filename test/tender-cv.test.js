@@ -469,7 +469,7 @@ describe('what a tender notice actually states', () => {
     // The weights say where the effort belongs — the question every later step
     // is answering — so they sit in the summary above the steps, not behind a disclosure.
     const summary = read('src/components/tenders/TenderSummary.jsx');
-    expect(view).toMatch(/<TenderSummary tender=\{tender\}/);
+    expect(view).toMatch(/<TenderSummary compact=\{step !== 0\} tender=\{tender\}/);
     expect(summary).toMatch(/pass mark \$\{t\.minimum_score\}/);
     expect(summary).toMatch(/\['Scored on', s\.scoring\]/);
     expect(summary).toMatch(/Not allowed by this notice/);

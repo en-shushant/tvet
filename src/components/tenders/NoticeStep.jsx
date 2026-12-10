@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { tenderPath } from './addresses.js';
 import { useProgress, ProgressNote } from './useProgress.jsx';
 import Modal, { ErrorBanner } from '../ui/Modal.jsx';
 import { Btn, MdTextField, MdSelect, MdOption } from '../../md.jsx';
@@ -63,6 +64,15 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
         <MdTextField label="Title of the assignment *" value={form.title}
           onChange={e => set('title', e.target.value)}
           placeholder="e.g. Skill Development Training in Assistant Tailor Occupation" />
+      </div>
+
+      <div className="form-group">
+        <MdTextField label="Short name for the web address" value={form.short_name || ''} maxLength={40}
+          onChange={e => set('short_name', e.target.value)}
+          placeholder="e.g. Assistant Tailor, Budhanilkantha" />
+        <div className="tw-hint" style={{ marginTop: 4 }}>
+          A few words that name this bid in its address: {tenderPath({ id: form.id || 'N', short_name: form.short_name, title: form.title })}/notice. Empty = made from the title.
+        </div>
       </div>
 
       <div className="tw-grid-2">

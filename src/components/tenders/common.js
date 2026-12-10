@@ -24,7 +24,7 @@ export const BIDDER_TONE = {
 export const METHODS = ['National', 'International'];
 
 export const BLANK_TENDER = {
-  title: '', project_name: '', reference_no: '', client_name_manual: '', client_id: '',
+  title: '', short_name: '', project_name: '', reference_no: '', client_name_manual: '', client_id: '',
   fy: '', stage: 'EOI', status: 'Preparing',
   method: 'National', office_address: '', funding_agency: '',
   published_date: '', submission_date: '', submission_time: '', document_deadline: '',

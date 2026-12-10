@@ -70,10 +70,14 @@ function Tile({ label, icon, value, sub, tone = '', bar, onClick, title }) {
   );
 }
 
-export default function TenderSummary({ tender, docs = [], forms = [], reqs = [], firmGaps = null, onGo }) {
+export default function TenderSummary({ tender, docs = [], forms = [], reqs = [], firmGaps = null, onGo, compact = false }) {
   const [open, setOpen] = useState(() => { try { return localStorage.getItem(FOLD_KEY) !== 'closed'; } catch { return true; } });
   const [more, setMore] = useState(false);
-  const toggle = () => setOpen(o => { try { localStorage.setItem(FOLD_KEY, o ? 'closed' : 'open'); } catch { /* private mode */ } return !o; });
+  // Away from the overview the summary is one line; "Show" opens it for a moment without changing the saved choice.
+  const [peek, setPeek] = useState(false);
+  const toggleSaved = () => setOpen(o => { try { localStorage.setItem(FOLD_KEY, o ? 'closed' : 'open'); } catch { /* private mode */ } return !o; });
+  const expanded = compact ? peek : open;
+  const toggle = compact ? () => setPeek(p => !p) : toggleSaved;
 
   const s = summarise(tender);
   const pk = packFigures(forms, reqs);
@@ -98,17 +102,17 @@ export default function TenderSummary({ tender, docs = [], forms = [], reqs = []
     <section className="tw-summary" aria-label="Tender summary">
       <div className="tw-summary-head">
         <span className="tw-summary-title">Summary</span>
-        {!open && (
+        {!expanded && (
           <span className="tw-summary-line">
             {s.deadline.text !== 'Not set' && <>{s.deadline.text} · </>}
             {s.bidders.length} bidder{s.bidders.length === 1 ? '' : 's'}
             {s.wanted > 0 && <> · team {s.filled}/{s.wanted}</>}
           </span>
         )}
-        <button type="button" className="tw-link" onClick={toggle} aria-expanded={open}>{open ? 'Hide' : 'Show'}</button>
+        <button type="button" className="tw-link" onClick={toggle} aria-expanded={expanded}>{expanded ? 'Hide' : 'Show'}</button>
       </div>
 
-      {open && (
+      {expanded && (
         <>
           <div className="tw-tiles">
             <Tile label="Deadline" icon="event" value={s.deadline.text} sub={s.deadline.sub} tone={s.deadline.tone}
@@ -147,19 +151,34 @@ export default function TenderSummary({ tender, docs = [], forms = [], reqs = []
             )}
           </div>
 
-          {s.bidders.length > 1 && (
-            <ul className="tw-bidder-lines" aria-label="Each bidder’s progress">
+          {s.bidders.length > 0 && (
+            <ul className="tw-bidder-lines tw-bcards" aria-label="Each bidder’s progress">
               {s.bidders.map(b => {
                 const parts = bidderParts(tender, b, docs, forms);
+                const tp = teamProgress(tender.positions || [], tender.people || [], b.id);
+                const done = partsDone(parts);
+                const status = b.status || 'Preparing';
+                const tone = status === 'Preparing' ? 'gray' : /Awarded|Shortlisted|Submitted/.test(status) ? 'green' : 'amber';
                 return (
                   <li key={b.id}>
-                    <button type="button" className="tw-link" onClick={() => onGo(5, b.id)}>
-                      {b.display_name}
+                    <button type="button" className="tw-bcard" onClick={() => onGo(5, b.id)}
+                      title={parts.map(x => `${x.label}: ${x.summary}`).join(' · ')}>
+                      <span className="tw-bcard-top">
+                        <span className="tw-bcard-name">{b.display_name}</span>
+                        <span className={`tw-tag ${tone}`}>{status}</span>
+                      </span>
+                      <span className="tw-bsegs" aria-hidden="true">
+                        {parts.map(x => <i key={x.key} className={x.done ? 'on' : ''} />)}
+                      </span>
+                      <span className="tw-bcard-sum">
+                        {done} of {parts.length} done
+                        {tp.needed ? ` · team ${tp.filled}/${tp.needed}` : tp.people ? ` · team ${tp.people}` : ''}
+                      </span>
+                      <span className="tw-bparts">
+                        {parts.map(x => <span key={x.key} className={x.done ? 'is-done' : ''}>
+                          <span className="material-icons-round" aria-hidden="true">{x.done ? 'check_circle' : 'radio_button_unchecked'}</span>{x.label}: {x.summary}</span>)}
+                      </span>
                     </button>
-                    <span className="tw-hint">
-                      {partsDone(parts)} of {parts.length} done · {parts.map(x => `${x.label}: ${x.summary}`).join(' · ')}
-                      {b.status && b.status !== 'Preparing' ? ` · ${b.status}` : ''}
-                    </span>
                   </li>
                 );
               })}

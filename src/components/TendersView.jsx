@@ -13,7 +13,7 @@ import { defaultFamilyFor } from '../reports/catalog.js';
 import { putTenderContext } from '../utils/tenderContext.js';
 import { STATUSES, STAGES, STATUS_TONE } from './tenders/common.js';
 import TenderWorkspace from './tenders/TenderWorkspace.jsx';
-import { stepFromSlug, stepSlug, tabFromSlug } from './tenders/addresses.js';
+import { stepFromSlug, stepSlug, tabFromSlug, tenderPath } from './tenders/addresses.js';
 import CopyTender from './tenders/CopyTender.jsx';
 import Select from './ui/Select.jsx';
 
@@ -49,8 +49,9 @@ function tenderRoute() {
   if (a === 'new') return { ...none, open: 'new' };
   const legacy = a.match(/^open-(\d+)(?:-(\d))?$/);
   if (legacy) return { ...none, open: Number(legacy[1]), step: legacy[2] ? Number(legacy[2]) : null };
-  if (!/^\d+$/.test(a)) return none;
-  const open = Number(a);
+  const idPart = a.match(/^(\d+)(?:-[^/]*)?$/);
+  if (!idPart) return none;
+  const open = Number(idPart[1]);
   // A bidder's own page: /bidders/<name>[/documents[/<part>]]; the first numbered version, /bidder/<id>, still opens.
   if ((b === 'bidders' || b === 'bidder') && c) return { ...none, open, bidder: c, tab: tabFromSlug(d) };
   const step = stepFromSlug(b);
@@ -58,9 +59,9 @@ function tenderRoute() {
   if ((step === 4 || step === 5) && /^\d+$/.test(c || '')) return { ...none, open, bidder: c, tab: step === 5 ? 'docs' : 'team' };
   return { ...none, open, step };
 }
-const tenderUrl = (id, step, bidder = null, tab = 'team') => id == null ? '/tenders' : id === 'new' ? '/tenders/new'
-  : bidder ? `/tenders/${id}/bidders/${bidder}${tab === 'docs' ? '/documents' : ''}`
-  : `/tenders/${id}${step ? `/${stepSlug(step)}` : ''}`;
+const tenderUrl = (id, step, bidder = null, tab = 'team', named = null) => id == null ? '/tenders' : id === 'new' ? '/tenders/new'
+  : bidder ? `${tenderPath(named || { id })}/bidders/${bidder}${tab === 'docs' ? '/documents' : ''}`
+  : `${tenderPath(named || { id })}${step ? `/${stepSlug(step)}` : ''}`;
 
 function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPool = true }) {
   const token = getSession()?.token;
@@ -89,7 +90,7 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
   }), []);
   /** Open a tender as a new history entry, so Back returns to wherever it was opened from. */
   const openAt = (id, step = null, bidder = null, tab = 'team') => {
-    const url = tenderUrl(id, step, bidder, tab);
+    const url = tenderUrl(id, step, bidder, tab, tenders.find(t => t.id === id));
     // From the list, a new entry (Back returns to it); within a tender, replace it, so Back still goes to the list.
     if (url !== window.location.pathname) (open ? window.history.replaceState(window.history.state, '', url) : window.history.pushState({ tvetTender: true }, '', url));
     setStartAt(step); setBidderId(bidder); setBidderTab(tab); setOpen(id);

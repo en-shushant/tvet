@@ -20,7 +20,7 @@ import FormsPack from './FormsPack.jsx';
 import EoiLetters from './EoiLetters.jsx';
 import TenderHistory from './TenderHistory.jsx';
 import { bidderParts, partsDone, PART_KEYS } from './bidderFlow.js';
-import { stepSlug, bidderSlugs, bidderFromKey, partFromSlug, PART_URL } from './addresses.js';
+import { stepSlug, bidderSlugs, bidderFromKey, partFromSlug, PART_URL, tenderPath } from './addresses.js';
 import { buildPackZip } from './packZip.js';
 import { submitProblems, packNote } from './pack.js';
 import { saveAs } from 'file-saver';
@@ -192,13 +192,13 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
     if (!tender?.id || !window.location.pathname.startsWith('/tenders')) return;
     if (bidderId) {
       const slug = bidderSlugs(tender.bidders || []).get(bidderId);
-      const u = `/tenders/${tender.id}/bidders/${slug}${bTab === 'docs' ? `/documents${part ? `/${PART_URL[part]}` : ''}` : ''}`;
+      const u = `${tenderPath(tender)}/bidders/${slug}${bTab === 'docs' ? `/documents${part ? `/${PART_URL[part]}` : ''}` : ''}`;
       if (u !== window.location.pathname) window.history.replaceState(window.history.state, '', u);
       return;
     }
-    const url = step >= 1 ? `/tenders/${tender.id}/${stepSlug(step)}` : `/tenders/${tender.id}`;
+    const url = step >= 1 ? `${tenderPath(tender)}/${stepSlug(step)}` : tenderPath(tender);
     if (url !== window.location.pathname) window.history.replaceState(window.history.state, '', url);
-  }, [tender?.id, step, activeBidder, part, tender?.bidders, bidderId, bTab]);
+  }, [tender?.id, step, activeBidder, part, tender?.bidders, tender?.title, tender?.short_name, bidderId, bTab]);
 
 
   if (!tender) {
@@ -500,7 +500,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
         )}
       </div>
 
-      {saved && !bidderMode && <TenderSummary tender={tender} docs={docs} forms={forms} reqs={reqs} firmGaps={firmFacts && bidderFirms(tender, firmFacts).length ? tenderGapCount(tender, firmFacts) : null} onGo={(n, bidderId) => goTo(n, bidderId ? bidders.find(b => b.id === bidderId) : null)} />}
+      {saved && !bidderMode && <TenderSummary compact={step !== 0} tender={tender} docs={docs} forms={forms} reqs={reqs} firmGaps={firmFacts && bidderFirms(tender, firmFacts).length ? tenderGapCount(tender, firmFacts) : null} onGo={(n, bidderId) => goTo(n, bidderId ? bidders.find(b => b.id === bidderId) : null)} />}
 
       {copying && (
         <CopyTender tender={tender} token={token} onClose={() => setCopying(false)}

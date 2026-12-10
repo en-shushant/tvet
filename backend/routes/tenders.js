@@ -24,7 +24,7 @@ const defaultCvFormat = (stage) => (stage === 'RFP' ? 'ppmo_rfp' : 'ppmo_eoi');
 const TENDER_FIELDS = [
   // No firm here on purpose: a notice exists before anyone decides who answers
   // it, and more than one of our firms may. See tender_firms.
-  'title', 'reference_no', 'client_id', 'client_name_manual', 'fy',
+  'title', 'short_name', 'reference_no', 'client_id', 'client_name_manual', 'fy',
   'stage', 'status', 'published_date', 'submission_date', 'authorized_rep', 'notes',
   'parent_tender_id',
   // Straight off the notice.
@@ -51,6 +51,7 @@ const tenderValues = (b) => TENDER_FIELDS.map(f =>
     : f === 'exclude_restricted' ? !!b.exclude_restricted
     : ['weight_qualification', 'weight_experience', 'weight_capacity', 'minimum_score'].includes(f)
       ? numOrNull(b[f])
+    : f === 'short_name' ? (String(b.short_name || '').trim().slice(0, 40) || null)
     : f === 'cv_format' ? (CV_FORMATS.includes(b.cv_format) ? b.cv_format : null)
     : (b[f] ?? null));
 
@@ -942,8 +943,8 @@ async function plugin(fastify, opts) {
         `INSERT INTO tenders (title, client_id, client_name_manual, fy,
            stage, status, authorized_rep, notes, parent_tender_id, created_by,
            project_name, method, office_address, funding_agency, submission_portal,
-           client_website, association_allowed)
-         VALUES ($1,$2,$3,$4,$5,'Preparing',$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+           client_website, association_allowed, short_name)
+         VALUES ($1,$2,$3,$4,$5,'Preparing',$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
          RETURNING *`,
         [request.body?.title?.trim() || from.title, from.client_id, from.client_name_manual,
          request.body?.fy || from.fy, stage,
@@ -952,7 +953,7 @@ async function plugin(fastify, opts) {
          // notice — its reference, dates, weights and pass mark — does not:
          // the RFP is scored separately and a copied weight would look correct.
          from.project_name, from.method, from.office_address, from.funding_agency,
-         from.submission_portal, from.client_website, from.association_allowed]);
+         from.submission_portal, from.client_website, from.association_allowed, from.short_name]);
 
       await client.query(
         `INSERT INTO tender_occupations (tender_id, occupation_id, client_name, sort_order)
