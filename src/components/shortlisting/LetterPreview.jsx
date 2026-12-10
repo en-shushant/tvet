@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { composeLetter, fitLetter, openShortlistLetter } from '../../utils/neaLetter.js';
 import { api } from '../../utils/api.js';
 import { toast } from '../ui/Feedback.jsx';
+import { useBackClose } from '../../utils/backClose.js';
 
 /**
  * The shortlisting letter, large, with its spacing and its stamp and signature
@@ -101,6 +102,7 @@ export default function LetterPreview({ row, opts, token, canSave, onClose, onPd
     setFit(fitLetter(doc, { topMm: m.top, bottomMm: m.bottom, lrMm: m.lr }));
   }, [m, stamp, sign]);
 
+  useBackClose(onClose);
   useEffect(() => { apply(); }, [apply, composed]);
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };

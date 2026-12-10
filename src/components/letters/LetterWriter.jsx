@@ -5,6 +5,7 @@ import { getSession } from '../../utils/auth.js';
 import NepaliInput from '../ui/NepaliInput.jsx';
 import { fitLetter, renderComposed, bsDateLabel } from '../../utils/neaLetter.js';
 import { BLANK_LETTER, loadFirmAssets, buildLetterHtml, bodyHtml, composeWritten } from '../../utils/writtenLetter.js';
+import { useBackClose } from '../../utils/backClose.js';
 import { LetterPreviewModal } from '../shortlisting/modals.jsx';
 import { useCloseGuard } from '../ui/Modal.jsx';
 
@@ -45,6 +46,7 @@ export default function LetterWriter({ institutes = [], firmId = '', onClose }) 
   const set = (k, v) => setC(x => ({ ...x, [k]: v }));
   // Typing is not thrown away by a stray Close or Esc.
   const guard = useCloseGuard(onClose);
+  useBackClose(() => guard.requestClose());
 
   // The firm's images, fonts and layout, once per firm.
   useEffect(() => {

@@ -492,7 +492,7 @@ function App() {
     // One entry for Renewals, Documents, Data quality, Reports, Summary,
     // Comparison and Project match. The screen id stays whichever tab is open,
     // so each keeps its hash and role rules; see InsightsHub.
-    {id:'renewals', icon:'insights', label:'Compliance & Reports', group:'Insights', shortlistHidden: true},
+    {id:'renewals', icon:'insights', label:'Compliance & Reports', group:'Work', shortlistHidden: true},
     // Master data holds the lists everything else picks from: clients,
     // trades, tools, office setup, training types, years, locations.
     {id:'master', icon:'category', label:'Master Data', group:'System', adminOnly: false, editorHidden: false, shortlistHidden: true},
@@ -500,9 +500,9 @@ function App() {
     {id:'master/office', icon:'business', label:'Office Setup', group:'System', shortlistHidden: true},
     {id:'users', icon:'manage_accounts', label:'User Management', group:'System', adminOnly: true, shortlistHidden: true},
   ];
-  const NAV_GROUPS = ['Main', 'Work', 'Insights', 'System'];
+  const NAV_GROUPS = ['Main', 'Work', 'System'];
   // Section labels in the reference's style: what the group is for.
-  const NAV_GROUP_LABELS = { Main: 'Main', Work: 'Work', Insights: 'Insights', System: 'Setup' };
+  const NAV_GROUP_LABELS = { Main: '', Work: 'Work', System: 'Setup' };
   // The breadcrumb's first step is shorter, as in the reference's "Overview / Dashboard".
   const CRUMB_GROUP = { Main: 'Overview', Work: 'Work', Insights: 'Insights', System: 'Setup' };
   const HUB_SCREENS = ['renewals', 'quality', 'summary', 'comparison', 'compliance', 'documents', 'reports'];
@@ -647,7 +647,7 @@ function App() {
             if (!items.length) return null;
             return (
               <div key={group} className="nav-group">
-                <div className="nav-section-label">{NAV_GROUP_LABELS[group] || group}</div>
+                {NAV_GROUP_LABELS[group] && <div className="nav-section-label">{NAV_GROUP_LABELS[group]}</div>}
                 {items.map(item => {
                   const active = navActive(item.id);
                   return (

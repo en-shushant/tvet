@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Btn } from '../../md.jsx';
+import { useBackClose } from '../../utils/backClose.js';
 
 /**
  * What the form fields in this dialog hold right now, as one string: text fields, checkboxes, selects,
@@ -103,6 +104,7 @@ export function useCloseGuard(onClose, { guard = true, escape = false } = {}) {
  */
 export default function Modal({ title, onClose, children, footer, size = '', compact = false, guard = true }) {
   const g = useCloseGuard(onClose, { guard, escape: true });
+  useBackClose(() => g.requestClose());
   const sizeClass = size === 'lg' ? 'modal-lg' : size === 'xl' ? 'modal-xl' : '';
 
   return createPortal(

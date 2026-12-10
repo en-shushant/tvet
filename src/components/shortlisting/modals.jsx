@@ -15,8 +15,10 @@ import { openShortlistLetter } from '../../utils/neaLetter.js';
 import { parseDocUrls, FYS, ACCEPT, uploadToR2 } from './common.jsx';
 import { safeHref } from '../../utils/safeWindow.js';
 import NepaliInput from '../ui/NepaliInput.jsx';
+import { useBackClose } from '../../utils/backClose.js';
 
 export function LetterPreviewModal({ url, filename, onClose }) {
+  useBackClose(onClose);
   const frameRef = useRef(null);
 
   const handlePrint = () => {

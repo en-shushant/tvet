@@ -46,7 +46,9 @@ export function go(path, { replace = false } = {}) {
   const clean = toNamed(String(path ?? '').replace(/^[#/]+/, ''));
   const url = '/' + clean;
   if (url === window.location.pathname) return;
-  window.history[replace ? 'replaceState' : 'pushState'](null, '', url);
+  // An open dialog owns the top history entry; going somewhere takes that entry over instead of stacking on it.
+  const overOverlay = !!window.history.state?.tvetOverlay;
+  window.history[replace || overOverlay ? 'replaceState' : 'pushState'](null, '', url);
   if (!replace) window.dispatchEvent(new Event(NAVIGATE));
 }
 
