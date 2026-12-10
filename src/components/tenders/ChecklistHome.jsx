@@ -31,7 +31,7 @@ export function todosFor(t, railSteps) {
 
 const PLAIN = { Notice: 'The notice', Requirements: 'What it asks for', Bidders: 'Who is bidding', Team: 'Pick the people', Submit: 'Get the documents' };
 
-export default function ChecklistHome({ tender, steps, onOpen, advanced, onAdvanced }) {
+export default function ChecklistHome({ tender, steps, onOpen, advanced, onAdvanced, problems = [] }) {
   const todos = todosFor(tender, steps);
   // The first step that is open to work on and still has something to do.
   const nextIdx = steps.findIndex((s, i) => !s.locked && (!s.done || todos[i].length));
@@ -39,12 +39,19 @@ export default function ChecklistHome({ tender, steps, onOpen, advanced, onAdvan
   const next = nextIdx >= 0 ? steps[nextIdx] : null;
   return (
     <>
-      <h2 className="tw-panel-title">{next ? `Next: ${PLAIN[next.label] || next.label}` : 'Everything is in place'}</h2>
+      <h2 className="tw-panel-title">{next ? `Next: ${PLAIN[next.label] || next.label}` : problems.length ? 'Details are in; documents are not ready' : 'Everything is in place'}</h2>
       <p className="tw-panel-lede">
         {next
           ? 'Pick up where you left off. Everything you type is saved as you go.'
-          : 'Every step is done. Review any of them from the bar above, or go to Submit for the documents.'}
+          : problems.length
+            ? 'Every step has its details. Before this bid is submitted:'
+            : 'Every step is done. Review any of them from the bar above, or go to Submit for the documents.'}
       </p>
+      {!next && problems.length > 0 && (
+        <ul className="tw-check-todos tw-open-problems">
+          {problems.map(x => <li key={x}>{x}</li>)}
+        </ul>
+      )}
 
       {left.length > 0 && (
         <div className="tw-todo">
@@ -63,7 +70,7 @@ export default function ChecklistHome({ tender, steps, onOpen, advanced, onAdvan
       <div className="tw-home-actions">
         {next
           ? <Btn className="btn btn-primary" onClick={() => onOpen(nextIdx + 1)}>Continue — {(PLAIN[next.label] || next.label).toLowerCase()} →</Btn>
-          : <Btn className="btn btn-primary" onClick={() => onOpen(steps.length)}>Go to Submit →</Btn>}
+          : <Btn className="btn btn-primary" onClick={() => onOpen(steps.length)}>{problems.length ? 'Finish the documents →' : 'Go to Submit →'}</Btn>}
         <label className="tw-hint tw-adv">
           <input type="checkbox" checked={!!advanced} onChange={e => onAdvanced(e.target.checked)} />
           Show all options

@@ -9,7 +9,7 @@ import { Btn } from '../../md.jsx';
  * happens on this step; how each bidder fared is recorded on Submit, next to
  * the documents it was judged on.
  */
-export default function BiddersStep({ tender, institutes, busy, onAddBidder, onRemoveBidder, footer }) {
+export default function BiddersStep({ tender, institutes, busy, onAddBidder, onRemoveBidder, onOpenBidder, footer }) {
   const bidders = tender.bidders || [];
   const [adding, setAdding] = useState(bidders.length === 0);
 
@@ -17,7 +17,7 @@ export default function BiddersStep({ tender, institutes, busy, onAddBidder, onR
     <>
       <h2 className="tw-panel-title">Who is bidding</h2>
       <p className="tw-panel-lede">
-        Each bidder puts forward its own team and its own documents. Tick one firm to bid alone, or
+        Each bidder has its own page for its team and its documents; open it from here once it is added. Tick one firm to bid alone, or
         several to bid together as a joint venture.
         {tender.association_allowed === false && (
           <strong style={{ color: 'var(--amber)' }}> This notice does not allow consultants to associate.</strong>
@@ -39,6 +39,7 @@ export default function BiddersStep({ tender, institutes, busy, onAddBidder, onR
                       : b.firms[0]?.name}
                   </div>
                 </div>
+                {onOpenBidder && <Btn className="btn btn-secondary btn-sm" onClick={() => onOpenBidder(b)}>Open bidder page →</Btn>}
                 <button type="button" className="tw-x" disabled={busy}
                   aria-label={`Remove ${b.display_name}`} onClick={() => onRemoveBidder(b)}>
                   <span className="material-icons-round" style={{ fontSize: 17 }}>close</span>

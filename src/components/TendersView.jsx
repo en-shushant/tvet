@@ -42,15 +42,18 @@ function groupBids(tenders) {
 
 /** What the address says about the open tender: /tenders/12, /tenders/12/3, /tenders/new (and the older /tenders/open-12-3). */
 function tenderRoute() {
-  const [screen, a = '', b] = currentPath().split('/');
-  if (screen !== 'tenders') return { screen: false, open: null, step: null };
-  if (a === 'new') return { screen: true, open: 'new', step: null };
+  const [screen, a = '', b, c, d] = currentPath().split('/');
+  if (screen !== 'tenders') return { screen: false, open: null, step: null, bidder: null };
+  if (a === 'new') return { screen: true, open: 'new', step: null, bidder: null };
+  // /tenders/12/bidder/34 (and /docs or a part after it): one bidder's own page.
+  if (/^\d+$/.test(a) && b === 'bidder' && /^\d+$/.test(c || '')) return { screen: true, open: Number(a), step: null, bidder: Number(c), tab: d ? 'docs' : 'team' };
   const legacy = a.match(/^open-(\d+)(?:-(\d))?$/);
   if (legacy) return { screen: true, open: Number(legacy[1]), step: legacy[2] ? Number(legacy[2]) : null };
   if (/^\d+$/.test(a)) return { screen: true, open: Number(a), step: /^\d$/.test(b || '') ? Number(b) : null };
   return { screen: true, open: null, step: null };
 }
-const tenderUrl = (id, step) => id == null ? '/tenders' : id === 'new' ? '/tenders/new' : `/tenders/${id}${step ? `/${step}` : ''}`;
+const tenderUrl = (id, step, bidder = null, tab = 'team') => id == null ? '/tenders' : id === 'new' ? '/tenders/new'
+  : bidder ? `/tenders/${id}/bidder/${bidder}${tab === 'docs' ? '/docs' : ''}` : `/tenders/${id}${step ? `/${step}` : ''}`;
 
 function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPool = true }) {
   const token = getSession()?.token;
@@ -70,22 +73,25 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
   const [open, setOpen] = useState(() => tenderRoute().open);
   // Which step to open on, when not wherever the work stands.
   const [startAt, setStartAt] = useState(() => tenderRoute().step);
+  const [bidderId, setBidderId] = useState(() => tenderRoute().bidder);
+  const [bidderTab, setBidderTab] = useState(() => tenderRoute().tab || 'team');
   useEffect(() => onRoute(() => {
     const r = tenderRoute();
     if (!r.screen) return;                               // another screen: the app replaces this one
-    setOpen(r.open); setStartAt(r.step);
+    setOpen(r.open); setStartAt(r.step); setBidderId(r.bidder); setBidderTab(r.tab || 'team');
   }), []);
   /** Open a tender as a new history entry, so Back returns to wherever it was opened from. */
-  const openAt = (id, step = null) => {
-    const url = tenderUrl(id, step);
-    if (url !== window.location.pathname) window.history.pushState({ tvetTender: true }, '', url);
-    setStartAt(step); setOpen(id);
+  const openAt = (id, step = null, bidder = null, tab = 'team') => {
+    const url = tenderUrl(id, step, bidder, tab);
+    // From the list, a new entry (Back returns to it); within a tender, replace it, so Back still goes to the list.
+    if (url !== window.location.pathname) (open ? window.history.replaceState(window.history.state, '', url) : window.history.pushState({ tvetTender: true }, '', url));
+    setStartAt(step); setBidderId(bidder); setBidderTab(tab); setOpen(id);
   };
   /** Back to the list: undo the entry that opened the tender, or, if it was opened directly, replace it. */
   const closeTender = () => {
     if (window.history.state?.tvetTender) { window.history.back(); return; }
     window.history.replaceState(null, '', '/tenders');
-    setOpen(null); setStartAt(null);
+    setOpen(null); setStartAt(null); setBidderId(null);
   };
   // The tender being copied from the list, if any.
   const [copyOf, setCopyOf] = useState(null);
@@ -211,7 +217,8 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
 
   if (open) {
     return (
-      <TenderWorkspace key={open} tenderId={open === 'new' ? null : open} startAt={startAt}
+      <TenderWorkspace key={open} tenderId={open === 'new' ? null : open} startAt={startAt} bidderId={bidderId} bidderTab={bidderTab}
+        onOpenBidder={(tid, bid, tab) => openAt(tid, null, bid, tab)}
         clients={clientList} institutes={institutes} defaultFirmId={firmFilter} occupations={occupations} pool={pool} canAccessPool={canAccessPool} token={token}
         onBack={() => { closeTender(); load(); }} onOpen={openAt} onListChanged={load}
         onAddClient={addClient} onPrepareReport={prepareReport} />

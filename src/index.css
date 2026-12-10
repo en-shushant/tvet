@@ -3885,7 +3885,7 @@ button:disabled, .btn:disabled { cursor: not-allowed; }
 :root:not([data-theme="dark"]) {
   --brand: #174b87; --brand-strong: #123a69; --brand-soft: #e8eff8; --brand-softer: #f3f7fb;
   --brand-ring: rgba(23, 75, 135, .20);
-  --brand-gradient: #174b87;
+  --brand-gradient: #174b87; --ink-gradient: #174b87;
   --primary: #174b87; --primary-light: #e8eff8;
   --text: #20242c; --text2: #4d5560; --text3: #707782;
   --border: #e8eaed; --border2: #d5d9df;
@@ -3902,12 +3902,14 @@ button:disabled, .btn:disabled { cursor: not-allowed; }
 }
   :root:not([data-theme="dark"]) md-filled-button { --md-filled-button-container-color: #174b87; }
   :root:not([data-theme="dark"]) .btn-primary { background: #174b87; }
+  :root:not([data-theme="dark"]) .seg > button[aria-selected="true"], :root:not([data-theme="dark"]) .seg > button[aria-pressed="true"],
+  :root:not([data-theme="dark"]) .tw-seg button[aria-pressed="true"] { border-color: #174b87; }
 }
 @media (prefers-color-scheme: dark) {
 :root[data-theme="light"] {
   --brand: #174b87; --brand-strong: #123a69; --brand-soft: #e8eff8; --brand-softer: #f3f7fb;
   --brand-ring: rgba(23, 75, 135, .20);
-  --brand-gradient: #174b87;
+  --brand-gradient: #174b87; --ink-gradient: #174b87;
   --primary: #174b87; --primary-light: #e8eff8;
   --text: #20242c; --text2: #4d5560; --text3: #707782;
   --border: #e8eaed; --border2: #d5d9df;
@@ -3924,6 +3926,8 @@ button:disabled, .btn:disabled { cursor: not-allowed; }
 }
   :root[data-theme="light"] md-filled-button { --md-filled-button-container-color: #174b87; }
   :root[data-theme="light"] .btn-primary { background: #174b87; }
+  :root[data-theme="light"] .seg > button[aria-selected="true"], :root[data-theme="light"] .seg > button[aria-pressed="true"],
+  :root[data-theme="light"] .tw-seg button[aria-pressed="true"] { border-color: #174b87; }
 }
 
 /* Buttons: 34px, 6px corners, flat; no lift on hover. */
@@ -3975,3 +3979,20 @@ textarea.tw-in, .field textarea, textarea.input { height: auto; min-height: 68px
 
 /* Selected chips and tabs keep the one accent: brand blue, not near-black. */
 .jx .tw-bidder-bar button[aria-pressed="true"]::after { background: var(--brand); }
+
+/* Tender page, per the critique: status in readable type, open items stated plainly. */
+.tw-open-problems { margin: 0 0 14px; padding-left: 18px; font-size: 13px; line-height: 19px; color: var(--text); }
+.tw-bidder-lines { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 2px; }
+.tw-bidder-lines li { display: grid; grid-template-columns: minmax(120px, 190px) 1fr; gap: 12px; align-items: baseline; padding: 5px 0; border-top: 1px solid var(--border); }
+.tw-bidder-lines li:first-child { border-top: 0; }
+.tw-bidder-lines .tw-link { font-size: 13px; font-weight: 600; text-align: left; }
+.tw-bidder-lines .tw-hint { font-size: 12.5px; color: var(--text2); line-height: 1.5; }
+@media (max-width: 700px) { .tw-bidder-lines li { grid-template-columns: 1fr; gap: 2px; } }
+.tw-bidder-bar .tw-seg-n { color: var(--text2) !important; font-size: 12.5px !important; }
+.tw-bidder-bar button { font-size: 13.5px !important; }
+.tw-bidder-bar button[aria-pressed="true"] { color: var(--brand) !important; }
+.tw-tile-sub { font-size: 12.5px; color: var(--text2); }
+
+/* A bidder's own page: no step rail, the panel takes the width. */
+.tw.tw-solo { display: block; }
+.tw.tw-solo .tw-panel { max-width: none; }

@@ -833,7 +833,7 @@ describe('copying a tender for a similar notice', () => {
   it('opens a fresh copy on its notice, where the blanks are', () => {
     expect(view).toMatch(/openAt\(id, 1\)/);
     expect(view).toMatch(/onOpen\(id, 1\)/);
-    expect(view).toMatch(/load\(tenderId, \{ chooseStep: !startAt \}\)/);
+    expect(view).toMatch(/load\(tenderId, \{ chooseStep: !startAt && !bidderId \}\)/);
   });
 
   it('copies a bid from its first stage when started from the list', () => {
