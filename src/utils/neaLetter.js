@@ -773,6 +773,27 @@ export async function renderComposed(c) {
     }
   };
 
+  // The firm's attached certificates go in black and white: a letter is coloured only by its letterhead
+  // and stamp. Image attachments are redrawn in grey; a failure keeps the original picture.
+  const toGreyBytes = (bytes, mime) => new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const g = c.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(img, 0, 0);
+        const d = g.getImageData(0, 0, c.width, c.height), px = d.data;
+        for (let i = 0; i < px.length; i += 4) px[i] = px[i + 1] = px[i + 2] = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+        g.putImageData(d, 0, 0);
+        resolve(dataUrlToBytes(c.toDataURL('image/jpeg', 0.92)));
+      } catch { resolve(bytes); }
+    };
+    img.onerror = () => resolve(bytes);
+    img.src = bytesToDataUrl(bytes, mime);
+  });
+
   // Draw the letter content onto the reserved first page. Letterhead (if any)
   // is embedded at native resolution first; the transparent PNG from html2canvas
   // is layered on top so the letterhead stays sharp without going through html2canvas.
@@ -855,7 +876,8 @@ export async function renderComposed(c) {
           console.warn(`[letter] ${d.label}: PDF skipped (contains characters pdf-lib cannot serialize)`, src, e);
         }
       } else if (kind === 'jpeg' || kind === 'png') {
-        const embedded = await embedImageBytes(bytes, d.label || 'attachment');
+        const grey = await toGreyBytes(bytes, kind === 'png' ? 'image/png' : 'image/jpeg');
+        const embedded = await embedImageBytes(grey, d.label || 'attachment');
         bytes = null;
         if (embedded) {
           const page = outDoc.addPage([PAGE_W, PAGE_H]);
