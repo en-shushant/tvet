@@ -14,6 +14,7 @@ import { bidderParts, partsDone } from './bidderFlow.js';
 import { parseDeadline, daysUntil, todayUtcDay } from './kpis.js';
 
 const FOLD_KEY = 'tvettrack_tender_summary';
+const SHORT_PART = { forms: 'Forms', cvs: 'CVs', doc: 'EOI / RFP', pack: 'Result' };
 
 /** The notice's weights and pass mark as one line, or nothing if it states none. */
 export function scoringLine(t) {
@@ -167,16 +168,20 @@ export default function TenderSummary({ tender, docs = [], forms = [], reqs = []
                         <span className="tw-bcard-name">{b.display_name}</span>
                         <span className={`tw-tag ${tone}`}>{status}</span>
                       </span>
-                      <span className="tw-bsegs" aria-hidden="true">
-                        {parts.map(x => <i key={x.key} className={x.done ? 'on' : ''} />)}
+                      <span className="tw-bgrid">
+                        {parts.map(x => (
+                          <span key={x.key} className={`tw-bpart${x.done ? ' is-done' : x === parts.find(y => !y.done) ? ' is-next' : ''}`}>
+                            <span className="material-icons-round" aria-hidden="true">{x.done ? 'check_circle' : x === parts.find(y => !y.done) ? 'arrow_circle_right' : 'radio_button_unchecked'}</span>
+                            <span className="tw-bpart-text">
+                              <span className="tw-bpart-label">{SHORT_PART[x.key] || x.label}</span>
+                              <span className="tw-bpart-sum">{x.summary}</span>
+                            </span>
+                          </span>
+                        ))}
                       </span>
                       <span className="tw-bcard-sum">
                         {done} of {parts.length} done
                         {tp.needed ? ` · team ${tp.filled}/${tp.needed}` : tp.people ? ` · team ${tp.people}` : ''}
-                      </span>
-                      <span className="tw-bparts">
-                        {parts.map(x => <span key={x.key} className={x.done ? 'is-done' : ''}>
-                          <span className="material-icons-round" aria-hidden="true">{x.done ? 'check_circle' : 'radio_button_unchecked'}</span>{x.label}: {x.summary}</span>)}
                       </span>
                     </button>
                   </li>
