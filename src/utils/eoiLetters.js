@@ -231,6 +231,15 @@ export function templatize(text, tender, firms) {
   return out;
 }
 
+/** The same, for wording that is HTML: a value is found as written and as escaped text. */
+export function templatizeHtml(html, tender, firms) {
+  const v = fills(tender, firms);
+  const e = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  let out = String(html || '');
+  for (const k of ['grantors', 'attorney', 'tender', 'notice', 'who']) if (v[k]) out = out.split(v[k]).join(`{${k}}`).split(e(v[k])).join(`{${k}}`);
+  return out;
+}
+
 /** A saved wording with its fill-ins replaced for this bidder. */
 export function fillTemplate(text, tender, firms) {
   const v = fills(tender, firms);

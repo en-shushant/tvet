@@ -4,9 +4,11 @@ import { Btn } from '../../md.jsx';
 import Select from '../ui/Select.jsx';
 import { api, normInst } from '../../utils/api.js';
 import { urlToDataUrl } from '../../utils/neaLetter.js';
-import { FIRM_FORMATS, DEFAULT_FORMAT, FONT_PT, fontOf, sizeOfFirm, LETTER_KINDS, letterFor, lettersFor, templatize, templateKey, addresseeParts, signersOf, withSignerEdits } from '../../utils/eoiLetters.js';
+import { FIRM_FORMATS, DEFAULT_FORMAT, FONT_PT, fontOf, sizeOfFirm, LETTER_KINDS, letterFor, lettersFor, templatize, templatizeHtml, fillTemplate, templateKey, addresseeParts, signersOf, withSignerEdits } from '../../utils/eoiLetters.js';
 import { buildLetterDocx } from '../../utils/eoiLettersDocx.js';
 import LetterEditor from './LetterEditor.jsx';
+import { enableInlineEdit } from '../../utils/letterInlineEdit.js';
+import { sanitize } from '../../utils/letterRich.js';
 import { adToBS, bsToAD, BS_MONTHS_EN, BS_DATA, BS_YEARS } from '../../constants/nepali.js';
 import { buildPackZip } from './packZip.js';
 import { letterPrintHTML, printDocument, fitSections } from '../../utils/eoiLettersPrint.js';
@@ -26,6 +28,7 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
   const [withSign, setWithSign] = useState(true);
   const [withStamp, setWithStamp] = useState(true);
   const [withHead, setWithHead] = useState(true);
+  const [showFields, setShowFields] = useState(false);          // preview shows {who}, {tender}… instead of this bid's values
   const [skip, setSkip] = useState({});                     // letters ticked off the list: left out of 'All as PDF' and the zip
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -121,7 +124,10 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
   const picked = (b, firms) => lettersFor(forms, firms).filter(k => !skip[`${b.id}:${k}`]);
   const fileName = (b, kind) => `${LETTER_KINDS[kind].file} - ${b.display_name}.docx`.replace(/[\\/:*?"<>|]/g, '_');
   const make = (b, kind) => buildLetterDocx({ letter: { kind, ...textOf(b, kind) }, tender, firms: firmsOf(b), date, dateBS, sign: withSign, stamp: withStamp, showHead: withHead });
-  const section = (b, kind) => letterPrintHTML({ letter: { kind, ...textOf(b, kind) }, tender, firms: firmsOf(b), date, dateBS, sign: withSign, stamp: withStamp, showHead: withHead });
+  // With "Show fields" on, the preview shows the fill-ins ({who}, {tender}…) in place of their values.
+  const previewText = (b, kind) => { const t = textOf(b, kind); const f = firmsOf(b);
+    return showFields ? { ...t, subject: templatize(t.subject, tender, f), body: templatizeHtml(t.body, tender, f) } : t; };
+  const section = (b, kind, preview = false) => letterPrintHTML({ letter: { kind, ...(preview ? previewText(b, kind) : textOf(b, kind)) }, tender, firms: firmsOf(b), date, dateBS, sign: withSign, stamp: withStamp, showHead: withHead });
   // PDF: the browser's own print, which saves as PDF; the tab opens in the click so it is not blocked.
   const pdf = (b, kinds, title) => { const w = openPendingWindow(); if (!w) { setErr('Allow pop-ups to get the PDF.'); return; } showHtml(w, printDocument(kinds.map(k => section(b, k)), title)); printWhenReady(w, 8000, fitSections); };
   const one = async (b, kind) => { setBusy(true); setErr(''); try { saveAs(await make(b, kind), fileName(b, kind)); } catch (e) { setErr(e.message || 'Could not build that letter.'); } finally { setBusy(false); } };
@@ -149,6 +155,7 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
           {dateBS ? <BsPicker value={date} onChange={setDate} /> : <input type="date" className="tw-in" style={{ width: 'auto' }} value={date} onChange={e => setDate(e.target.value)} aria-label="Letter date" />}
         </span>
         <label className="tw-hint" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={withSign} onChange={e => setWithSign(e.target.checked)} aria-label="Include signature" /> Signature</label>
+        <label className="tw-hint" style={{ display: 'flex', gap: 6, alignItems: 'center' }} title="Show {who}, {tender}, {notice}, {attorney} and {grantors} in the preview instead of their values. Typing one in the wording fills it in."><input type="checkbox" checked={showFields} onChange={e => setShowFields(e.target.checked)} aria-label="Show fields" /> Show fields</label>
         <label className="tw-hint" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={withHead} onChange={e => setWithHead(e.target.checked)} aria-label="Show letterhead" /> Letterhead</label>
         <label className="tw-hint" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={withStamp} onChange={e => setWithStamp(e.target.checked)} aria-label="Include stamp" /> Stamp</label>
         {shown.length === 1 && (() => { const b = shown[0]; const fs = firmsOf(b); return (<>
@@ -211,8 +218,16 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
                         </div>
                       </div>
                       <div className="lt-page" style={{ height: 790 * (pageCount[`${b.id}:${kind}`] || 1) }}>
-                        <iframe title={`Preview of ${LETTER_KINDS[kind].name}`} srcDoc={printDocument([section(b, kind)], LETTER_KINDS[kind].name)}
-                          onLoad={e => { const d = e.target.contentDocument; if (!d) return; const n = fitSections(d); setPageCount(p => (p[`${b.id}:${kind}`] === n ? p : { ...p, [`${b.id}:${kind}`]: n })); }}
+                        <iframe title={`Preview of ${LETTER_KINDS[kind].name}`} srcDoc={printDocument([section(b, kind, true)], LETTER_KINDS[kind].name)}
+                          onLoad={e => {
+                            const d = e.target.contentDocument; if (!d) return;
+                            const n = fitSections(d); setPageCount(p => (p[`${b.id}:${kind}`] === n ? p : { ...p, [`${b.id}:${kind}`]: n }));
+                            if (!canWrite) return;
+                            enableInlineEdit(d, {
+                              to: lines => setT({ to: lines }), subject: v => setT({ subject: fillTemplate(v, tender, firms) }), body: html => setT({ body: fillTemplate(sanitize(html), tender, firms) }),
+                              signer: (i, patch) => setT({ signers: withSignerEdits(signersOf(kind, firms), t.signers).map(({ name, designation }, j) => (j === i ? { name, designation, ...patch } : { name, designation })) }),
+                            });
+                          }}
                           style={{ width: 794, height: 1123 * (pageCount[`${b.id}:${kind}`] || 1), border: 0, transform: 'scale(.705)', transformOrigin: 'top left', background: '#fff' }} />
                         {(pageCount[`${b.id}:${kind}`] || 1) > 1 && <span className="lt-chip is-warn" style={{ position: 'absolute' }}>{pageCount[`${b.id}:${kind}`]} pages</span>}
                       </div>
