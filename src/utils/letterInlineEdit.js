@@ -38,9 +38,9 @@ export function enableInlineEdit(doc, handlers) {
     el.contentEditable = 'true';
     el.spellcheck = true;
     el.setAttribute('role', 'textbox');
-    el.setAttribute('aria-label', { to: 'Addressee', subject: 'Subject', body: 'Wording', sname: 'Signatory name', sdesig: 'Signatory designation' }[f] || 'Letter text');
+    el.setAttribute('aria-label', { to: 'Addressee', subject: 'Subject', body: 'Wording', sname: 'Signatory name', sdesig: 'Signatory designation', sfirm: 'Firm named above the signature' }[f] || 'Letter text');
     const was = f === 'body' ? el.innerHTML : text(el);
-    const oneLine = f === 'subject' || f === 'sname' || f === 'sdesig';
+    const oneLine = f === 'subject' || f === 'sname' || f === 'sdesig' || f === 'sfirm';
     el.addEventListener('keydown', (e) => { if (oneLine && e.key === 'Enter') { e.preventDefault(); el.blur(); } });
     if (f !== 'body') el.addEventListener('paste', (e) => {      // plain text only, so a paste cannot bring in styling
       e.preventDefault();
@@ -55,6 +55,28 @@ export function enableInlineEdit(doc, handlers) {
       else if (f === 'subject') handlers.subject?.(now.replace(/\s+/g, ' ').trim());
       else if (f === 'sname') handlers.signer?.(Number(el.dataset.i), { name: now.replace(/\s+/g, ' ').trim() });
       else if (f === 'sdesig') handlers.signer?.(Number(el.dataset.i), { designation: now.replace(/\s+/g, ' ').trim() });
+      else if (f === 'sfirm') handlers.signer?.(Number(el.dataset.i), { firm: now.replace(/\s+/g, ' ').trim() });
     });
   });
+
+  // The subject's own tools: where it sits and what colour it is, shown while it is being edited.
+  const sub = doc.querySelector('[data-f=subject]');
+  const line = sub && sub.closest('[data-sub]');
+  if (line && handlers.subjectStyle) {
+    const bar = doc.createElement('div');
+    bar.setAttribute('data-ui', '');
+    bar.style.cssText = 'position:absolute;display:none;gap:4px;align-items:center;background:#fff;border:1px solid #c8d0e0;border-radius:8px;padding:3px 5px;box-shadow:0 4px 14px rgba(20,30,60,.18);font:12px system-ui,sans-serif;z-index:9;color:#222';
+    const btn = (label, title, on) => { const b = doc.createElement('button'); b.type = 'button'; b.textContent = label; b.title = title; b.style.cssText = 'border:1px solid #d5dbe8;background:#f6f8fc;border-radius:5px;min-width:26px;height:24px;cursor:pointer;font:inherit'; b.addEventListener('click', on); return b; };
+    const put = (patch) => handlers.subjectStyle(patch, text(sub).replace(/\s+/g, ' ').trim());
+    const color = doc.createElement('input'); color.type = 'color'; color.title = 'Subject colour'; color.style.cssText = 'width:26px;height:24px;padding:0;border:1px solid #d5dbe8;border-radius:5px;background:#fff;cursor:pointer';
+    const cur = doc.defaultView.getComputedStyle(line).color.match(/\d+/g);
+    if (cur) color.value = '#' + cur.slice(0, 3).map(n => Number(n).toString(16).padStart(2, '0')).join('');
+    color.addEventListener('change', () => put({ subjectColor: color.value.slice(1) }));
+    bar.append(btn('Left', 'Align left', () => put({ subjectAlign: 'left' })), btn('Centre', 'Centre', () => put({ subjectAlign: 'center' })), btn('Right', 'Align right', () => put({ subjectAlign: 'right' })), color);
+    bar.addEventListener('mousedown', (e) => { if (e.target !== color) e.preventDefault(); });   // keep the caret in the subject
+    doc.body.appendChild(bar);
+    const place = () => { const r = line.getBoundingClientRect(); bar.style.display = 'flex'; bar.style.left = Math.max(4, r.left + doc.defaultView.scrollX) + 'px'; bar.style.top = Math.max(2, r.top + doc.defaultView.scrollY - 34) + 'px'; };
+    sub.addEventListener('focus', place);
+    sub.addEventListener('blur', () => setTimeout(() => { if (!bar.contains(doc.activeElement)) bar.style.display = 'none'; }, 150));
+  }
 }

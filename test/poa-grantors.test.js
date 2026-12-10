@@ -9,7 +9,7 @@ const grantors = [{ name: 'Anju Neupane', designation: 'Director' }, { name: 'Ma
 describe('power of attorney with authorising people', () => {
   it('is unchanged when the firm names none', () => {
     const d = draftLetter('poa', tender, [firm()]);
-    expect(d.subject).toBe('Re: Power of Attorney');
+    expect(d.subject).toBe('Power of Attorney');
     expect(signersOf('poa', [firm()]).map(s => s.name)).toEqual(['Anil Neupane']);
     expect(specimenOf('poa', [firm()])).toBeNull();
   });

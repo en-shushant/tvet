@@ -612,8 +612,10 @@ async function plugin(fastify, opts) {
     const to = Array.isArray(request.body?.to) ? request.body.to.slice(0, 8).map(x => str(x, 200)).filter(Boolean) : [];
     const date = /^\d{4}-\d{2}-\d{2}$/.test(String(request.body?.date || '')) ? String(request.body.date) : '';
     const signers = Array.isArray(request.body?.signers)
-      ? request.body.signers.slice(0, 10).map(s => ({ name: str(s?.name, 120), designation: str(s?.designation, 120) })) : [];
-    const entry = { subject, body, ...(to.length ? { to } : {}), ...(date ? { date } : {}), ...(signers.length ? { signers } : {}), approvedAt: new Date().toISOString(), approvedBy: request.user?.id ?? null };
+      ? request.body.signers.slice(0, 10).map(s => ({ name: str(s?.name, 120), designation: str(s?.designation, 120), ...(str(s?.firm, 160) ? { firm: str(s?.firm, 160) } : {}) })) : [];
+    const subjectAlign = ['left', 'center', 'right'].includes(request.body?.subjectAlign) ? request.body.subjectAlign : '';
+    const subjectColor = /^[0-9a-fA-F]{6}$/.test(String(request.body?.subjectColor || '')) ? String(request.body.subjectColor).toLowerCase() : '';
+    const entry = { subject, body, ...(to.length ? { to } : {}), ...(date ? { date } : {}), ...(signers.length ? { signers } : {}), ...(subjectAlign ? { subjectAlign } : {}), ...(subjectColor ? { subjectColor } : {}), approvedAt: new Date().toISOString(), approvedBy: request.user?.id ?? null };
     const { rows } = await pool.query(
       `UPDATE tender_bidders SET settings = jsonb_set(COALESCE(settings,'{}'::jsonb), '{letters}',
          COALESCE(settings->'letters','{}'::jsonb) || jsonb_build_object($1::text, $2::jsonb), true)

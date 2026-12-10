@@ -17,7 +17,7 @@ describe('EOI letters', () => {
     expect(bidderNames([A]).joint).toBe(false);
   });
   it('words a solo POA and a joint POA differently', () => {
-    expect(draftLetter('poa', tender, [A]).subject).toBe('Re: Power of Attorney');
+    expect(draftLetter('poa', tender, [A]).subject).toBe('Power of Attorney');
     const j = draftLetter('poa', tender, [A, B]);
     expect(j.subject).toBe('Power of Attorney (Jointly)');
     expect(j.body).toContain('Achyut Nepal, Managing Director');

@@ -64,8 +64,8 @@ export async function buildLetterDocx({ letter, tender, firms, date, dateBS = fa
   out.push(para([run(fmt.toComma ? 'To,' : 'To', { italics: fmt.toItalic })], { spacing: { after: 0 } }));
   to.forEach(l => out.push(para([run(l, { italics: fmt.toItalic })], { spacing: { after: 0 } })));
   out.push(para([run('')]));
-  out.push(para([run(`Subject: ${letter.subject}`, { bold: true, underline: {}, color: fmt.subjectColor })],
-    { alignment: fmt.subjectCenter ? AlignmentType.CENTER : AlignmentType.LEFT, spacing: { before: 120, after: 200 } }));
+  out.push(para([run(`Subject: ${letter.subject}`, { bold: true, underline: {}, color: /^[0-9a-f]{6}$/i.test(letter.subjectColor || '') ? letter.subjectColor : fmt.subjectColor })],
+    { alignment: ({ left: AlignmentType.LEFT, center: AlignmentType.CENTER, right: AlignmentType.RIGHT })[letter.subjectAlign] || (fmt.subjectCenter ? AlignmentType.CENTER : AlignmentType.LEFT), spacing: { before: 120, after: 200 } }));
   out.push(para([run('Dear Sir/Madam,')]));
 
   const ALIGN = { left: AlignmentType.LEFT, center: AlignmentType.CENTER, right: AlignmentType.RIGHT, justify: AlignmentType.JUSTIFIED };

@@ -19,7 +19,7 @@ export function letterPrintHTML({ letter, tender, firms, date, dateBS = false, s
   const body = toHtml(blocksOf(letter.body));
   const signers = withSignerEdits(signersOf(letter.kind, firms), letter.signers);
   const cols = signers.map((s, i) => `<td>
-      <p class="u"><b>For and on behalf of</b></p><p><b>${esc(s.firm)}</b></p>
+      <p class="u"><b>For and on behalf of</b></p><p><b data-f="sfirm" data-i="${i}">${esc(s.firm)}</b></p>
       <div class="marks">${sign && s.sign ? `<img class="sg" src="${esc(s.sign)}" alt="Signature">` : ''}${stamp && s.stamp ? `<img class="st" src="${esc(s.stamp)}" alt="Stamp">` : ''}</div>
       <p>------------------------</p><p data-f="sname" data-i="${i}">${esc(s.name || '')}</p><p><b data-f="sdesig" data-i="${i}">${esc(s.designation || '')}</b></p></td>`).join('');
   const sp = specimenOf(letter.kind, firms);
@@ -33,7 +33,7 @@ export function letterPrintHTML({ letter, tender, firms, date, dateBS = false, s
     <tbody><tr><td style="padding:0 ${lr}mm"><div class="fb"><div class="fi">
       ${when ? `<p class="r"><b>Date: ${esc(when)}</b></p>` : ''}
       <p class="t">${fmt.toComma ? 'To,' : 'To'}</p><div data-f="to">${to.map(l => `<p class="t">${esc(l)}</p>`).join('')}</div>
-      <p class="sub" style="color:#${fmt.subjectColor}">Subject: <span data-f="subject">${esc(letter.subject)}</span></p>
+      <p class="sub" style="color:#${/^[0-9a-f]{6}$/i.test(letter.subjectColor || '') ? letter.subjectColor : fmt.subjectColor};text-align:${['left', 'center', 'right'].includes(letter.subjectAlign) ? letter.subjectAlign : (fmt.subjectCenter ? 'center' : 'left')}" data-sub>Subject: <span data-f="subject">${esc(letter.subject)}</span></p>
       <p>Dear Sir/Madam,</p><div data-f="body">${body}</div>${specimen}
       <table class="sig"><tr>${cols}</tr></table>
     </div></div></td></tr></tbody></table></section>`;

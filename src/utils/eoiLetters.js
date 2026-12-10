@@ -104,14 +104,25 @@ export function draftLetter(kind, tender = {}, firms = []) {
           ].join('\n\n'),
         };
       }
-      return {
-        subject: 'Re: Power of Attorney',
-        body: [
-          `Know all presents that we, the undersigned, ${nameOf(lead)}, a company duly incorporated and existing under the laws of Nepal, do hereby appoint and authorise ${signatoryOf(lead)} to represent and act on behalf of the company in all matters related to ${t}${notice}.`,
-          `The scope of this authorisation includes the preparation and submission of proposals, official correspondence and communications, and the signing of letters, agreements and other documents required for the assignment.`,
-          `${nameOf(lead)} confirms that all acts and documents executed by the authorised attorney holder under this Power of Attorney shall be valid and binding on the company, following due signing and sealing of this document.`,
-        ].join('\n\n'),
-      };
+      {
+        const rep = lead.signatory || 'the authorised signatory';
+        return {
+          subject: 'Power of Attorney',
+          body: [
+            `KNOW ALL PERSONS BY THESE PRESENTS that ${nameOf(lead)}, a company duly incorporated and registered under the prevailing laws of Nepal, having its registered office at ${lead.address || '[Registered Office Address]'}, hereinafter referred to as the “Company”, hereby nominates, constitutes and appoints ${rep} as its lawful and authorised representative and attorney for the purpose of participating in and undertaking all necessary activities related to the procurement process entitled ${t}${notice}.`,
+            `The Company hereby grants ${rep} the full authority and power to act on behalf of the Company in connection with the aforementioned tender and assignment, including, but not limited to, the following:`,
+            `1. Preparation and Submission of Documents: To prepare, compile, sign, submit and deliver tender documents, proposals, applications, declarations, forms, supporting documents and other materials required for participation in the procurement process.`,
+            `2. Official Correspondence and Communication: To communicate, correspond and liaise with the concerned procuring entity, government authorities, institutions and other relevant stakeholders regarding all matters relating to the tender and assignment.`,
+            `3. Execution of Documents: To sign and execute letters, declarations, undertakings, clarifications, agreements, contracts and other official documents necessary or incidental to the tendering process and the subsequent implementation of the assignment, where applicable.`,
+            `4. Representation and Clarifications: To represent the Company before the concerned authority, attend meetings, respond to queries, provide explanations, submit clarifications and undertake other procedural actions as may be required in connection with the tender.`,
+            `5. Other Necessary Acts: To perform all other lawful acts, deeds and activities reasonably necessary or incidental to effectively represent the Company and fulfil the requirements of the aforementioned procurement process.`,
+            `The Company hereby agrees to recognise, accept, ratify and confirm all lawful acts, deeds, matters and documents performed, signed or executed by the said authorised representative within the scope of authority granted under this Power of Attorney, as valid and binding upon the Company as if the same had been performed or executed directly by the Company itself.`,
+            `This Power of Attorney shall become effective upon its due execution by the authorised signatory of the Company, together with the Company’s official seal, and shall remain valid for the purpose stated herein unless otherwise revoked in writing by the Company.`,
+            `IN WITNESS WHEREOF, the Company has caused this Power of Attorney to be executed by its duly authorised representative on the date written above.`,
+            `ACCEPTANCE BY THE ATTORNEY: I, ${rep}, hereby acknowledge and accept the authority and responsibilities entrusted to me under this Power of Attorney and undertake to act within the scope of authority granted herein.`,
+          ].join('\n\n'),
+        };
+      }
     case 'sdBlacklist':
       return {
         subject: 'Self-Declaration for Not Blacklisted',
@@ -187,6 +198,7 @@ export function addressee(tender = {}, own = null) {
 export function withSignerEdits(signers = [], edits = null) {
   if (!Array.isArray(edits)) return signers;
   return signers.map((s, i) => ({ ...s,
+    firm: edits[i] && edits[i].firm ? String(edits[i].firm) : s.firm,
     name: edits[i] && edits[i].name !== undefined && edits[i].name !== null ? String(edits[i].name) : s.name,
     designation: edits[i] && edits[i].designation !== undefined && edits[i].designation !== null ? String(edits[i].designation) : s.designation }));
 }

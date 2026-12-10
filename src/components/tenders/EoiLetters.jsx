@@ -45,7 +45,7 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
         try {
           const r = normInst(await api('GET', `/institutes/${id}`, null, token));
           const [letterhead, sign, stamp] = await Promise.all([urlToDataUrl(r.letterhead), urlToDataUrl(r.sign), urlToDataUrl(r.stamp)]);
-          got[id] = { id, name: r.name, acronym: r.acronym, signatory: r.contactPerson, designation: r.contactDesignation, letterFormat: r.letterFormat, letterTemplates: r.letterTemplates, poaGrantors: r.poaGrantors, letterFont: r.letterFont, letterSize: r.letterSize, letterTopMargin: r.letterTopMargin, letterBottomPadding: r.letterBottomPadding, letterLrPadding: r.letterLrPadding, letterhead, sign, stamp };
+          got[id] = { id, address: r.address, name: r.name, acronym: r.acronym, signatory: r.contactPerson, designation: r.contactDesignation, letterFormat: r.letterFormat, letterTemplates: r.letterTemplates, poaGrantors: r.poaGrantors, letterFont: r.letterFont, letterSize: r.letterSize, letterTopMargin: r.letterTopMargin, letterBottomPadding: r.letterBottomPadding, letterLrPadding: r.letterLrPadding, letterhead, sign, stamp };
         } catch { got[id] = { id, name: '', acronym: '' }; }
       }
       if (live) setFirmRows(got);
@@ -67,7 +67,7 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
   const savedLetterDate = bidders.find(b => b.settings?.letterDate)?.settings.letterDate;
   useEffect(() => { if (savedLetterDate) setDate(savedLetterDate); }, [savedLetterDate]);
   const savedOf = (b, kind) => b.settings?.letters?.[kind];
-  const textOf = (b, kind) => edits[`${b.id}:${kind}`] || (savedOf(b, kind) ? (({ subject, body, to, date, signers }) => ({ subject, body, to, date, signers }))(savedOf(b, kind)) : letterFor(kind, tender, firmsOf(b)));
+  const textOf = (b, kind) => edits[`${b.id}:${kind}`] || (savedOf(b, kind) ? (({ subject, body, to, date, signers, subjectAlign, subjectColor }) => ({ subject, body, to, date, signers, subjectAlign, subjectColor }))(savedOf(b, kind)) : letterFor(kind, tender, firmsOf(b)));
   const approve = async (b, kind) => {
     setBusy(true); setErr('');
     try {
@@ -225,7 +225,8 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
                             if (!canWrite) return;
                             enableInlineEdit(d, {
                               to: lines => setT({ to: lines }), subject: v => setT({ subject: fillTemplate(v, tender, firms) }), body: html => setT({ body: fillTemplate(sanitize(html), tender, firms) }),
-                              signer: (i, patch) => setT({ signers: withSignerEdits(signersOf(kind, firms), t.signers).map(({ name, designation }, j) => (j === i ? { name, designation, ...patch } : { name, designation })) }),
+                              signer: (i, patch) => setT({ signers: withSignerEdits(signersOf(kind, firms), t.signers).map(({ name, designation, firm }, j) => (j === i ? { name, designation, firm, ...patch } : { name, designation, firm })) }),
+                              subjectStyle: (patch, text) => setT({ ...patch, ...(text ? { subject: fillTemplate(text, tender, firms) } : {}) }),
                             });
                           }}
                           style={{ width: 794, height: 1123 * (pageCount[`${b.id}:${kind}`] || 1), border: 0, transform: 'scale(.705)', transformOrigin: 'top left', background: '#fff' }} />

@@ -16,7 +16,7 @@ export async function firmsForLetters(bidder, token) {
     try {
       const r = normInst(await api('GET', `/institutes/${f.institute_id}`, null, token));
       const [letterhead, sign, stamp] = await Promise.all([urlToDataUrl(r.letterhead), urlToDataUrl(r.sign), urlToDataUrl(r.stamp)]);
-      row = { id: f.institute_id, name: r.name || f.name, acronym: r.acronym || f.acronym, signatory: r.contactPerson, designation: r.contactDesignation,
+      row = { id: f.institute_id, address: r.address, name: r.name || f.name, acronym: r.acronym || f.acronym, signatory: r.contactPerson, designation: r.contactDesignation,
         letterFormat: r.letterFormat, letterTemplates: r.letterTemplates, poaGrantors: r.poaGrantors, letterFont: r.letterFont, letterSize: r.letterSize,
         letterTopMargin: r.letterTopMargin, letterBottomPadding: r.letterBottomPadding, letterLrPadding: r.letterLrPadding, letterhead, sign, stamp };
     } catch { /* the letter is drawn without the firm's images */ }

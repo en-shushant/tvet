@@ -123,3 +123,13 @@ describe('letterhead toggle', () => {
     expect(off.match(/data-top="\d+/)[0]).toBe(on.match(/data-top="\d+/)[0]);
   });
 });
+
+describe('subject style and signer firm', () => {
+  const a = { letter: { kind: 'poa', subject: 'S', body: '<p>x</p>', subjectAlign: 'right', subjectColor: 'aa0000', signers: [{ name: 'N', designation: 'D', firm: 'Edited Firm' }] }, tender: { title: 't' }, firms: [{ name: 'F', signatory: 'X' }], date: '2026-01-01' };
+  it('draws the subject where and in the colour chosen, and the firm line as edited', () => {
+    const h = _lp(a);
+    expect(h).toMatch(/color:#aa0000;text-align:right/);
+    expect(h).toContain('Edited Firm');
+    expect(_lp({ ...a, letter: { ...a.letter, subjectColor: 'zz', subjectAlign: 'x' } })).not.toMatch(/color:#zz/);
+  });
+});
