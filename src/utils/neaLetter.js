@@ -539,21 +539,21 @@ export async function composeLetter(row, opts = {}) {
     <!-- bottom: date | stamp | name+sign -->
     <tr><td colspan="2" style="padding:0;">
       <div style="display:flex;min-height:100px;">
-        <div style="flex:0 0 34%;padding:8px 10px;border-right:1px solid #666;line-height:2;font-size:10pt;">
+        <div style="flex:0 0 27%;padding:8px 10px;border-right:1px solid #666;line-height:2;font-size:10pt;">
           <div>निवेदन दिएको मिति: ${dateBS}</div>
           ${fyNp ? `<div>आ.व.: ${fyNp}</div>` : ''}
         </div>
-        <div style="flex:0 0 32%;border-right:1px solid #666;text-align:center;padding:6px 4px;">
+        <div style="flex:0 0 27%;border-right:1px solid #666;text-align:center;padding:6px 4px;">
           <div style="font-size:9pt;margin-bottom:3px;">फर्मको छाप:</div>
           ${includeStamp && firmStamp
-            ? `<img alt="Stamp" src="${firmStamp}" style="display:block;margin:0 auto;height:calc(20mm * var(--stamp, 1));width:auto;max-width:100%;object-fit:contain;background:#fff;">`
+            ? `<img alt="Stamp" src="${firmStamp}" style="display:block;margin:0 auto;height:calc(20mm * var(--stamp, 1));width:auto;max-width:100%;object-fit:contain;">`
             : ''
           }
         </div>
         <div style="flex:1;padding:8px 10px;font-size:10pt;line-height:2;">
           <div>निवेदकको नाम: ${firmContactNp || '_______________'}</div>
-          <div style="margin-top:4px;">हस्ताक्षर: ${includeSign && firmSign
-            ? `<img alt="Signature" src="${firmSign}" style="display:inline-block;vertical-align:middle;margin-left:4px;height:calc(20mm * var(--sign, 1));max-width:100%;width:auto;object-fit:contain;">`
+          <div style="margin-top:4px;">हस्ताक्षर:${includeSign && firmSign
+            ? `<img alt="Signature" src="${firmSign}" style="display:block;margin-top:2px;height:calc(20mm * var(--sign, 1));max-width:100%;width:auto;object-fit:contain;object-position:left center;">`
             : ''
           }</div>
         </div>
