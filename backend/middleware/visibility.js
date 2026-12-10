@@ -27,4 +27,13 @@ function assignmentScope(user, alias = 'a') {
   return canSeeRestrictedAssignments(user) ? '' : ` AND ${alias}.is_superadmin_only IS NOT TRUE`;
 }
 
-module.exports = { canSeeRestrictedAssignments, assignmentScope };
+/**
+ * Firms a superadmin marks `is_superadmin_only` are invisible to every other role,
+ * admins included. Same shape as assignmentScope: append to a WHERE that already
+ * holds a condition; NULL (rows from before the column) counts as visible.
+ */
+function instituteScope(user, alias = 'i') {
+  return canSeeRestrictedAssignments(user) ? '' : ` AND ${alias}.is_superadmin_only IS NOT TRUE`;
+}
+
+module.exports = { canSeeRestrictedAssignments, assignmentScope, instituteScope };

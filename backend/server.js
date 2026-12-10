@@ -759,6 +759,7 @@ async function runMigrations() {
     `ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()`,
     `ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS fy TEXT`,
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS is_shortlisting_only BOOLEAN DEFAULT FALSE`,
+    `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS is_superadmin_only BOOLEAN DEFAULT FALSE`,
     `ALTER TABLE shortlists ADD COLUMN IF NOT EXISTS client_name_manual TEXT`,
     `ALTER TABLE institutes ALTER COLUMN reg_no DROP NOT NULL`,
     `ALTER TABLE clients ADD COLUMN IF NOT EXISTS phone TEXT`,

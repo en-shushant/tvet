@@ -13,22 +13,25 @@ const isAdminish = (u) => u?.role === 'admin' || u?.role === 'superadmin';
 
 /** A SQL condition limiting `col` (an institute id) to what `user` may see. Pushes to `params`. */
 function visibleInstitutesClause(user, col, params) {
-  if (isAdminish(user)) return 'TRUE';
+  if (user?.role === 'superadmin') return 'TRUE';
+  // Firms a superadmin marked superadmin-only are hidden from every other role, admins too.
+  const open = `${col} NOT IN (SELECT id FROM institutes WHERE is_superadmin_only IS TRUE)`;
+  if (isAdminish(user)) return open;
   params.push(user.id);
   const me = `$${params.length}`;
   const assigned = `${col} IN (SELECT institute_id FROM user_institutes WHERE user_id=${me})`;
-  if (user.role === 'editor') return assigned;
+  if (user.role === 'editor') return `(${assigned} AND ${open})`;
   if (user.role === 'shortlist') {
-    return `(${assigned} OR ${col} IN (SELECT id FROM institutes WHERE created_by=${me}))`;
+    return `((${assigned} OR ${col} IN (SELECT id FROM institutes WHERE created_by=${me})) AND ${open})`;
   }
-  return `(${assigned} OR ${col} IN (SELECT id FROM institutes
-            WHERE is_shortlisting_only IS NULL OR is_shortlisting_only = false))`;
+  return `((${assigned} OR ${col} IN (SELECT id FROM institutes
+            WHERE is_shortlisting_only IS NULL OR is_shortlisting_only = false)) AND ${open})`;
 }
 
 /** Whether `user` may write records for every firm in `ids`. */
 async function canWriteInstitutes(user, ids) {
-  if (isAdminish(user)) return true;
-  if (user?.role !== 'editor' && user?.role !== 'shortlist') return false;
+  if (user?.role === 'superadmin') return true;
+  if (user?.role !== 'admin' && user?.role !== 'editor' && user?.role !== 'shortlist') return false;
   const clean = [...new Set((ids || []).map(Number).filter(Number.isInteger))];
   if (!clean.length) return true;
   const params = [clean];

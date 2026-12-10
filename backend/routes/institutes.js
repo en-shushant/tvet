@@ -4,7 +4,7 @@ const { pool } = require('../db/pool');
 const ACTIVITY_SETS = ['A', 'B', 'C', 'D', 'E'];
 const { cleanCoverStyle } = require('../lib/coverStyle');
 const { authenticate, requireAdmin, requireWriter } = require('../middleware/auth');
-const { assignmentScope } = require('../middleware/visibility');
+const { assignmentScope, instituteScope } = require('../middleware/visibility');
 const { canWriteInstitutes } = require('../lib/instituteAccess');
 
 async function plugin(fastify, opts) {
@@ -78,6 +78,7 @@ async function plugin(fastify, opts) {
       q += ` AND (i.is_shortlisting_only IS NULL OR i.is_shortlisting_only = false
         OR i.id IN (SELECT institute_id FROM user_institutes WHERE user_id=$${params.length}))`;
     }
+    q += instituteScope(request.user);
     if (status) { params.push(status); q += ` AND i.status = $${params.length}`; }
     if (search) { params.push(`%${search}%`); q += ` AND (i.name ILIKE $${params.length} OR i.acronym ILIKE $${params.length} OR i.reg_no ILIKE $${params.length} OR i.pan ILIKE $${params.length})`; }
     q += ' GROUP BY i.id ORDER BY i.name';
@@ -92,7 +93,7 @@ async function plugin(fastify, opts) {
   // Declared before '/:id' so "compliance" is never parsed as an id.
   fastify.get('/compliance', async (request, reply) => {
     const [insts, assignments, tax] = await Promise.all([
-      pool.query('SELECT id, name, acronym, type, status FROM institutes ORDER BY name'),
+      pool.query(`SELECT id, name, acronym, type, status FROM institutes i WHERE 1=1${instituteScope(request.user)} ORDER BY name`),
       pool.query(`
         SELECT a.id, a.institute_id, a.client_id, a.client_name_manual, a.fiscal_year,
                a.assignment_name, a.contract_amount, a.contract_value,
@@ -171,7 +172,7 @@ async function plugin(fastify, opts) {
             OR (a.contract_value IS NULL AND a.contract_amount IS NULL)
             OR btrim(coalesce(a.start_date,'')) = '' OR btrim(coalesce(a.end_date,'')) = ''
             OR a.total_person_months IS NULL))::int AS assignments_incomplete
-      FROM institutes i WHERE COALESCE(i.is_shortlisting_only, false) = false${scope}
+      FROM institutes i WHERE COALESCE(i.is_shortlisting_only, false) = false${scope}${instituteScope(request.user)}
       ORDER BY i.name`, params);
     return rows;
   });
@@ -301,6 +302,7 @@ async function plugin(fastify, opts) {
   fastify.get('/logos', async (request, reply) => {
     let q = `SELECT i.id, i.logo FROM institutes i WHERE i.logo IS NOT NULL AND i.logo <> ''`;
     const params = [];
+    q += instituteScope(request.user);
     if (request.user.role === 'editor') {
       params.push(request.user.id);
       q += ` AND i.id IN (SELECT institute_id FROM user_institutes WHERE user_id=$${params.length})`;
@@ -377,7 +379,7 @@ async function plugin(fastify, opts) {
           COALESCE((SELECT COUNT(ap.id)
                     FROM affiliations af JOIN affiliation_programs ap ON ap.affiliation_id = af.id
                     WHERE af.institute_id = i.id), 0)           AS total_aff_programs
-        FROM institutes i WHERE i.id = $1`, [id]),
+        FROM institutes i WHERE i.id = $1${instituteScope(request.user)}`, [id]),
       pool.query(`
         SELECT a.*,
           json_agg(ao.* ORDER BY ao.sort_order, ao.id) FILTER (WHERE ao.id IS NOT NULL) as occupations,
@@ -464,6 +466,10 @@ async function plugin(fastify, opts) {
     const role = request.user?.role;
     if (!role || (role !== 'admin' && role !== 'superadmin' && role !== 'editor' && role !== 'shortlist')) {
       return reply.code(403).send({ error: 'Write access required. Contact your administrator.' });
+    }
+    if (role !== 'superadmin') {
+      const { rows: hidden } = await pool.query('SELECT 1 FROM institutes WHERE id=$1 AND is_superadmin_only IS TRUE', [id]);
+      if (hidden.length) return reply.code(404).send({ error: 'Institute not found' });
     }
     if (role === 'editor') {
       const { rows: assigned } = await pool.query('SELECT 1 FROM user_institutes WHERE user_id=$1 AND institute_id=$2', [request.user.id, id]);
