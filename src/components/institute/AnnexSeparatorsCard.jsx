@@ -60,7 +60,7 @@ export default function AnnexSeparatorsCard({ institute, token, canEdit }) {
         The divider page in front of each annex. Pick this firm&apos;s design and list its annexes.
       </div>
 
-      <div role="radiogroup" aria-label="Separator design" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 14 }}>
+      <div role="radiogroup" aria-label="Separator design" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))', justifyItems: 'center', gap: 12, marginBottom: 18 }}>
         {THEME_KEYS.map(k => (
           <button key={k} type="button" role="radio" aria-checked={theme === k} disabled={!canEdit} onClick={() => setTheme(k)}
             style={{ border: theme === k ? '2px solid var(--text)' : '2px solid transparent', borderRadius: 8, background: 'none', padding: 4, cursor: canEdit ? 'pointer' : 'default', textAlign: 'center', font: 'inherit' }}>
@@ -71,10 +71,10 @@ export default function AnnexSeparatorsCard({ institute, token, canEdit }) {
       </div>
 
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 10 }}>
-        <label className="tw-hint">Wording
+        <label className="tw-hint" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>Wording
           <Select className="tw-in" style={{ display: 'block', width: 'auto' }} aria-label="Annex wording" value={style} disabled={!canEdit} onChange={e => setStyle(e.target.value)}>
             {Object.entries(LABEL_STYLES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select></label>
-        <label className="tw-hint">Numbering
+        <label className="tw-hint" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>Numbering
           <Select className="tw-in" style={{ display: 'block', width: 'auto' }} aria-label="Annex numbering" value={numbering} disabled={!canEdit} onChange={e => setNumbering(e.target.value)}>
             {Object.entries(NUMBERINGS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></label>
         {LABEL_STYLES[style].to && <label className="tw-hint" style={{ flex: 1, minWidth: 220 }}>“to …” line (the assignment)

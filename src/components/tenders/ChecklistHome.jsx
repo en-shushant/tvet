@@ -31,21 +31,26 @@ export function todosFor(t, railSteps) {
 
 const PLAIN = { Notice: 'The notice', Requirements: 'What it asks for', Bidders: 'Who is bidding', Team: 'Pick the people', Submit: 'Get the documents' };
 
-export default function ChecklistHome({ tender, steps, onOpen, advanced, onAdvanced, problems = [] }) {
+export default function ChecklistHome({ tender, steps, onOpen, advanced, onAdvanced, problems: openProblems = [] }) {
   const todos = todosFor(tender, steps);
+  // Once every bidder has a result recorded the bid is out: what the document pack lacked no longer blocks anything.
+  const sent = (tender.bidders || []).length > 0 && (tender.bidders || []).every(b => b.status && b.status !== 'Preparing');
+  const problems = sent ? [] : openProblems;
   // The first step that is open to work on and still has something to do.
   const nextIdx = steps.findIndex((s, i) => !s.locked && (!s.done || todos[i].length));
   const left = steps.map((s, i) => ({ s, i, items: s.locked ? [] : todos[i] })).filter(x => x.items.length);
   const next = nextIdx >= 0 ? steps[nextIdx] : null;
   return (
     <>
-      <h2 className="tw-panel-title">{next ? `Next: ${PLAIN[next.label] || next.label}` : problems.length ? 'Details are in; documents are not ready' : 'Everything is in place'}</h2>
+      <h2 className="tw-panel-title">{next ? `Next: ${PLAIN[next.label] || next.label}` : problems.length ? 'Details are in; documents are not ready' : sent ? 'The bid is out' : 'Everything is in place'}</h2>
       <p className="tw-panel-lede">
         {next
           ? 'Pick up where you left off. Everything you type is saved as you go.'
           : problems.length
             ? 'Every step has its details. Before this bid is submitted:'
-            : 'Every step is done. Review any of them from the bar above, or go to Submit for the documents.'}
+            : sent
+              ? 'Every bidder’s result is recorded. Review any step from the bar above.'
+              : 'Every step is done. Review any of them from the bar above, or go to Submit for the documents.'}
       </p>
       {!next && problems.length > 0 && (
         <ul className="tw-check-todos tw-open-problems">

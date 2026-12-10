@@ -99,9 +99,9 @@ function FileThumb({ src, onRemove, onReplace, busy }) {
   const isPdf = /\.pdf($|\?)/i.test(src);
   const act = { background:'none', border:'none', padding:'2px 4px', cursor:'pointer', display:'inline-flex', color:'var(--text2)', borderRadius:6 };
   return (
-    <div style={{flexShrink:0, width:THUMB_SIZE + 24, textAlign:'center'}}>
+    <div style={{flexShrink:0, width:THUMB_SIZE + 12, textAlign:'left'}}>
       <a href={safeHref(src)} target="_blank" rel="noreferrer" title="Open in a new tab"
-        style={{display:'flex', margin:'0 auto', width:THUMB_SIZE, height:THUMB_SIZE, borderRadius:10, overflow:'hidden',
+        style={{display:'flex', margin:0, width:THUMB_SIZE, height:THUMB_SIZE, borderRadius:10, overflow:'hidden',
           // white (not var(--bg)) so transparent signatures/stamps stay legible in dark mode
           border:'1.5px solid var(--border)', background:'#fff', alignItems:'center', justifyContent:'center',
           flexDirection:'column', textDecoration:'none', opacity: busy ? .4 : 1}}>
@@ -110,7 +110,7 @@ function FileThumb({ src, onRemove, onReplace, busy }) {
               <span style={{fontSize:12, fontWeight:700, color:'var(--text2)'}}>PDF</span></>
           : <img src={src} alt="" style={{width:'100%', height:'100%', objectFit:'contain', display:'block'}}/>}
       </a>
-      <div style={{display:'flex', justifyContent:'center', gap:2, marginTop:4, minHeight:24}}>
+      <div style={{display:'flex', justifyContent:'flex-start', gap:2, marginTop:4, minHeight:24}}>
         {confirming ? (
           <>
             <span style={{fontSize:12, alignSelf:'center', color:'#c0391e', fontWeight:600}}>Remove?</span>
@@ -168,7 +168,7 @@ function DocMultiUpload({ label, hint, value, onChange, disabled, token, process
   };
 
   return (
-    <div>
+    <div style={{marginBottom:20}}>
       {label && <label style={{fontSize:13, fontWeight:600, color:'var(--text2)', display:'block', marginBottom:8}}>{label}</label>}
       <div style={{display:'flex', alignItems:'center', gap:8, flexWrap:'wrap'}}>
         {files.map((src, i) => (
@@ -180,7 +180,7 @@ function DocMultiUpload({ label, hint, value, onChange, disabled, token, process
             <input type="file" accept={ACCEPT} multiple style={{display:'none'}} onChange={addFiles} disabled={uploading}/>
             <div style={{
               width: THUMB_SIZE, height: THUMB_SIZE,
-              border:'2px dashed var(--primary)', borderRadius:10,
+              border:'1.5px dashed color-mix(in srgb,var(--primary) 55%,var(--border))', borderRadius:10,
               display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:4,
               color:'var(--primary)', background:'color-mix(in srgb,var(--primary) 5%,transparent)',
               transition:'background .15s',
@@ -207,7 +207,7 @@ function DocMultiUpload({ label, hint, value, onChange, disabled, token, process
         )}
       </div>
       {err && <div style={{fontSize:12, color:'#c0391e', marginTop:4}}>{err}</div>}
-      {hint && <div style={{fontSize:12, color:'var(--text3)', marginTop:4}}>{hint}</div>}
+      {hint && <div style={{fontSize:12, color:'var(--text3)', marginTop:8}}>{hint}</div>}
     </div>
   );
 }
