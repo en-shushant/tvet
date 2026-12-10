@@ -11,7 +11,7 @@ const crypto = require('crypto');
 const { pool } = require('../db/pool');
 const { authenticate, requireSuperAdmin } = require('../middleware/auth');
 
-const SCOPES = ['institutes:read', 'nstb:write'];
+const SCOPES = ['institutes:read', 'nstb:write', 'experience:write'];
 const LEVELS = ['Level 1', 'Level 2', 'Level 3', 'Professional'];
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -46,6 +46,43 @@ function cleanNstb(r) {
   return { row: { occupation, fiscal_year, level, applied, appeared, pass, letter_no: t(r?.letter_no, 80), letter_date: t(r?.letter_date, 40), letter_type, remarks: t(r?.remarks, 500) } };
 }
 
+// ── Experience (assignments) ────────────────────────────────────────────────
+const NUM = ['contract_value', 'duration_months', 'total_person_months', 'own_service_value', 'jv_partner_person_months'];
+const INTS = ['jv_partners', 'num_groups', 'duration_days', 'staff_count'];
+const TEXT = { training_type: 120, start_date: 40, end_date: 40, start_fy: 10, end_fy: 10, remarks: 1000, country: 80, jv_role: 40, jv_partner_names: 600,
+  description_of_work: 4000, narrative_description: 8000, actual_services_description: 8000, senior_staff_description: 2000 };
+const BOOLS = ['is_jv', 'is_gesi', 'is_residential', 'is_ongoing'];
+
+/** One experience record, checked. Only the fields the agent sent are kept, so an update never blanks what it left out. */
+function cleanExperience(r) {
+  const assignment_name = String(r?.assignment_name ?? '').trim().slice(0, 300);
+  const fiscal_year = String(r?.fiscal_year ?? '').trim();
+  if (!assignment_name) return { error: 'assignment_name is required' };
+  if (!/^\d{4}\/\d{2}$/.test(fiscal_year)) return { error: 'fiscal_year must look like 2076/77' };
+  const f = { assignment_name, fiscal_year };
+  for (const k of NUM) if (r[k] != null && r[k] !== '') { const n = Number(r[k]); if (!Number.isFinite(n) || n < 0) return { error: `${k} must be a number` }; f[k] = n; }
+  for (const k of INTS) if (r[k] != null && r[k] !== '') { const n = int(r[k]); if (n == null || n < 0) return { error: `${k} must be a whole number` }; f[k] = n; }
+  for (const [k, n] of Object.entries(TEXT)) if (r[k] != null) f[k] = String(r[k]).trim().slice(0, n) || null;
+  for (const k of BOOLS) if (r[k] != null) f[k] = r[k] === true || r[k] === 'true';
+  const client = String(r?.client ?? '').trim().slice(0, 200);
+  let occupations = null;
+  if (r.occupations != null) {
+    if (!Array.isArray(r.occupations) || r.occupations.length > 40) return { error: 'occupations must be a list of at most 40' };
+    occupations = [];
+    for (const [i, o] of r.occupations.entries()) {
+      const name = String(o?.name_in_letter ?? o?.name ?? '').trim().slice(0, 200);
+      if (!name) return { error: `occupations[${i}] needs a name_in_letter` };
+      const a = int(o.skill_test_appeared), p = int(o.skill_test_pass);
+      if (a != null && p != null && p > a) return { error: `occupations[${i}]: skill_test_pass cannot exceed skill_test_appeared` };
+      const emp = o.employment_actual_pct != null && Number.isFinite(Number(o.employment_actual_pct)) ? Math.min(100, Math.max(0, Number(o.employment_actual_pct))) : null;
+      occupations.push({ name_in_letter: name, trainees: int(o.trainees), duration_hours: int(o.duration_hours ?? o.duration), level: o.level != null ? String(o.level).slice(0, 20) : null,
+        skill_test_provisioned: o.skill_test_provisioned === true || a != null, skill_test_appeared: a, skill_test_pass: p,
+        employment_provisioned: o.employment_provisioned === true || emp != null, employment_actual_pct: emp });
+    }
+  }
+  return { f, client, occupations };
+}
+
 async function plugin(fastify) {
   // ── Keys: managed by a signed-in superadmin ───────────────────────────────
   fastify.get('/keys', { preHandler: [authenticate, requireSuperAdmin] }, async () =>
@@ -74,6 +111,7 @@ async function plugin(fastify) {
     auth: 'X-API-Key: tvk_…',
     endpoints: {
       'GET /api/agent/institutes?q=': 'needs institutes:read. Find an institute id by name.',
+      'POST /api/agent/experience': 'needs experience:write. Body: { institute, dry_run?, records: [{ assignment_name, fiscal_year: "2078/79", client?: name, training_type?, contract_value?, start_date?, end_date?, start_fy?, end_fy?, is_jv?, jv_role?, jv_partners?, jv_partner_names?, country?, description_of_work?, duration_months?, total_person_months?, own_service_value?, narrative_description?, actual_services_description?, num_groups?, duration_days?, staff_count?, remarks?, is_ongoing?, is_gesi?, is_residential?, occupations?: [{ name_in_letter, trainees?, duration_hours?, level?, skill_test_appeared?, skill_test_pass?, employment_actual_pct? }] }] } — up to 200 a call. Matched by year + assignment name: an update changes only the fields sent (occupations only if sent). Restricted records cannot be changed by an agent. All or nothing.',
       'POST /api/agent/nstb': 'needs nstb:write. Body: { institute: <id or exact name>, dry_run?: boolean, records: [{ fiscal_year: "2076/77", occupation, level: 1|2|3|"Level 1"|"Professional", applied, appeared, pass, letter_no?, letter_date?, letter_type?: "Annual"|"Consolidated", remarks? }] } — up to 500 records. A record with the same year, trade and level is updated; otherwise it is added. dry_run reports what would happen and changes nothing.',
     },
   }));
@@ -128,6 +166,65 @@ async function plugin(fastify) {
     // Nothing is half-saved: if any record is rejected, none are written.
     const applied = !dry && !rejected;
     return reply.code(rejected ? 422 : 200).send({ institute: inst, dry_run: dry, written: applied, added, updated, unchanged, rejected, results });
+  });
+
+  // ── Experience: past assignments of a firm ────────────────────────────────
+  // Matched by firm + fiscal year + assignment name. An update changes only the fields sent; occupations are
+  // replaced only when sent. An agent cannot mark a record restricted, touch one that is, attach files, or remove.
+  fastify.post('/experience', { preHandler: keyAuth('experience:write'), bodyLimit: 2 * 1024 * 1024 }, async (request, reply) => {
+    const { institute, records } = request.body || {};
+    const dry = request.body?.dry_run === true;
+    if (!Array.isArray(records) || !records.length) return reply.code(400).send({ error: 'records must be a non-empty list.' });
+    if (records.length > 200) return reply.code(400).send({ error: 'Send at most 200 records at a time.' });
+    const found = /^\d+$/.test(String(institute ?? ''))
+      ? (await pool.query('SELECT id, name FROM institutes WHERE id = $1', [institute])).rows
+      : (await pool.query('SELECT id, name FROM institutes WHERE LOWER(name) = LOWER($1)', [String(institute ?? '')])).rows;
+    if (found.length !== 1) return reply.code(404).send({ error: found.length ? 'More than one institute has that name; send its id.' : 'No such institute. Look it up with GET /api/agent/institutes?q=.' });
+    const inst = found[0];
+    const clients = (await pool.query('SELECT id, short_name, full_name FROM clients')).rows;
+    const clientOf = (name) => { const n = norm(name); return n ? clients.find(c => norm(c.short_name) === n || norm(c.full_name) === n) : null; };
+
+    const db = await pool.connect();
+    const results = []; let added = 0, updated = 0, rejected = 0;
+    try {
+      await db.query('BEGIN');
+      const have = (await db.query('SELECT id, fiscal_year, assignment_name, is_superadmin_only FROM assignments WHERE institute_id = $1', [inst.id])).rows;
+      const seen = new Set();
+      for (const [i, raw] of records.entries()) {
+        const c = cleanExperience(raw || {});
+        if (c.error) { rejected++; results.push({ index: i, status: 'rejected', error: c.error }); continue; }
+        const key = c.f.fiscal_year + '|' + norm(c.f.assignment_name);
+        if (seen.has(key)) { rejected++; results.push({ index: i, status: 'rejected', error: 'the same assignment appears twice in this batch' }); continue; }
+        seen.add(key);
+        const ex = have.find(h => h.fiscal_year === c.f.fiscal_year && norm(h.assignment_name) === norm(c.f.assignment_name));
+        if (ex?.is_superadmin_only) { rejected++; results.push({ index: i, status: 'rejected', error: 'that record is restricted and cannot be changed by an agent' }); continue; }
+        const set = { ...c.f };
+        if (ex) { delete set.assignment_name; delete set.fiscal_year; }   // the match keys: an update does not rename the record
+        if (c.client) { const cl = clientOf(c.client); set.client_id = cl ? cl.id : null; set.client_name_manual = cl ? null : c.client; }
+        const cols = Object.keys(set);
+        let id = ex ? ex.id : null;
+        if (ex) {
+          // Column names come from the fixed lists above, never from the request, so building the SET list is safe.
+          const assign = cols.map((k, j) => k + '=$' + (j + 1)).join(', ');
+          if (!dry && cols.length) await db.query('UPDATE assignments SET ' + assign + ', updated_at=NOW() WHERE id=$' + (cols.length + 1), [...cols.map(k => set[k]), ex.id]);
+          updated++;
+        } else {
+          const marks = cols.map((_, j) => '$' + (j + 2)).join(', ');
+          if (!dry) id = (await db.query('INSERT INTO assignments (institute_id, ' + cols.join(', ') + ') VALUES ($1, ' + marks + ') RETURNING id', [inst.id, ...cols.map(k => set[k])])).rows[0].id;
+          added++;
+        }
+        if (!dry && c.occupations) {
+          await db.query('DELETE FROM assignment_occupations WHERE assignment_id = $1', [id]);
+          for (const [j, o] of c.occupations.entries()) {
+            await db.query(`INSERT INTO assignment_occupations (assignment_id,name_in_letter,trainees,duration_hours,level,skill_test_provisioned,skill_test_appeared,skill_test_pass,employment_provisioned,employment_actual_pct,locations,sort_order)
+              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'[]',$11)`, [id, o.name_in_letter, o.trainees, o.duration_hours, o.level, o.skill_test_provisioned, o.skill_test_appeared, o.skill_test_pass, o.employment_provisioned, o.employment_actual_pct, j]);
+          }
+        }
+        results.push({ index: i, status: ex ? 'updated' : 'added', id });
+      }
+      await db.query(dry || rejected ? 'ROLLBACK' : 'COMMIT');
+    } catch (e) { await db.query('ROLLBACK').catch(() => {}); throw e; } finally { db.release(); }
+    return reply.code(rejected ? 422 : 200).send({ institute: inst, dry_run: dry, written: !dry && !rejected, added, updated, rejected, results });
   });
 }
 module.exports = plugin;

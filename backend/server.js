@@ -807,7 +807,17 @@ async function runMigrations() {
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS poa_grantors JSONB`,
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS letter_font TEXT`,
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS letter_size NUMERIC`,
-    `CREATE TABLE IF NOT EXISTS api_keys (id SERIAL PRIMARY KEY, name TEXT NOT NULL, key_hash TEXT NOT NULL UNIQUE, key_prefix TEXT, scopes TEXT[] NOT NULL DEFAULT '{}', created_by TEXT, created_at TIMESTAMPTZ DEFAULT NOW(), last_used_at TIMESTAMPTZ, revoked_at TIMESTAMPTZ)`,
+    `CREATE TABLE IF NOT EXISTS api_keys (
+      id           SERIAL PRIMARY KEY,
+      name         TEXT NOT NULL,
+      key_hash     TEXT NOT NULL UNIQUE,
+      key_prefix   TEXT,
+      scopes       TEXT[] NOT NULL DEFAULT '{}',
+      created_by   TEXT,
+      created_at   TIMESTAMPTZ DEFAULT NOW(),
+      last_used_at TIMESTAMPTZ,
+      revoked_at   TIMESTAMPTZ
+    )`,
     `ALTER TABLE tender_bidders ADD COLUMN IF NOT EXISTS separators JSONB`,
     `ALTER TABLE tender_bidders ADD COLUMN IF NOT EXISTS settings JSONB`,
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS letter_top_margin NUMERIC`,

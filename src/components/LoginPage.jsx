@@ -11,6 +11,7 @@ import { INSTITUTE_TYPES, OCCUPATIONS } from '../constants/data.js';
 import { confirmDialog } from './ui/Feedback.jsx';
 import { initialsFor, tintFor } from './ui/primitives.jsx';
 import MaintenanceCard from './MaintenanceCard.jsx';
+import AgentKeysCard from './AgentKeysCard.jsx';
 
 /**
  * Turnstile site key.
@@ -514,6 +515,7 @@ function UserManagement({institutes, isSuperAdmin}) {
     <div>
       {actionErr && <ErrorBanner msg={actionErr} onDismiss={()=>setActionErr('')}/>}
       {isSuperAdmin && <MaintenanceCard token={getSession()?.token} />}
+      {isSuperAdmin && <AgentKeysCard token={getSession()?.token} />}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
         <div className="search-wrap" style={{ flex: 1, maxWidth: 300 }}>
           <span className="search-icon material-icons-round" style={{fontSize:16}}>search</span>
