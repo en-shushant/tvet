@@ -8,6 +8,13 @@ const CATEGORIES = ['Notice', 'Bidding document', 'Addendum', 'BOQ', 'Receipt', 
 const MAX_BYTES = 14 * 1024 * 1024;
 
 const sizeText = (n) => !n ? '' : n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`;
+/** The name typed for the file, with the file's own extension kept when the typed one has none. */
+export const nameFor = (typed, original) => {
+  const t = String(typed || '').trim().replace(/[\\/]+/g, '-');
+  if (!t) return original;
+  const ext = /\.[A-Za-z0-9]{1,5}$/.exec(original)?.[0] || '';
+  return ext && !t.toLowerCase().endsWith(ext.toLowerCase()) ? t + ext : t;
+};
 const readBase64 = (file) => new Promise((resolve, reject) => {
   const r = new FileReader();
   r.onload = () => resolve(String(r.result).split(',')[1] || '');
@@ -23,6 +30,7 @@ const readBase64 = (file) => new Promise((resolve, reject) => {
 export default function TenderFiles({ tender, token, canWrite }) {
   const [state, setState] = useState({ loading: true, enabled: true, files: [] });
   const [category, setCategory] = useState('Notice');
+  const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const pick = useRef(null);
@@ -38,8 +46,8 @@ export default function TenderFiles({ tender, token, canWrite }) {
     if (file.size > MAX_BYTES) { setErr('That file is larger than 14 MB.'); return; }
     setBusy(true); setErr('');
     try {
-      await api('POST', `/tenders/${tender.id}/files`, { category, file_name: file.name, file_data: await readBase64(file) }, token);
-      await load(); toast('File added.');
+      await api('POST', `/tenders/${tender.id}/files`, { category, file_name: nameFor(name, file.name), file_data: await readBase64(file) }, token);
+      await load(); setName(''); toast('File added.');
     } catch (e) { setErr(e.message || 'Could not add that file.'); }
     finally { setBusy(false); if (pick.current) pick.current.value = ''; }
   };
@@ -77,6 +85,8 @@ export default function TenderFiles({ tender, token, canWrite }) {
             <Select className="form-input" style={{ width: 'auto', minWidth: 160 }} aria-label="Kind of document" value={category} onChange={e => setCategory(e.target.value)}>
               {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
             </Select>
+            <input className="form-input" style={{ width: 200 }} aria-label="Name for the file (optional)" placeholder="Name for the file (optional)"
+              value={name} maxLength={100} onChange={e => setName(e.target.value)} />
             <input ref={pick} type="file" hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.zip,.txt" onChange={e => upload(e.target.files?.[0])} />
             <Btn className="btn btn-secondary btn-sm" disabled={busy} onClick={() => pick.current?.click()}>
               <span className="material-icons-round">upload_file</span>{busy ? 'Uploading…' : 'Add a file'}
