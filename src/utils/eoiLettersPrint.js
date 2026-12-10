@@ -1,4 +1,5 @@
 import { esc } from '../reports/helpers.js';
+import { blocksOf, toHtml } from './letterRich.js';
 import { FIRM_FORMATS, DEFAULT_FORMAT, letterDate, addressee, parseBody, signersOf, specimenOf, fontOf, sizeOfFirm } from './eoiLetters.js';
 
 const mmOf = (v, d) => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
@@ -8,17 +9,14 @@ const mmOf = (v, d) => (v !== null && v !== undefined && v !== '' && Number.isFi
  * page behind the text, the firm's margins, the same wording and one signature column per firm.
  * Printing it from the browser gives the PDF.
  */
-export function letterPrintHTML({ letter, tender, firms, date, sign = true, stamp = true }) {
+export function letterPrintHTML({ letter, tender, firms, date, dateBS = false, sign = true, stamp = true }) {
   const lead = firms[0] || {};
   const fmt = FIRM_FORMATS[lead.letterFormat] || FIRM_FORMATS[DEFAULT_FORMAT];
   const head = fmt !== FIRM_FORMATS.plain && lead.letterhead;
   const top = head ? mmOf(lead.letterTopMargin, 45) : 25, bottom = head ? mmOf(lead.letterBottomPadding, 30) : 22, lr = head ? mmOf(lead.letterLrPadding, 20) : 22;
-  const when = letterDate(date, fmt.dateStyle);
+  const when = letterDate(date, fmt.dateStyle, dateBS);
   const to = addressee(tender);
-  const body = parseBody(letter.body).map(b =>
-    (b.heading ? `<p class="h" style="color:#${fmt.subjectColor}">${esc(b.heading)}</p>` : '')
-    + (b.head ? `<p class="j">${esc(b.head)}</p>` : '')
-    + (b.bullets.length ? `<ul>${b.bullets.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '')).join('');
+  const body = toHtml(blocksOf(letter.body));
   const signers = signersOf(letter.kind, firms);
   const cols = signers.map(s => `<td>
       <p class="u"><b>For and on behalf of</b></p><p><b>${esc(s.firm)}</b></p>
@@ -47,7 +45,7 @@ const CSS = `@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;color:
 p{margin:0 0 7pt;line-height:1.4}.j{text-align:justify}.r{text-align:right}.t{margin:0;font-style:inherit}
 .sub{text-align:center;font-weight:bold;text-decoration:underline;margin:14pt 0 12pt}.h{font-weight:bold;margin:9pt 0 4pt}
 ul{margin:0 0 7pt;padding-left:22pt}li{margin-bottom:4pt;text-align:justify;line-height:1.4}
-.sig{width:100%;margin-top:18pt;break-inside:avoid}.sig td{text-align:center;vertical-align:top;padding:4pt}.sig p{margin:0 0 3pt}
+.lt p,.lt li{margin:0 0 7pt}.lt ul{margin:0 0 7pt;padding-left:7mm}.sig{width:100%;margin-top:18pt;break-inside:avoid}.sig td{text-align:center;vertical-align:top;padding:4pt}.sig p{margin:0 0 3pt}
 .marks{min-height:26mm}.sg{height:20mm;width:auto;max-width:40mm}.st{height:20mm;width:auto;max-width:40mm;margin-left:-6mm}.u{text-decoration:underline}`;
 
 /** A whole printable document of one or more letters. */

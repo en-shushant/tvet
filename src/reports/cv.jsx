@@ -156,15 +156,15 @@ const SERIF = /^(Times|Cambria|Georgia|Book|Palatino|Garamond)/;
 const cvFontStack = (font) => (font ? `'${String(font).replace(/'/g, '')}', ${SERIF.test(font) ? 'serif' : 'sans-serif'}` : "'Times New Roman', Times, serif");
 
 /** CV 1, its experience letters, CV 2, its letters… — each letter states what its CV does. */
-function buildPrintHTML(pack, { letters = true } = {}) {
+function buildPrintHTML(pack, { letters = true, only = '' } = {}) {
   const { tender, cvs } = pack;
   const k = fontScale(tender.font);
   const px = (n) => `${Math.round(n * k * 10) / 10}px`;
   const format = formatOf(pack);
   const date = letterDate();
   const body = cvs.length
-    ? cvs.map((cv, i) => (format === 'eoi_form5' ? cvHTML(cv, tender, i) : modelHTML(cvModel(format, cv, tender), i))
-        + (letters ? (cv.letters || []).map(l => letterHTML(l, cv.person, date)).join('') : '')).join('')
+    ? cvs.map((cv, i) => (only === 'letters' ? '' : format === 'eoi_form5' ? cvHTML(cv, tender, i) : modelHTML(cvModel(format, cv, tender), i))
+        + (letters || only === 'letters' ? (cv.letters || []).map(l => letterHTML(l, cv.person, date)).join('') : '')).join('')
     : '<p class="muted">Nobody has been proposed on this tender yet.</p>';
   return `<!DOCTYPE html><html><head><meta charset="UTF-8">
 <title>${esc(tender.title || 'Curriculum Vitae')}</title>
@@ -307,14 +307,14 @@ function cvChildren(cv, tender, index) {
   return out;
 }
 
-async function downloadDOCX(pack, { letters = true, capture = false } = {}) {
+async function downloadDOCX(pack, { letters = true, capture = false, only = '', fileName = '' } = {}) {
   const { tender, cvs } = pack;
   CV_SCALE = fontScale(tender.font);
   const format = formatOf(pack);
   const date = letterDate();
   // Each firm's letterhead, signature and stamp, fetched once.
   const images = new Map();
-  if (letters) {
+  if (letters || only === 'letters') {
     for (const l of cvs.flatMap(cv => cv.letters || [])) {
       if (images.has(l.firm?.id)) continue;
       const [letterhead, sign, stamp] = await Promise.all([l.firm?.letterhead, l.firm?.sign, l.firm?.stamp].map(loadImage));
@@ -324,8 +324,8 @@ async function downloadDOCX(pack, { letters = true, capture = false } = {}) {
   const cvSection = (children) => ({ properties: { page: { size: { width: 11906, height: 16838 } } }, children });
   const sections = cvs.length
     ? cvs.flatMap((cv, i) => [
-        cvSection(format === 'eoi_form5' ? cvChildren(cv, tender, 0) : modelChildren(cvModel(format, cv, tender), 0)),
-        ...(letters ? (cv.letters || []).map(l => letterSection(l, cv.person, images.get(l.firm?.id), date)) : []),
+        ...(only === 'letters' ? [] : [cvSection(format === 'eoi_form5' ? cvChildren(cv, tender, 0) : modelChildren(cvModel(format, cv, tender), 0))]),
+        ...(letters || only === 'letters' ? (cv.letters || []).map(l => letterSection(l, cv.person, images.get(l.firm?.id), date)) : []),
       ])
     : [cvSection([new Paragraph({ children: [new TextRun({ text: 'Nobody has been proposed on this tender yet.', size: sz(19) })] })])];
   const doc = new Document({
@@ -334,8 +334,8 @@ async function downloadDOCX(pack, { letters = true, capture = false } = {}) {
   });
   const blob = await Packer.toBlob(doc);
   const name = (tender.title || 'tender').replace(/[^\w\s-]/g, '').trim().slice(0, 50) || 'tender';
-  if (capture) return { blob, name: `${name} — CVs.docx` };
-  saveAs(blob, `${name} — CVs.docx`);
+  if (capture) return { blob, name: fileName || `${name} — CVs.docx` };
+  saveAs(blob, fileName || `${name} — CVs.docx`);
 }
 
 /* ── The client formats: PPMO EOI, PPMO RFP, Helvetas ───────────────────── */

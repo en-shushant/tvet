@@ -205,6 +205,7 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
       fy: t.fy || '',
       excludeRestricted: !!t.exclude_restricted,
       occupationNames: (t.occupations || []).map(o => o.name),
+      cover: bidder?.settings?.cover || null,
     });
     setOpen(null);
     onGoToReports?.();

@@ -529,6 +529,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
           )}
           {railItems.map((it, i) => {
             const { s, n, bidder } = it;
+            if (n === 4 || n === 5) return null;   // Team and Documents belong to each bidder's own page, opened from the Bidders step
             const current = step === n && (!bidder || activeBidder === bidder.id);
             return (
               <li key={it.key} className={bidder ? 'tw-step-bidder' : undefined}>
@@ -570,6 +571,12 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
             <NoticeStep key="notice" tender={tender} clients={clients}
               onSave={saveNotice} onSaveProgress={saveNoticeProgress} onAddClient={onAddClient} footer={footer} />
           )}
+          {step === 1 && (saved
+            ? <TenderFiles tender={tender} token={token} canWrite={canWrite} />
+            : <section className="tw-panel jx" aria-label="Tender documents" style={{ marginTop: 16 }}>
+                <h2 className="tw-panel-title" style={{ margin: 0 }}>Bidding documents</h2>
+                <p className="tw-panel-lede" style={{ marginTop: 6 }}>Save the notice first, then add the notice, bidding documents and addenda here.</p>
+              </section>)}
           {step === 2 && saved && (
             <RequirementsStep key={tender.id} tender={tender} occupations={occupations} variants={variants} advanced={advanced}
               onSave={saveRequirements} onSaveProgress={saveRequirementsProgress} footer={footer}
@@ -577,7 +584,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
           )}
           {step === 3 && saved && (
             <BiddersStep tender={tender} institutes={institutes} busy={busy}
-              onAddBidder={addBidder} onRemoveBidder={removeBidder} onOpenBidder={onOpenBidder ? (b) => onOpenBidder(tender.id, bidderSlugs(bidders).get(b.id), 'team') : null} footer={footer} />
+              onAddBidder={addBidder} onRemoveBidder={removeBidder} onOpenBidder={onOpenBidder ? (b, tab = 'team') => onOpenBidder(tender.id, bidderSlugs(bidders).get(b.id), tab) : null} footer={footer} />
           )}
           {bidderMode && bTab === 'settings' && thisBidder && (
             <BidderSettings key={thisBidder.id} tender={tender} bidder={thisBidder} token={token} canWrite={canWrite} footer={footer} />
@@ -589,7 +596,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
               onSaveTeam={saveTeam} footer={footer} />
           )}
           {step === 5 && saved && !(bidderMode && bTab === 'settings') && (
-            <SubmitStep tender={tender} token={token} busy={busy} activeBidder={activeBidder} setActiveBidder={setActiveBidder} onDownloadPack={downloadPack} history={<TenderHistory events={events} />} formsPack={<><FormsPack forms={forms} canWrite={canWrite} onChange={changeForm} /><EoiLetters tender={tender} bidders={bidders.length > 1 ? bidders.filter(b => b.id === (activeBidder ?? bidders[0]?.id)) : bidders} forms={forms} token={token} canWrite={canWrite} /></>} firmCheck={(b) => <FirmDataCheck tender={tender} facts={firmFacts} bidder={bidders.length > 1 ? b : null} />} part={part} setPart={setPart} forms={forms} reqs={reqs} variants={variants} advanced={advanced} docs={docs} onDownloadDoc={downloadDoc} onRemoveDoc={removeDoc}
+            <SubmitStep tender={tender} token={token} onReloadDocs={() => loadDocs(tender.id)} canWrite={canWrite} busy={busy} activeBidder={activeBidder} setActiveBidder={setActiveBidder} onDownloadPack={downloadPack} history={<TenderHistory events={events} />} formsPack={<><FormsPack forms={forms} canWrite={canWrite} onChange={changeForm} /><EoiLetters tender={tender} bidders={bidders.length > 1 ? bidders.filter(b => b.id === (activeBidder ?? bidders[0]?.id)) : bidders} forms={forms} token={token} canWrite={canWrite} /></>} firmCheck={(b) => <FirmDataCheck tender={tender} facts={firmFacts} bidder={bidders.length > 1 ? b : null} />} part={part} setPart={setPart} forms={forms} reqs={reqs} variants={variants} advanced={advanced} docs={docs} onDownloadDoc={downloadDoc} onRemoveDoc={removeDoc}
               docFamily={docFamily || defaultFamilyFor(tender.stage)} setDocFamily={setDocFamily}
               onPrepareReport={onPrepareReport} onMakeCVs={makeCVs} onSetBidderStatus={setBidderStatus}
               onAdvance={advance} onOpenStage={openStage} onSaveVariant={saveVariant} footer={footer} />

@@ -90,6 +90,12 @@ describe('the list and its figures', () => {
   });
 });
 
+// Team and Documents are a bidder's own page, opened from the Bidders step.
+const openBidderDocs = async () => {
+  await click([...container.querySelectorAll('.tw-rail .tw-step')].find(b => /Bidders/.test(b.textContent)));
+  await click([...container.querySelectorAll('.tw-bidder-head > *')].find(b => /Documents →/.test(b.textContent)));
+};
+
 describe('opening a tender', () => {
 
   it('shows the workspace instead of a white screen, with its step bar', async () => {
@@ -98,7 +104,7 @@ describe('opening a tender', () => {
     expect(container.textContent).toContain('Skill training, Budhanilkantha');
     expect(container.querySelector('.tw-rail')).not.toBeNull();
     expect([...container.querySelectorAll('.tw-rail .tw-step-label')].map(e => e.textContent))
-      .toEqual(['Overview', 'Notice', 'Requirements', 'Bidders', 'Team', 'Submit']);
+      .toEqual(['Overview', 'Notice', 'Requirements', 'Bidders']);
     assertNoConsoleErrors();
   });
 
@@ -166,7 +172,7 @@ describe('the summary above every step, and the saved EOI', () => {
     ];
     await mount();
     await click(buttons('Open')[0]);
-    await click([...container.querySelectorAll('.tw-rail .tw-step')].find(b => /Submit/.test(b.textContent)));
+    await openBidderDocs();
     await openPart(/EOI/);
     const rows = [...container.querySelectorAll('.tw-saved li')].map(l => l.textContent);
     expect(rows[0]).toContain('Bolpatra_EOI_v2.docx');
@@ -179,7 +185,7 @@ describe('the summary above every step, and the saved EOI', () => {
   it('keeps Build the EOI as the main action while nothing is saved', async () => {
     await mount();
     await click(buttons('Open')[0]);
-    await click([...container.querySelectorAll('.tw-rail .tw-step')].find(b => /Submit/.test(b.textContent)));
+    await openBidderDocs();
     await openPart(/EOI/);
     expect(container.querySelector('.tw-saved')).toBeNull();
     expect(container.textContent).toContain('Build the EOI');
@@ -191,7 +197,7 @@ describe('the summary above every step, and the saved EOI', () => {
     try {
       await mount();
       await click(buttons('Open')[0]);
-      await click([...container.querySelectorAll('.tw-rail .tw-step')].find(b => /Documents/.test(b.textContent)));
+      await openBidderDocs();
       expect(window.location.pathname).toMatch(/^\/tenders\/1-skill-training-budhanilkantha\/bidders\/wltti\/documents/);
       expect(container.querySelector('.tw-rail')).toBeNull();
       expect(container.querySelector('.tw-title').textContent).toBe('WLTTI');

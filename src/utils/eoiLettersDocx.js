@@ -1,3 +1,4 @@
+import { blocksOf } from './letterRich.js';
 import { FIRM_FORMATS, DEFAULT_FORMAT, letterDate, addressee, parseBody, signersOf, specimenOf, fontOf, sizeOfFirm } from './eoiLetters.js';
 
 /** A data URL as bytes, type and natural size, so it can sit in a Word file at the right proportions. */
@@ -25,7 +26,7 @@ async function imageOf(dataUrl) {
  *   date    ISO date of the letter
  * Returns a Blob.
  */
-export async function buildLetterDocx({ letter, tender, firms, date, sign = true, stamp = true }) {
+export async function buildLetterDocx({ letter, tender, firms, date, dateBS = false, sign = true, stamp = true }) {
   const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, AlignmentType, WidthType, BorderStyle, LevelFormat, Header, HorizontalPositionRelativeFrom, VerticalPositionRelativeFrom, TextWrappingType } = await import('docx');
   const lead = firms[0] || {};
   const fmt = FIRM_FORMATS[lead.letterFormat] || FIRM_FORMATS[DEFAULT_FORMAT];
@@ -56,7 +57,7 @@ export async function buildLetterDocx({ letter, tender, firms, date, sign = true
     : { top: 1440, bottom: 1300, left: 1300, right: 1300 };
 
   const out = [];
-  const when = letterDate(date, fmt.dateStyle);
+  const when = letterDate(date, fmt.dateStyle, dateBS);
   if (when) out.push(para([run(`Date: ${when}`, { bold: true })], { alignment: AlignmentType.RIGHT }));
   const to = addressee(tender);
   out.push(para([run(fmt.toComma ? 'To,' : 'To', { italics: fmt.toItalic })], { spacing: { after: 0 } }));
@@ -66,10 +67,14 @@ export async function buildLetterDocx({ letter, tender, firms, date, sign = true
     { alignment: fmt.subjectCenter ? AlignmentType.CENTER : AlignmentType.LEFT, spacing: { before: 120, after: 200 } }));
   out.push(para([run('Dear Sir/Madam,')]));
 
-  for (const block of parseBody(letter.body)) {
-    if (block.heading) out.push(para([run(block.heading, { bold: true, color: fmt.subjectColor })], { spacing: { before: 120, after: 60 } }));
-    if (block.head) out.push(para([run(block.head)], { alignment: AlignmentType.JUSTIFIED }));
-    for (const b of block.bullets) out.push(new Paragraph({ numbering: { reference: 'bul', level: 0 }, spacing: { after: 80 }, alignment: AlignmentType.JUSTIFIED, children: [run(b)] }));
+  const ALIGN = { left: AlignmentType.LEFT, center: AlignmentType.CENTER, right: AlignmentType.RIGHT, justify: AlignmentType.JUSTIFIED };
+  for (const block of blocksOf(letter.body)) {
+    const kids = block.runs.flatMap(r => String(r.t).split('\n').map((t, k) =>
+      run(t, { bold: r.b, italics: r.i, underline: r.u ? {} : undefined, color: r.c || undefined, break: k ? 1 : undefined })));
+    const o = { alignment: ALIGN[block.align] || AlignmentType.JUSTIFIED };
+    out.push(block.li
+      ? new Paragraph({ numbering: { reference: 'bul', level: 0 }, spacing: { after: 80 }, ...o, children: kids })
+      : para(kids.length ? kids : [run('')], o));
   }
 
   const sp = specimenOf(letter.kind, firms);

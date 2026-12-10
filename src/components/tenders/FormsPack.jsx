@@ -11,10 +11,6 @@ export default function FormsPack({ forms, canWrite, onChange }) {
   const when = (t) => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   return (
     <section className="tw-pack" aria-label="Forms for this notice">
-      <div className="tw-section-head" style={{ marginBottom: 8 }}>
-        <h3 className="tw-section-title" style={{ fontWeight: 600 }}>Forms for this notice</h3>
-        <span className="tw-hint">{f.formsApproved} of {f.formsOn} approved</span>
-      </div>
       <ul className="tw-pack-list">
         {forms.map(x => {
           const meta = FORM_LABELS[x.form_key] || { name: x.form_key, hint: '' };
@@ -31,7 +27,7 @@ export default function FormsPack({ forms, canWrite, onChange }) {
                 <span className="tw-hint">
                   {off ? 'Not asked for in this notice'
                     : x.status === 'Approved' ? `Approved${x.approved_by_name ? ` by ${x.approved_by_name}` : ''} · ${when(x.approved_at)}`
-                    : meta.hint}
+                    : ''}
                 </span>
               </div>
               <Select className="tw-in" style={{ width: 'auto', minWidth: 130 }} aria-label={`Status of ${meta.name}`}

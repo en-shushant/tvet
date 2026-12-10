@@ -8,6 +8,7 @@
  */
 
 /** How a firm's letters look. A firm picks one; the lead firm's applies to a joint letter. */
+import { adToBS, BS_MONTHS_EN } from '../constants/nepali.js';
 export const FIRM_FORMATS = {
   letterhead: { label: 'Letterhead, sans-serif', font: 'Arial', size: 11, dateStyle: 'long', toItalic: false, toComma: false, subjectColor: '2E8B57', subjectCenter: true },
   banner: { label: 'Logo banner, serif', font: 'Times New Roman', size: 12, dateStyle: 'ordinal', toItalic: true, toComma: true, subjectColor: '000000', subjectCenter: true },
@@ -36,10 +37,14 @@ const ORD = (n) => { const r = n % 100; if (r >= 11 && r <= 13) return `${n}th`;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /** "May 12, 2026" or "12th May, 2026", from a date or an ISO string. Empty if there is none. */
-export function letterDate(value, style = 'long') {
+export function letterDate(value, style = 'long', bs = false) {
   const s = String(value || '').slice(0, 10);
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
   if (!m) return '';
+  if (bs) {
+    const b = adToBS(new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))));
+    return style === 'ordinal' ? `${ORD(b.d)} ${BS_MONTHS_EN[b.m - 1]}, ${b.y} BS` : `${BS_MONTHS_EN[b.m - 1]} ${b.d}, ${b.y} BS`;
+  }
   const [y, mo, d] = [Number(m[1]), Number(m[2]) - 1, Number(m[3])];
   return style === 'ordinal' ? `${ORD(d)} ${MONTHS[mo]}, ${y}` : `${MONTHS[mo]} ${d}, ${y}`;
 }

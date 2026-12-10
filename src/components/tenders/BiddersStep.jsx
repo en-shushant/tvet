@@ -39,7 +39,10 @@ export default function BiddersStep({ tender, institutes, busy, onAddBidder, onR
                       : b.firms[0]?.name}
                   </div>
                 </div>
-                {onOpenBidder && <Btn className="btn btn-secondary btn-sm" onClick={() => onOpenBidder(b)}>Open bidder page →</Btn>}
+                {onOpenBidder && <>
+                  <Btn className="btn btn-secondary btn-sm" onClick={() => onOpenBidder(b, 'team')}>Team →</Btn>
+                  <Btn className="btn btn-secondary btn-sm" onClick={() => onOpenBidder(b, 'docs')}>Documents →</Btn>
+                </>}
                 <button type="button" className="tw-x" disabled={busy}
                   aria-label={`Remove ${b.display_name}`} onClick={() => onRemoveBidder(b)}>
                   <span className="material-icons-round" style={{ fontSize: 17 }}>close</span>

@@ -8,6 +8,8 @@ import { CV_FORMATS } from '../../reports/cv.jsx';
 import { todayISO, formatCvDate } from '../../reports/cvDate.js';
 import { bidderParts, partsDone } from './bidderFlow.js';
 import { submitProblems, packFigures } from './pack.js';
+import CvPeople from './CvPeople.jsx';
+import TenderCover from './TenderCover.jsx';
 import TenderSeparators from './TenderSeparators.jsx';
 
 const FIELD_TAG = { detailed_tasks: 'Tasks', key_qualifications: 'Qualifications', adequacy: 'Adequacy', activities: 'Activities' };
@@ -50,7 +52,7 @@ function SavedDocs({ docs, bidderId, kind, onDownload, onRemove }) {
 
 export default function SubmitStep({ tender, token, busy, variants, advanced = false, docFamily, setDocFamily,
                                      onPrepareReport, onMakeCVs, onSetBidderStatus, docs = [], onDownloadDoc, onRemoveDoc,
-                                     onAdvance, onOpenStage, onSaveVariant, footer, formsPack, history, onDownloadPack,
+                                     onAdvance, onOpenStage, onSaveVariant, onReloadDocs, canWrite, footer, formsPack, history, onDownloadPack,
                                      activeBidder, setActiveBidder, part, setPart, forms = [], reqs = [], firmCheck }) {
   const bidders = tender.bidders || [];
   const isEOI = tender.stage === 'EOI';
@@ -88,12 +90,6 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
   return (
     <div className="jx jx-docs">
       <h2 className="tw-panel-title">Submit</h2>
-      <p className="tw-panel-lede">
-        Build each bidder&apos;s documents. The {isEOI ? 'EOI' : 'RFP'} opens in Reports already set up for
-        that bidder — its firms, the fiscal year and this notice&apos;s trades. Record the result here once
-        it is known.
-      </p>
-
       {shownBidders.map(b => {
         const lead = leadOf(b);
         const n = cvCount(b);
@@ -163,6 +159,9 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
                     Experience letters
                   </label>
                 </div>
+                <CvPeople tender={tender} bidder={b} token={token} docs={docs} canWrite={canWrite !== false} onSaved={onReloadDocs}
+                  signing={{ date: dateOf(b), style: cvDateStyle }}
+                  renderSaved={(kind) => <SavedDocs docs={docs} bidderId={b.id} kind={kind} onDownload={onDownloadDoc} onRemove={onRemoveDoc} />} />
               </>
             )}
 
@@ -212,6 +211,7 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
                   <Btn className="btn btn-secondary btn-sm" onClick={() => onPrepareReport(tender, tender.stage, b, 'detailed')}>Detailed experience</Btn>
                   <Btn className="btn btn-secondary btn-sm" onClick={() => onPrepareReport(tender, tender.stage, b, 'firmwise')}>Firm-wise summary</Btn>
                 </div>
+                <TenderCover tender={tender} bidder={b} token={token} canWrite={canWrite !== false} />
                 <TenderSeparators bidder={b} lead={lead} tender={tender} token={token} />
               </>
             )}

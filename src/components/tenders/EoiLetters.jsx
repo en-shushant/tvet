@@ -6,6 +6,8 @@ import { api, normInst } from '../../utils/api.js';
 import { urlToDataUrl } from '../../utils/neaLetter.js';
 import { FIRM_FORMATS, DEFAULT_FORMAT, LETTER_KINDS, letterFor, lettersFor } from '../../utils/eoiLetters.js';
 import { buildLetterDocx } from '../../utils/eoiLettersDocx.js';
+import LetterEditor from './LetterEditor.jsx';
+import { adToBS, bsToAD, BS_MONTHS_EN, BS_DATA, BS_YEARS } from '../../constants/nepali.js';
 import { buildPackZip } from './packZip.js';
 import { letterPrintHTML, printDocument } from '../../utils/eoiLettersPrint.js';
 import { openPendingWindow, showHtml, printWhenReady } from '../../utils/safeWindow.js';
@@ -19,10 +21,12 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
   const [firmRows, setFirmRows] = useState({});            // institute_id -> firm with images and signatory
   const [edits, setEdits] = useState({});                  // `${bidder}:${kind}` -> { subject, body }
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [dateBS, setDateBS] = useState(false);          // print the letter date in BS
   const [withSign, setWithSign] = useState(true);
   const [withStamp, setWithStamp] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [, bump] = useState(0);                            // the approved wording lives on the bidder object
 
   const ids = useMemo(() => [...new Set(bidders.flatMap(b => (b.firms || []).map(f => f.institute_id)))], [bidders]);
   useEffect(() => {
@@ -55,15 +59,35 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
   });
   const savedLetterDate = bidders.find(b => b.settings?.letterDate)?.settings.letterDate;
   useEffect(() => { if (savedLetterDate) setDate(savedLetterDate); }, [savedLetterDate]);
-  const textOf = (b, kind) => edits[`${b.id}:${kind}`] || letterFor(kind, tender, firmsOf(b));
+  const savedOf = (b, kind) => b.settings?.letters?.[kind];
+  const textOf = (b, kind) => edits[`${b.id}:${kind}`] || (savedOf(b, kind) ? { subject: savedOf(b, kind).subject, body: savedOf(b, kind).body } : letterFor(kind, tender, firmsOf(b)));
+  const approve = async (b, kind) => {
+    setBusy(true); setErr('');
+    try {
+      const t = textOf(b, kind);
+      const r = await api('PUT', `/tenders/${tender.id}/bidders/${b.id}/letters/${kind}`, t, token);
+      b.settings = r.settings;
+      setEdits(x => { const n = { ...x }; delete n[`${b.id}:${kind}`]; return n; });
+      bump(n => n + 1);
+    } catch (e) { setErr(e.message || 'Could not approve the letter.'); } finally { setBusy(false); }
+  };
+  const unapprove = async (b, kind) => {
+    setBusy(true); setErr('');
+    try {
+      const r = await api('DELETE', `/tenders/${tender.id}/bidders/${b.id}/letters/${kind}`, null, token);
+      b.settings = r.settings;
+      setEdits(x => { const n = { ...x }; delete n[`${b.id}:${kind}`]; return n; });
+      bump(n => n + 1);
+    } catch (e) { setErr(e.message || 'Could not reset the letter.'); } finally { setBusy(false); }
+  };
   const setFormat = async (firm, letterFormat) => {
     setFirmRows(r => ({ ...r, [firm.id]: { ...r[firm.id], letterFormat } }));
     try { await api('PUT', `/institutes/${firm.id}/letter-format`, { letter_format: letterFormat }, token); }
     catch (e) { setErr(e.message || 'Could not save that format.'); }
   };
   const fileName = (b, kind) => `${LETTER_KINDS[kind].file} - ${b.display_name}.docx`.replace(/[\\/:*?"<>|]/g, '_');
-  const make = (b, kind) => buildLetterDocx({ letter: { kind, ...textOf(b, kind) }, tender, firms: firmsOf(b), date, sign: withSign, stamp: withStamp });
-  const section = (b, kind) => letterPrintHTML({ letter: { kind, ...textOf(b, kind) }, tender, firms: firmsOf(b), date, sign: withSign, stamp: withStamp });
+  const make = (b, kind) => buildLetterDocx({ letter: { kind, ...textOf(b, kind) }, tender, firms: firmsOf(b), date, dateBS, sign: withSign, stamp: withStamp });
+  const section = (b, kind) => letterPrintHTML({ letter: { kind, ...textOf(b, kind) }, tender, firms: firmsOf(b), date, dateBS, sign: withSign, stamp: withStamp });
   // PDF: the browser's own print, which saves as PDF; the tab opens in the click so it is not blocked.
   const pdf = (b, kinds, title) => { const w = openPendingWindow(); if (!w) { setErr('Allow pop-ups to get the PDF.'); return; } showHtml(w, printDocument(kinds.map(k => section(b, k)), title)); printWhenReady(w); };
   const one = async (b, kind) => { setBusy(true); setErr(''); try { saveAs(await make(b, kind), fileName(b, kind)); } catch (e) { setErr(e.message || 'Could not build that letter.'); } finally { setBusy(false); } };
@@ -83,27 +107,36 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
   return (
     <section className="tw-pack" aria-label="Letters for the EOI">
       <div className="tw-section-head" style={{ marginBottom: 8 }}>
-        <h3 className="tw-section-title" style={{ fontWeight: 600 }}>Letters: power of attorney, declarations, ethics</h3>
-        <label className="tw-hint" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>Letter date
-          <input type="date" className="tw-in" value={date} onChange={e => setDate(e.target.value)} aria-label="Letter date" />
-        </label>
+        <h3 className="tw-section-title" style={{ fontWeight: 600 }}>Letters</h3>
+        <span className="tw-hint" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>Letter date
+          <span className="tw-seg" role="group" aria-label="Calendar of the letter date">
+            <button type="button" aria-pressed={!dateBS} onClick={() => setDateBS(false)}>AD</button>
+            <button type="button" aria-pressed={dateBS} onClick={() => setDateBS(true)}>BS</button>
+          </span>
+          {dateBS ? <BsPicker value={date} onChange={setDate} /> : <input type="date" className="tw-in" value={date} onChange={e => setDate(e.target.value)} aria-label="Letter date" />}
+        </span>
         <label className="tw-hint" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={withSign} onChange={e => setWithSign(e.target.checked)} aria-label="Include signature" /> Signature</label>
         <label className="tw-hint" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={withStamp} onChange={e => setWithStamp(e.target.checked)} aria-label="Include stamp" /> Stamp</label>
+        {shown.length === 1 && (() => { const b = shown[0]; const fs = firmsOf(b); return (<>
+          <span style={{ flex: 1 }} />
+          <Btn variant="tonal" disabled={busy} onClick={() => pdf(b, lettersFor(forms, fs), `EOI letters - ${b.display_name}`)}>All as PDF</Btn>
+          <Btn variant="tonal" disabled={busy} onClick={() => all(b)}>Download all (zip)</Btn>
+        </>); })()}
       </div>
       {err && <p className="tw-hint" role="alert" style={{ color: 'var(--red)' }}>{err}</p>}
       {shown.map(b => {
         const firms = firmsOf(b);
         return (
           <div key={b.id} className="tw-bidder" style={{ marginBottom: 12 }}>
-            <div className="tw-bidder-head" style={{ background: 'var(--surface)', flexWrap: 'wrap', gap: 8 }}>
+            {shown.length > 1 && <div className="tw-bidder-head" style={{ background: 'var(--surface)', flexWrap: 'wrap', gap: 8 }}>
               <div className="tw-bidder-name" style={{ flex: 1 }}>{b.display_name}</div>
               <Btn variant="tonal" disabled={busy} onClick={() => pdf(b, lettersFor(forms, firms), `EOI letters - ${b.display_name}`)}>All as PDF</Btn>
               <Btn variant="tonal" disabled={busy} onClick={() => all(b)}>Download all (zip)</Btn>
-            </div>
+            </div>}
             <div style={{ padding: '8px 12px' }}>
               {firms.map(f => (
                 <label key={f.id || f.name} className="tw-hint" style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4 }}>
-                  <span style={{ minWidth: 160 }}>{f.acronym || f.name}{firms.length > 1 && f === firms[0] ? ' (lead, sets the look)' : ''}</span>
+                  <span style={{ minWidth: 160 }}>{firms.length === 1 && shown.length === 1 ? 'Letter format' : (f.acronym || f.name)}{firms.length > 1 && f === firms[0] ? ' (lead, sets the look)' : ''}</span>
                   <Select className="tw-in" style={{ width: 'auto' }} aria-label={`Letter format for ${f.acronym || f.name}`} disabled={!canWrite || !f.id}
                     value={f.letterFormat || DEFAULT_FORMAT} onChange={e => setFormat(f, e.target.value)}>
                     {Object.entries(FIRM_FORMATS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
@@ -111,19 +144,32 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
                   {!f.signatory && <span style={{ color: 'var(--amber)' }}>No signatory on the firm yet</span>}
                 </label>
               ))}
-              {lettersFor(forms, firms).map(kind => {
+              {lettersFor(forms, firms).map((kind, i) => {
                 const t = textOf(b, kind);
+                const edited = !!edits[`${b.id}:${kind}`];
+                const saved = savedOf(b, kind);
+                const setT = (patch) => setEdits(x => ({ ...x, [`${b.id}:${kind}`]: { ...t, ...patch } }));
                 return (
-                  <details key={kind} style={{ marginTop: 8 }}>
-                    <summary style={{ cursor: 'pointer' }}>{LETTER_KINDS[kind].name}</summary>
-                    <input className="tw-in" style={{ width: '100%', margin: '6px 0' }} aria-label={`Subject of ${LETTER_KINDS[kind].name}`}
-                      value={t.subject} onChange={e => setEdits(x => ({ ...x, [`${b.id}:${kind}`]: { ...t, subject: e.target.value } }))} />
-                    <textarea className="tw-in" rows={10} style={{ width: '100%' }} aria-label={`Wording of ${LETTER_KINDS[kind].name}`}
-                      value={t.body} onChange={e => setEdits(x => ({ ...x, [`${b.id}:${kind}`]: { ...t, body: e.target.value } }))} />
-                    <div style={{ marginTop: 6, display: 'flex', gap: 8 }}>
-                      <Btn variant="tonal" disabled={busy} onClick={() => one(b, kind)}>Download Word</Btn>
-                      <Btn variant="tonal" disabled={busy} onClick={() => pdf(b, [kind], `${LETTER_KINDS[kind].name} - ${b.display_name}`)}>PDF</Btn>
-                      {edits[`${b.id}:${kind}`] && <Btn variant="text" onClick={() => setEdits(x => { const n = { ...x }; delete n[`${b.id}:${kind}`]; return n; })}>Reset wording</Btn>}
+                  <details key={kind} open={i === 0} className="lt-card">
+                    <summary><span className="lt-name">{LETTER_KINDS[kind].name}</span>{edited ? <span className="lt-chip is-warn">Not approved yet</span> : saved ? <span className="lt-chip is-ok">Approved · {new Date(saved.approvedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span> : null}</summary>
+                    <div className="lt-body">
+                      <div className="lt-edit">
+                        <label className="lt-label" htmlFor={`lt-s-${b.id}-${kind}`}>Subject</label>
+                        <input id={`lt-s-${b.id}-${kind}`} className="tw-in" style={{ width: '100%' }} aria-label={`Subject of ${LETTER_KINDS[kind].name}`}
+                          value={t.subject} onChange={e => setT({ subject: e.target.value })} />
+                        <span className="lt-label">Wording</span>
+                        <LetterEditor label={`Wording of ${LETTER_KINDS[kind].name}`} disabled={!canWrite} value={t.body} onChange={html => setT({ body: html })} />
+                        <div className="lt-actions">
+                          <Btn variant="tonal" disabled={busy} onClick={() => one(b, kind)}>Download Word</Btn>
+                          <Btn variant="tonal" disabled={busy} onClick={() => pdf(b, [kind], `${LETTER_KINDS[kind].name} - ${b.display_name}`)}>PDF</Btn>
+                          {canWrite && (!saved || edited) && <Btn disabled={busy} onClick={() => approve(b, kind)}>{saved ? 'Approve changes' : 'Approve'}</Btn>}
+                          {canWrite && (saved || edited) && <Btn variant="text" disabled={busy} onClick={() => unapprove(b, kind)}>{saved ? 'Back to the draft wording' : 'Discard changes'}</Btn>}
+                        </div>
+                      </div>
+                      <div className="lt-page">
+                        <iframe title={`Preview of ${LETTER_KINDS[kind].name}`} srcDoc={printDocument([section(b, kind)], LETTER_KINDS[kind].name)}
+                          style={{ width: 794, height: 1123, border: 0, transform: 'scale(.705)', transformOrigin: 'top left', background: '#fff' }} />
+                      </div>
                     </div>
                   </details>
                 );
@@ -133,5 +179,26 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
         );
       })}
     </section>
+  );
+}
+
+/** A BS date picked as year, month and day; the letter keeps the AD date it stands for. */
+function BsPicker({ value, onChange }) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+  const bs = m ? adToBS(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]))) : adToBS(new Date());
+  const days = (BS_DATA[bs.y] || [])[bs.m - 1] || 30;
+  const set = (y, mo, d) => onChange(bsToAD(y, mo, Math.min(d, (BS_DATA[y] || [])[mo - 1] || 30)));
+  return (
+    <span style={{ display: 'inline-flex', gap: 4 }}>
+      <Select className="tw-in" style={{ width: 'auto' }} aria-label="BS year" value={bs.y} onChange={e => set(+e.target.value, bs.m, bs.d)}>
+        {BS_YEARS.filter(y => y >= 2075 && y <= 2095).map(y => <option key={y} value={y}>{y}</option>)}
+      </Select>
+      <Select className="tw-in" style={{ width: 'auto' }} aria-label="BS month" value={bs.m} onChange={e => set(bs.y, +e.target.value, bs.d)}>
+        {BS_MONTHS_EN.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}
+      </Select>
+      <Select className="tw-in" style={{ width: 'auto' }} aria-label="BS day" value={bs.d} onChange={e => set(bs.y, bs.m, +e.target.value)}>
+        {Array.from({ length: days }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
+      </Select>
+    </span>
   );
 }

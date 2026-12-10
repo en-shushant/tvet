@@ -615,6 +615,16 @@ function App() {
       <IdleWarning secondsLeft={idle.secondsLeft} onStay={idle.stay} onSignOut={idleOut} />
     )}
     <div className="app-shell">
+      {/* The navy band runs over the sidebar too, so the logo sits in it, not in the white card. */}
+      <div className={`sb-bar${sidebarCollapsed?' collapsed':''}`}>
+        {!sidebarCollapsed && <img src="/logo.png" alt="TVET Track — Provider Information Management & Reporting Platform" className="sb-bar-logo"/>}
+        <button type="button" className="sb-collapse" onClick={()=>setSidebarCollapsed(c=>!c)}
+            aria-label={sidebarCollapsed?'Expand sidebar':'Collapse sidebar'}
+            data-tip={sidebarCollapsed?'Expand sidebar':undefined}
+            title={sidebarCollapsed?undefined:'Collapse sidebar'}>
+            <span className="material-icons-round" style={{fontSize:18}}>{sidebarCollapsed?'left_panel_open':'left_panel_close'}</span>
+          </button>
+      </div>
       {/* Sidebar */}
       {mobileSidebarOpen && <div className="mobile-backdrop" onClick={()=>setMobileSidebarOpen(false)}/>}
       <div className={`sidebar${sidebarCollapsed?' collapsed':''}${mobileSidebarOpen?' mobile-open':''}`}
@@ -624,12 +634,6 @@ function App() {
           {sidebarCollapsed
             ? <img src="/favicon.png" alt="TVET Track" className="sb-brand-mark"/>
             : <span className="sb-brand-word"><img src="/logo.png" alt="TVET Track — Provider Information Management & Reporting Platform" className="sb-brand-logo"/></span>}
-          <button type="button" className="sb-collapse" onClick={()=>setSidebarCollapsed(c=>!c)}
-            aria-label={sidebarCollapsed?'Expand sidebar':'Collapse sidebar'}
-            data-tip={sidebarCollapsed?'Expand sidebar':undefined}
-            title={sidebarCollapsed?undefined:'Collapse sidebar'}>
-            <span className="material-icons-round" style={{fontSize:18}}>{sidebarCollapsed?'left_panel_open':'left_panel_close'}</span>
-          </button>
         </div>
         <button type="button" className="sb-search" onClick={() => setPaletteOpen(true)}
           aria-label="Search anything" data-tip="Search" data-tip-kbd="⌘K">

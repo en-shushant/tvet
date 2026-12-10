@@ -560,7 +560,7 @@ async function plugin(fastify, opts) {
       showFirm: b.showFirm !== false,
       showAssignment: b.showAssignment !== false,
     };
-    const { rows } = await pool.query('UPDATE tender_bidders SET separators=$1::jsonb WHERE id=$2 AND tender_id=$3 RETURNING id, separators', [JSON.stringify(clean), request.params.bidderId, request.params.id]);
+    const { rows } = await pool.query('UPDATE tender_bidders SET separators=$1::jsonb WHERE id=$2 AND tender_id=$3 RETURNING id, separators', [JSON.stringify(clean), request.params.bidderId, request.params.id, '{}']);
     if (!rows.length) return reply.code(404).send({ error: 'Not found' });
     return rows[0];
   });
@@ -578,7 +578,45 @@ async function plugin(fastify, opts) {
       refNo: text(b.refNo, 120),
       remarks: text(b.remarks, 1000),
     };
-    const { rows } = await pool.query('UPDATE tender_bidders SET settings=$1::jsonb WHERE id=$2 AND tender_id=$3 RETURNING id, settings', [JSON.stringify(clean), request.params.bidderId, request.params.id]);
+    // The cover page choices for this bidder's EOI/RFP, sent only by the cover picker (so Bid settings never wipes them).
+    if (b.cover && typeof b.cover === 'object') {
+      const c = b.cover;
+      clean.cover = {
+        ...(typeof c.include === 'boolean' ? { include: c.include } : {}),
+        ...(typeof c.trades === 'boolean' ? { trades: c.trades } : {}),
+        ...(typeof c.doNotOpen === 'boolean' ? { doNotOpen: c.doNotOpen } : {}),
+        kind: text(c.kind, 60), copy: text(c.copy, 20), date: text(c.date, 60),
+        lines: String(c.lines ?? '').slice(0, 1500), clientLines: String(c.clientLines ?? '').slice(0, 1500),
+      };
+    }
+    // The settings form omits `cover` and the cover picker omits everything else.
+    if (b.coverOnly) for (const k of ['signatory', 'designation', 'bidDate', 'letterDate', 'refNo', 'remarks']) delete clean[k];
+    const { rows } = await pool.query('UPDATE tender_bidders SET settings=COALESCE(settings,$4::jsonb) || $1::jsonb WHERE id=$2 AND tender_id=$3 RETURNING id, settings', [JSON.stringify(clean), request.params.bidderId, request.params.id, '{}']);
+    if (!rows.length) return reply.code(404).send({ error: 'Not found' });
+    return rows[0];
+  });
+
+  // An approved letter: its subject and wording are kept on the bidder and used from then on.
+  const LETTER_KEYS = ['poa', 'sdBlacklist', 'sdConflict', 'sdTor', 'conduct'];
+  fastify.put('/:id/bidders/:bidderId/letters/:kind', { preHandler: requireWriter }, async (request, reply) => {
+    const kind = request.params.kind;
+    if (!LETTER_KEYS.includes(kind)) return reply.code(400).send({ error: 'Unknown letter' });
+    const subject = String(request.body?.subject ?? '').trim().slice(0, 300);
+    const body = String(request.body?.body ?? '').slice(0, 20000);
+    if (!body.trim()) return reply.code(400).send({ error: 'The letter has no wording to approve' });
+    const entry = { subject, body, approvedAt: new Date().toISOString(), approvedBy: request.user?.id ?? null };
+    const { rows } = await pool.query(
+      `UPDATE tender_bidders SET settings = jsonb_set(COALESCE(settings,'{}'::jsonb), '{letters}',
+         COALESCE(settings->'letters','{}'::jsonb) || jsonb_build_object($1::text, $2::jsonb), true)
+       WHERE id=$3 AND tender_id=$4 RETURNING id, settings`, [kind, JSON.stringify(entry), request.params.bidderId, request.params.id]);
+    if (!rows.length) return reply.code(404).send({ error: 'Not found' });
+    return rows[0];
+  });
+  fastify.delete('/:id/bidders/:bidderId/letters/:kind', { preHandler: requireWriter }, async (request, reply) => {
+    if (!LETTER_KEYS.includes(request.params.kind)) return reply.code(400).send({ error: 'Unknown letter' });
+    const { rows } = await pool.query(
+      `UPDATE tender_bidders SET settings = COALESCE(settings,'{}'::jsonb) #- ARRAY['letters',$1::text]
+       WHERE id=$2 AND tender_id=$3 RETURNING id, settings`, [request.params.kind, request.params.bidderId, request.params.id]);
     if (!rows.length) return reply.code(404).send({ error: 'Not found' });
     return rows[0];
   });
@@ -613,7 +651,7 @@ async function plugin(fastify, opts) {
   // Only a superadmin deletes a tender: it takes its bidders and proposed team with it.
   // ─── Saved documents: the EOI or RFP built for a bidder ───────────────────
 
-  const DOC_KINDS = ['EOI', 'RFP'];
+  const DOC_KINDS = ['EOI', 'RFP', 'CV', 'Experience letters'];
   const DOC_TYPES = {
     docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     pdf: 'application/pdf',
@@ -631,7 +669,7 @@ async function plugin(fastify, opts) {
 
   fastify.post('/:id/documents', { preHandler: requireWriter }, async (request, reply) => {
     const { bidder_id, kind, file_name, file_data } = request.body || {};
-    if (!DOC_KINDS.includes(kind)) return reply.code(400).send({ error: 'kind must be EOI or RFP' });
+    if (!DOC_KINDS.includes(kind)) return reply.code(400).send({ error: 'kind must be EOI, RFP, CV or Experience letters' });
     const name = String(file_name || '').trim().replace(/[\\/]/g, '_').slice(0, 200);
     const ext = (name.split('.').pop() || '').toLowerCase();
     if (!name || !DOC_TYPES[ext]) return reply.code(400).send({ error: 'Only Word (.docx) or PDF files can be saved here.' });

@@ -28,11 +28,13 @@ export default function DashboardWork({ canTenders, canShortlist, onNavigate }) 
   const rows = useMemo(() => (tenders ? groupBids(tenders) : []), [tenders]);
   const kpi = useMemo(() => tenderKpis(rows, todayUtcDay()), [rows]);
   const today = todayUtcDay();
-  const active = useMemo(() => rows
+  const live = useMemo(() => rows
     .filter(r => !['Awarded', 'Lost', 'Dropped'].includes(r.latest.status))
     .map(r => { const at = parseDeadline(r.latest.submission_date); return { r, days: at == null ? null : daysUntil(at, today) }; })
-    .sort((a, b) => (a.days ?? 9999) - (b.days ?? 9999))
-    .slice(0, 5), [rows, today]);
+    .sort((a, b) => (a.days ?? 9999) - (b.days ?? 9999)), [rows, today]);
+  const active = useMemo(() => live.slice(0, 5), [live]);
+  // Open: still running and not past its deadline (a tender with no deadline set counts as open).
+  const openCount = live.filter(x => x.days == null || x.days >= 0).length;
 
   const fyLists = useMemo(() => (lists || []).filter(s => !fy || s.fy === fy), [lists, fy]);
   const firms = new Set(fyLists.map(s => s.institute_id)).size;
@@ -55,8 +57,8 @@ export default function DashboardWork({ canTenders, canShortlist, onNavigate }) 
               <EmptyState icon="gavel" title="No tenders yet" body="Bids you start will appear here with their deadlines."/>
             ) : (
               <>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 14 }}>
-                  {[['Preparing', kpi.preparing], ['Due in 14 days', kpi.soon], ['Awaiting result', kpi.awaiting], ['Awarded', kpi.awarded]].map(([l, v]) => (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 10, marginBottom: 14 }}>
+                  {[['Open', openCount], ['Preparing', kpi.preparing], ['Due in 14 days', kpi.soon], ['Awaiting result', kpi.awaiting], ['Awarded', kpi.awarded]].map(([l, v]) => (
                     <div key={l}>
                       <div style={{ fontSize: 26, fontWeight: 600, lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}>{v}</div>
                       <div style={{ fontSize: 12, color: 'var(--text3)' }}>{l}</div>

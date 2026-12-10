@@ -268,6 +268,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
     // The bid decides whether superadmin-only assignments appear; the report's own checkbox can still change it.
     setIncludeRestricted(!ctx.excludeRestricted);
     setFromTender(ctx);
+    if (ctx.cover) setCoverOpts(ctx.cover);   // the cover chosen on the bidder's document page
     if (ctx.tenderId && ctx.bidderId) setSaveTarget({ tenderId: ctx.tenderId, bidderId: ctx.bidderId, kind: ctx.kind, title: ctx.title });
     if (ctx.tenderId && ctx.bidderId) {
       api('GET', `/tenders/${ctx.tenderId}/cv?bidder_id=${ctx.bidderId}`, null, getSession()?.token)
