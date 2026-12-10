@@ -2,8 +2,9 @@ import { gapsByForm, firmGaps, openGap } from '../../utils/firmGaps.js';
 import { linkTo, go } from '../../utils/route.js';
 
 /** The firms bidding on this tender that the check knows about. */
-export function bidderFirms(tender, facts) {
-  const ids = [...new Set((tender.bidders || []).flatMap(b => (b.firms || []).map(f => String(f.institute_id))))];
+export function bidderFirms(tender, facts, only = null) {
+  // `only`: one bidder, so its page shows its own firms and no one else's.
+  const ids = [...new Set((only ? [only] : (tender.bidders || [])).flatMap(b => (b.firms || []).map(f => String(f.institute_id))))];
   return ids.map(id => facts?.get(id)).filter(Boolean);
 }
 
@@ -16,15 +17,15 @@ export function tenderGapCount(tender, facts) {
  * For each firm bidding on this tender, what is still blank that the forms
  * will print as a dash — grouped by the form it belongs to.
  */
-export default function FirmDataCheck({ tender, facts }) {
-  const firms = bidderFirms(tender, facts);
+export default function FirmDataCheck({ tender, facts, bidder = null }) {
+  const firms = bidderFirms(tender, facts, bidder);
   if (!firms.length) return null;
   const total = firms.reduce((n, f) => n + firmGaps(f).length, 0);
   return (
     <section className="tw-pack" aria-label="Firm data check">
       <div className="tw-section-head" style={{ marginBottom: 8 }}>
         <h3 className="tw-section-title" style={{ fontWeight: 600 }}>Firm data check</h3>
-        <span className="tw-hint">{total ? `${total} item${total === 1 ? '' : 's'} missing across ${firms.length} firm${firms.length === 1 ? '' : 's'}` : 'Nothing missing'}</span>
+        <span className="tw-hint">{total ? `${total} item${total === 1 ? '' : 's'} missing${firms.length > 1 ? ` across ${firms.length} firms` : ''}` : 'Nothing missing'}</span>
       </div>
       <ul className="tw-pack-list">
         {firms.map(f => {

@@ -4050,3 +4050,9 @@ textarea.tw-in, .field textarea, textarea.input { height: auto; min-height: 68px
 .tw-bpart.is-next .material-icons-round { color: var(--brand); }
 .tw-bcard-sum { padding-top: 2px; border-top: 1px solid var(--border); }
 .tw-bsegs, .tw-bparts { display: none !important; }
+
+/* Tender flow: section headers are a quiet brand-blue band (no black side bar); sections are spaced apart */
+.jx .tw-section-head, .jx-docs .tw-section-head { background: color-mix(in srgb, var(--brand) 7%, var(--surface)) !important; border: 0 !important; border-bottom: 1px solid color-mix(in srgb, var(--brand) 22%, var(--border)) !important; border-radius: 6px 6px 0 0 !important; padding: 8px 12px !important; margin: 26px 0 10px !important; }
+.jx .tw-section-head:first-child, .jx .tw > :first-child .tw-section-head { margin-top: 6px !important; }
+.jx .tw-section-head .tw-section-title, .jx-docs .tw-section-head .tw-section-title { color: var(--brand) !important; font-size: 13px !important; font-weight: 600 !important; letter-spacing: .01em; }
+.jx .tw-section-head .tw-trade-count { background: var(--surface); border-color: color-mix(in srgb, var(--brand) 25%, var(--border)); color: var(--brand); }

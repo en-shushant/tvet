@@ -60,6 +60,7 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
       </p>
       <ErrorBanner msg={err} onDismiss={() => setErr('')} />
 
+      <div className="tw-section-head" style={{ marginTop: 6 }}><h3 className="tw-section-title">The bid</h3></div>
       <div className="form-group">
         <MdTextField label="Title of the assignment *" value={form.title}
           onChange={e => set('title', e.target.value)}
@@ -71,7 +72,7 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
           onChange={e => set('short_name', e.target.value)}
           placeholder="e.g. Assistant Tailor, Budhanilkantha" />
         <div className="tw-hint" style={{ marginTop: 4 }}>
-          A few words that name this bid in its address: {tenderPath({ id: form.id || 'N', short_name: form.short_name, title: form.title })}/notice. Empty = made from the title.
+          Address: {tenderPath({ id: form.id || 'N', short_name: form.short_name, title: form.title })}/notice (empty = from the title)
         </div>
       </div>
 
@@ -102,6 +103,7 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
         </div>
       )}
 
+      <div className="tw-section-head"><h3 className="tw-section-title">Dates and stage</h3></div>
       <div className="tw-grid-3">
         <div className="form-group">
           <MdTextField label="Submission deadline" value={form.submission_date || ''}

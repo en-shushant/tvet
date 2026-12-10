@@ -218,11 +218,14 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
 
             {here === 'pack' && (
               <>
-                {firmCheck}
+                {typeof firmCheck === 'function' ? firmCheck(b) : firmCheck}
                 {(() => {
                   const open = submitProblems(forms, reqs);
                   return open.length
-                    ? <ul className="tw-hint" aria-label="Still open" style={{ margin: '8px 0' }}>{open.map(x => <li key={x}>{x}</li>)}</ul>
+                    ? <div aria-label="Still open" style={{ margin: '8px 0' }}>
+                        <div className="tw-hint" style={{ fontWeight: 600 }}>Still open for the whole tender, not only {b.display_name}:</div>
+                        <ul className="tw-hint" style={{ margin: '2px 0 0' }}>{open.map(x => <li key={x}>{x}</li>)}</ul>
+                      </div>
                     : <p className="tw-hint" style={{ margin: '8px 0' }}>Nothing open: every switched-on form is approved and every mandatory item is met.</p>;
                 })()}
                 <div className="tw-doc">
@@ -236,6 +239,7 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
                   <section className="tw-section" style={{ marginTop: 20 }}>
                     <div className="tw-section-head">
                       <h3 className="tw-section-title">After the shortlist</h3>
+                      <span className="tw-hint">All bidders of this tender, not only {b.display_name}</span>
                     </div>
                     {tender.led_to?.length > 0 ? (
                       <div className="tw-hint" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
