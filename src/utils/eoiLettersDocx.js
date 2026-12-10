@@ -33,10 +33,11 @@ export async function buildLetterDocx({ letter, tender, firms, date, sign = true
   const run = (text, o = {}) => new TextRun({ text, font, size, ...o });
   const para = (children, o = {}) => new Paragraph({ spacing: { after: 140 }, ...o, children });
 
-  const imgRun = async (url, width) => {
+  // Signature and stamp come out the same height (76 px, about 20 mm); the width follows each picture.
+  const imgRun = async (url, height) => {
     const im = await imageOf(url);
     if (!im) return null;
-    const w = width, h = Math.round(width * im.h / im.w);
+    const h = height, w = Math.round(height * im.w / im.h);
     return new ImageRun({ type: im.type, data: im.data, transformation: { width: w, height: h }, altText: { title: 'Image', description: 'Firm image', name: 'image' } });
   };
 
@@ -74,7 +75,7 @@ export async function buildLetterDocx({ letter, tender, firms, date, sign = true
   const sp = specimenOf(letter.kind, firms);
   if (sp) {
     out.push(para([run('Specimen signature of the attorney', { bold: true, underline: {} })], { spacing: { before: 160, after: 60 } }));
-    const im = sign ? await imgRun(lead.sign, 100) : null;
+    const im = sign ? await imgRun(lead.sign, 76) : null;
     out.push(para(im ? [im] : [run(' ')], { spacing: { after: 0 } }));
     out.push(para([run('------------------------')], { spacing: { after: 0 } }));
     out.push(para([run(sp.name || '')], { spacing: { after: 0 } }));
@@ -92,12 +93,12 @@ export async function buildLetterDocx({ letter, tender, firms, date, sign = true
       para([run('For and on behalf of', { bold: true, underline: {} })], { alignment: AlignmentType.CENTER, spacing: { after: 40 } }),
       para([run(s.firm, { bold: true })], { alignment: AlignmentType.CENTER, spacing: { after: 120 } }),
     ];
-    const sg = sign ? await imgRun(s.sign, 100) : null;
+    const sg = sign ? await imgRun(s.sign, 76) : null;
     kids.push(para(sg ? [sg] : [run(' ')], { alignment: AlignmentType.CENTER, spacing: { after: 0 } }));
     kids.push(para([run('------------------------')], { alignment: AlignmentType.CENTER, spacing: { after: 0 } }));
     kids.push(para([run(s.name || '')], { alignment: AlignmentType.CENTER, spacing: { after: 0 } }));
     kids.push(para([run(s.designation || '', { bold: true })], { alignment: AlignmentType.CENTER, spacing: { after: 80 } }));
-    const st = stamp ? await imgRun(s.stamp, 80) : null;
+    const st = stamp ? await imgRun(s.stamp, 76) : null;
     if (st) kids.push(para([st], { alignment: AlignmentType.CENTER }));
     cells.push(new TableCell({ borders, width: { size: w, type: WidthType.DXA }, margins: { top: 80, bottom: 80, left: 80, right: 80 }, children: kids }));
   }

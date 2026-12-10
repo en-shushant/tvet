@@ -108,6 +108,31 @@ export async function urlToDataUrl(url) {
   } catch { return url; }
 }
 
+/**
+ * A signature as black ink on transparent paper. Shortlisting letters are black and white apart from
+ * the letterhead and the stamp, so a blue or coloured signature is turned to black. The ink strength
+ * is kept: a dark stroke stays solid, a pale one stays pale. Any failure returns the picture unchanged.
+ */
+export async function toBlackInk(dataUrl) {
+  if (!dataUrl || !/^data:image\//i.test(dataUrl) || typeof document === 'undefined') return dataUrl;
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = dataUrl; });
+    const w = img.naturalWidth, h = img.naturalHeight;
+    if (!w || !h) return dataUrl;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); if (!g) return dataUrl;
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, w, h), px = d.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+      const ink = Math.min(1, ((255 - lum) / 255) * 1.6);
+      px[i + 3] = Math.round(px[i + 3] * ink); px[i] = px[i + 1] = px[i + 2] = 0;
+    }
+    g.putImageData(d, 0, 0);
+    return c.toDataURL('image/png');
+  } catch { return dataUrl; }
+}
+
 // A4 at 96dpi. Declared at the top of the function scope: the letter body, the
 // attachment pages and the html2canvas capture all size off these, and `const`
 // does not hoist — referencing them before this line throws a ReferenceError
@@ -239,12 +264,12 @@ function buildNeaLetterHtml({ letterType, dateBS, toTitle, toName, toName2, toAd
   <div class="sig-row">
     <div class="sig-stamp">
       ${inclStamp && firmStamp
-        ? `<img alt="Stamp" src="${firmStamp}" style="width:calc(26mm * var(--stamp, 1));height:calc(26mm * var(--stamp, 1));object-fit:contain;display:block;margin:0 auto;">`
+        ? `<img alt="Stamp" src="${firmStamp}" style="height:calc(20mm * var(--stamp, 1));width:auto;max-width:100%;object-fit:contain;display:block;margin:0 auto;">`
         : ''}
     </div>
     <div class="sig-block">
       ${inclSign && firmSign
-        ? `<img alt="Signature" src="${firmSign}" style="display:block;margin:0 auto;max-height:calc(14mm * var(--sign, 1));max-width:100%;object-fit:contain;margin-bottom:4px;">`
+        ? `<img alt="Signature" src="${firmSign}" style="display:block;margin:0 auto;height:calc(20mm * var(--sign, 1));width:auto;max-width:100%;object-fit:contain;margin-bottom:4px;">`
         : ''}
       <div class="sig-line">${firmContactNp}<br>${firmNameNp}</div>
     </div>
@@ -285,7 +310,7 @@ export async function composeLetter(row, opts = {}) {
     Promise.all([
       urlToDataUrl(row.institute_logo || null),
       urlToDataUrl(row.institute_letterhead || null),
-      urlToDataUrl(row.institute_sign || null),
+      urlToDataUrl(row.institute_sign || null).then(toBlackInk),
       urlToDataUrl(row.institute_stamp || null),
     ]),
     loadKalimatiCss(),
@@ -521,14 +546,14 @@ export async function composeLetter(row, opts = {}) {
         <div style="flex:0 0 32%;border-right:1px solid #666;text-align:center;padding:6px 4px;">
           <div style="font-size:9pt;margin-bottom:3px;">फर्मको छाप:</div>
           ${includeStamp && firmStamp
-            ? `<img alt="Stamp" src="${firmStamp}" style="display:block;margin:0 auto;width:calc(30mm * var(--stamp, 1));height:calc(30mm * var(--stamp, 1));object-fit:contain;background:#fff;">`
+            ? `<img alt="Stamp" src="${firmStamp}" style="display:block;margin:0 auto;height:calc(20mm * var(--stamp, 1));width:auto;max-width:100%;object-fit:contain;background:#fff;">`
             : ''
           }
         </div>
         <div style="flex:1;padding:8px 10px;font-size:10pt;line-height:2;">
           <div>निवेदकको नाम: ${firmContactNp || '_______________'}</div>
           <div style="margin-top:4px;">हस्ताक्षर: ${includeSign && firmSign
-            ? `<img alt="Signature" src="${firmSign}" style="display:inline-block;vertical-align:middle;margin-left:4px;max-height:calc(20mm * var(--sign, 1));max-width:100%;width:auto;height:auto;object-fit:contain;">`
+            ? `<img alt="Signature" src="${firmSign}" style="display:inline-block;vertical-align:middle;margin-left:4px;height:calc(20mm * var(--sign, 1));max-width:100%;width:auto;object-fit:contain;">`
             : ''
           }</div>
         </div>
@@ -780,10 +805,10 @@ export async function renderComposed(c) {
   // blank page and were far too dominant once real document content was
   // actually visible underneath.
   const STAMP_H_MM = 20 * stampScale;
-  const SIGN_H_MM  = 14 * signScale;
+  const SIGN_H_MM  = 20 * signScale;
   const drawOverlay = (page) => {
     if (!stampImg && !signImg) return;
-    const stampW = stampImg ? STAMP_H_MM * MM : 0;
+    const stampW = stampImg ? (STAMP_H_MM * MM) * (stampImg.width / stampImg.height) : 0;
     const signW  = signImg ? (SIGN_H_MM * MM) * (signImg.width / signImg.height) : 0;
     const gap = stampImg && signImg ? 3 * MM : 0;
     let x = PAGE_W - 10 * MM - stampW - gap - signW;

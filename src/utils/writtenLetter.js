@@ -86,9 +86,9 @@ export function bodyHtml(a, c) {
   ${paragraphs(c.body)}
   ${tableHtml(c.table)}
   <div class="sig-row">
-    ${showStamp ? `<div class="sig-stamp"><img src="${a.stamp}" alt="Stamp" style="width:calc(26mm * var(--stamp, 1));height:calc(26mm * var(--stamp, 1));object-fit:contain;display:block;margin:0 auto;"></div>` : ''}
+    ${showStamp ? `<div class="sig-stamp"><img src="${a.stamp}" alt="Stamp" style="height:calc(20mm * var(--stamp, 1));width:auto;max-width:100%;object-fit:contain;display:block;margin:0 auto;"></div>` : ''}
     <div class="sig-block">
-      ${showSign ? `<img src="${a.sign}" alt="Signature" style="display:block;margin:0 auto 4px;max-height:calc(14mm * var(--sign, 1));max-width:100%;object-fit:contain;">` : ''}
+      ${showSign ? `<img src="${a.sign}" alt="Signature" style="display:block;margin:0 auto 4px;height:calc(20mm * var(--sign, 1));width:auto;max-width:100%;object-fit:contain;">` : ''}
       ${name || desig || a.firmName ? `<div class="sig-line">${[name, desig, a.firmName].filter(x => String(x || '').trim()).map(esc).join('<br>')}</div>` : ''}
     </div>
   </div>`;

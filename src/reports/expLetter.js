@@ -176,6 +176,12 @@ const runsHTML = (runs) => runs.map(([t, b]) => (b ? `<strong>${esc(t)}</strong>
 /** A saved number, or the fallback when none was saved. A saved 0 is kept. */
 const saved = (v, fallback) => { const n = parseFloat(v); return Number.isFinite(n) ? n : fallback; };
 /** The firm's stamp and signature sizes, as a multiple of the standard (1 = standard). */
+/** Signature and stamp come out the same height (76 px, about 20 mm, times the firm's scale); the width follows the picture. */
+const markSize = (img, scale, fallbackRatio) => {
+  const height = Math.round(76 * scale);
+  const ratio = img && img.w && img.h ? img.w / img.h : fallbackRatio;
+  return { width: Math.round(height * ratio), height };
+};
 const scaleOf = (v) => { const n = parseFloat(v); return Number.isFinite(n) && n > 0 ? n : 1; };
 
 export const LETTER_CSS = `
@@ -193,9 +199,9 @@ export const LETTER_CSS = `
   .xl-sign { margin-top: 26px; break-inside: avoid; }
   .xl-sign .who { line-height: 1.4; }
   /* The signature and the stamp sit together, the stamp just overlapping the signature's edge, as on paper. */
-  .xl-marks { display: flex; align-items: center; margin: 4px 0; min-height: 16mm; }
-  .xl-marks img.sig { max-height: calc(16mm * var(--sign, 1)); display: block; position: relative; z-index: 1; }
-  .xl-marks img.stamp { width: calc(26mm * var(--stamp, 1)); height: calc(26mm * var(--stamp, 1)); object-fit: contain; margin-left: -6mm; opacity: .92; }
+  .xl-marks { display: flex; align-items: center; margin: 4px 0; min-height: 20mm; }
+  .xl-marks img.sig { height: calc(20mm * var(--sign, 1)); width: auto; display: block; position: relative; z-index: 1; }
+  .xl-marks img.stamp { height: calc(20mm * var(--stamp, 1)); width: auto; object-fit: contain; margin-left: -6mm; opacity: .92; }
 `;
 
 /** The largest type size (pt, 12 down to 9) at which the letter's text still fits one page, estimated from its length. */
@@ -253,7 +259,10 @@ export async function loadImage(src) {
     const res = await fetch(src);
     if (!res.ok) return null;
     const type = /png/i.test(res.headers.get('content-type') || src.slice(0, 30)) ? 'png' : 'jpg';
-    return { data: await res.arrayBuffer(), type };
+    const data = await res.arrayBuffer();
+    let w = 0, h = 0;
+    try { const bm = await createImageBitmap(new Blob([data])); w = bm.width; h = bm.height; bm.close?.(); } catch { /* keep the shape unknown */ }
+    return { data, type, w, h };
   } catch { return null; }
 }
 
@@ -287,8 +296,8 @@ export function letterSection(letter, person, images = {}, dateStr = letterDate(
   children.push(new Paragraph({ spacing: { before: 240 }, children: [run('Sincerely,')] }));
   // The signature and the stamp side by side, close together, above the name.
   const marks = [
-    images.sign && new ImageRun({ type: images.sign.type, data: images.sign.data, transformation: { width: Math.round(130 * scaleOf(f.letter_sign_scale)), height: Math.round(55 * scaleOf(f.letter_sign_scale)) } }),
-    images.stamp && new ImageRun({ type: images.stamp.type, data: images.stamp.data, transformation: { width: Math.round(90 * scaleOf(f.letter_stamp_scale)), height: Math.round(90 * scaleOf(f.letter_stamp_scale)) } }),
+    images.sign && new ImageRun({ type: images.sign.type, data: images.sign.data, transformation: markSize(images.sign, scaleOf(f.letter_sign_scale), 130 / 55) }),
+    images.stamp && new ImageRun({ type: images.stamp.type, data: images.stamp.data, transformation: markSize(images.stamp, scaleOf(f.letter_stamp_scale), 1) }),
   ].filter(Boolean);
   if (marks.length) children.push(new Paragraph({ children: marks, spacing: { after: 60 } }));
   else children.push(new Paragraph({ spacing: { after: 600 }, children: [] }));
