@@ -3,8 +3,8 @@ import { shown, annexItems, labelFor, numberText, THEME_KEYS, separatorHTML, she
 import { buildSeparatorsDocx } from '../src/utils/separatorsDocx.js';
 
 describe('annex separators', () => {
-  it('has eleven designs, each drawn with the annex number, title and firm', () => {
-    expect(THEME_KEYS).toHaveLength(11);
+  it('has seventeen designs, each drawn with the annex number, title and firm', () => {
+    expect(THEME_KEYS).toHaveLength(17);
     for (const k of THEME_KEYS) {
       const h = separatorHTML(k, { number: 4, title: 'Tax clearance', firm: 'Pyramid Technical Institute' });
       expect(h).toContain(`sp-${k}`); expect(h).toContain('>4<'); expect(h).toContain('Tax clearance'); expect(h).toContain('Pyramid Technical Institute');

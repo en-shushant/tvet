@@ -42,7 +42,7 @@ import IdleWarning from './components/IdleWarning.jsx';
 import { useMaintenance } from './utils/useMaintenance.js';
 import { useIdleLogout, IDLE_MINUTES } from './utils/useIdleLogout.js';
 import { isBlocked } from './utils/maintenance.js';
-import { currentPath, go, onRoute, linkTo } from './utils/route.js';
+import { currentPath, go, onRoute, linkTo, setFirmNames } from './utils/route.js';
 
 // ─── APP ─────────────────────────────────────────────────────────────────────
 
@@ -101,6 +101,8 @@ function App() {
   const [selectedInstitute, setSelectedInstitute] = useState(null);
   const [nstbAddInstitute, setNstbAddInstitute] = useState(null);
   const [institutes, setInstitutes] = useState([]);
+  // Firms are named in the address by their short name; keep the names current as firms are added or renamed.
+  useEffect(() => { setFirmNames(institutes); }, [institutes]);
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState('');
@@ -263,6 +265,7 @@ function App() {
     };
     const applyData = (insts, cls, occs, locs, fromCache) => {
       const normed = insts.map(normInst);
+      setFirmNames(normed);
       setInstitutes(normed);
       preloadLogos(normed.map(i => i.logo).filter(Boolean));
       setClients(cls.map(normClient).map(withClientImages));
@@ -288,7 +291,7 @@ function App() {
       const { screen: s, instId } = parseHash();
       if (s === 'detail' && instId) {
         api('GET', `/institutes/${instId}`, null, token)
-          .then(full => { setSelectedInstitute(normInst(full)); setScreen('detail'); })
+          .then(full => { setSelectedInstitute(normInst(full)); setScreen('detail'); go(currentPath(), { replace: true }); })
           .catch(() => { go('institutes'); setScreen('institutes'); });
       } else if (s && s !== 'dashboard') {
         setScreen(s);

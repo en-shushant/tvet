@@ -9,13 +9,33 @@
  * Old links and bookmarks (https://…/#tenders) are turned into the new address when the page loads, and
  * if someone edits the hash by hand later.
  */
+import { firmSlugs } from './firmAddress.js';
+
 export const NAVIGATE = 'tvettrack:navigate';
+
+// Firm short names for the address: id → slug and slug → id. Empty until the firm list has loaded.
+let idToSlug = new Map();
+let slugToId = new Map();
+export function setFirmNames(list) {
+  idToSlug = firmSlugs(list || []);
+  slugToId = new Map([...idToSlug].map(([id, slug]) => [slug, id]));
+}
+/** "institutes/ghrc/documents" → "detail/42/documents", when the name is known. Anything else is returned as it is. */
+const fromNamed = (p) => {
+  const m = /^institutes\/([^/]+)(\/.*)?$/.exec(p);
+  return m && slugToId.has(m[1]) ? `detail/${slugToId.get(m[1])}${m[2] || ''}` : p;
+};
+/** "detail/42/documents" → "institutes/ghrc/documents", when the firm has a name. */
+const toNamed = (p) => {
+  const m = /^detail\/(\d+)(\/.*)?$/.exec(p);
+  return m && idToSlug.has(m[1]) ? `institutes/${idToSlug.get(m[1])}${m[2] || ''}` : p;
+};
 
 /** The current place without slashes: "tenders/open-3-5", or "" for the home page. */
 export const currentPath = () => {
   let p = window.location.pathname;
   try { p = decodeURIComponent(p); } catch { /* keep as is */ }
-  return p.replace(/^\/+|\/+$/g, '');
+  return fromNamed(p.replace(/^\/+|\/+$/g, ''));
 };
 
 /**
@@ -23,7 +43,7 @@ export const currentPath = () => {
  * changes the address quietly, to tidy up the current entry.
  */
 export function go(path, { replace = false } = {}) {
-  const clean = String(path ?? '').replace(/^[#/]+/, '');
+  const clean = toNamed(String(path ?? '').replace(/^[#/]+/, ''));
   const url = '/' + clean;
   if (url === window.location.pathname) return;
   window.history[replace ? 'replaceState' : 'pushState'](null, '', url);

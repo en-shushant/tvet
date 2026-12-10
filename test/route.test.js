@@ -119,3 +119,25 @@ describe('old #links', () => {
     window.removeEventListener(NAVIGATE, seen);
   });
 });
+
+describe('firms named in the address', () => {
+  const firms = [{ id: 42, acronym: 'GHRC', name: 'Great Himalayan Research' }, { id: 7, acronym: 'GHRC', name: 'Other' }, { id: 9, name: 'Pyramid Technical Institute Pvt. Ltd.' }, { id: 11, name: '' }];
+  it('writes the short name, numbers twins, and falls back to the id when there is no name', async () => {
+    const { setFirmNames } = await import('../src/utils/route.js');
+    setFirmNames(firms);
+    go('detail/42/documents'); expect(window.location.pathname).toBe('/institutes/ghrc-2/documents');
+    go('detail/7'); expect(window.location.pathname).toBe('/institutes/ghrc');
+    go('detail/9'); expect(window.location.pathname).toBe('/institutes/pyramid-technical-institute');
+    go('detail/11'); expect(window.location.pathname).toBe('/detail/11');
+    setFirmNames([]);
+  });
+  it('reads a named address back as the numbered one, and still reads a numbered one', async () => {
+    const { setFirmNames } = await import('../src/utils/route.js');
+    setFirmNames(firms);
+    at('/institutes/ghrc-2/documents'); expect(currentPath()).toBe('detail/42/documents');
+    at('/detail/42/documents'); expect(currentPath()).toBe('detail/42/documents');
+    at('/institutes'); expect(currentPath()).toBe('institutes');
+    at('/institutes/unknown'); expect(currentPath()).toBe('institutes/unknown');
+    setFirmNames([]);
+  });
+});
