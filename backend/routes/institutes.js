@@ -458,6 +458,11 @@ async function plugin(fastify, opts) {
        constitution_type||null,fax||null,contact_designation||null,local_agent||null,org_profile||null,
        total_staff||null,professional_staff||null,JSON.stringify(key_staff||[]),cv_format||null,ACTIVITY_SETS.includes(cv_activities_set)?cv_activities_set:null,cv_show_events!==false,cleanCoverStyle(cover_style)]
     );
+    // Only a superadmin can mark a firm superadmin-only (the flag is not part of the insert above).
+    if (role === 'superadmin' && request.body.is_superadmin_only === true) {
+      const r = await pool.query('UPDATE institutes SET is_superadmin_only=TRUE WHERE id=$1 RETURNING *', [rows[0].id]);
+      return reply.code(201).send(r.rows[0]);
+    }
     return reply.code(201).send(rows[0]);
   });
 
@@ -523,6 +528,10 @@ async function plugin(fastify, opts) {
        org_profile||null,total_staff||null,professional_staff||null,JSON.stringify(key_staff||[]),cv_format||null,ACTIVITY_SETS.includes(cv_activities_set)?cv_activities_set:null,cv_show_events!==false,cleanCoverStyle(cover_style)]
     );
     if (!rows.length) return reply.code(404).send({ error: 'Not found' });
+    if (role === 'superadmin' && typeof request.body.is_superadmin_only === 'boolean') {
+      const r = await pool.query('UPDATE institutes SET is_superadmin_only=$2 WHERE id=$1 RETURNING *', [id, request.body.is_superadmin_only]);
+      return r.rows[0];
+    }
     return rows[0];
   });
 
