@@ -121,9 +121,9 @@ const ClientForm = ({client, onSave, onClose}) => {
         </div>
         <label style={{display:'flex', alignItems:'flex-start', gap:10, padding:'10px 12px',
           border:'1px solid var(--border)', borderRadius:8, marginBottom:14, cursor:'pointer'}}>
-          <input type="checkbox" style={{marginTop:2}} checked={!!form.includesOjt}
+          <input type="checkbox" style={{marginTop:2, flex:'none', width:16, height:16}} checked={!!form.includesOjt}
             onChange={e=>set('includesOjt', e.target.checked)}/>
-          <span>
+          <span style={{flex:1, minWidth:0}}>
             <span style={{fontWeight:600, fontSize:13}}>Assignments include on-the-job training</span>
             <span style={{display:'block', fontSize:12, color:'var(--text3)', marginTop:2}}>
               Tick for projects that run an OJT phase — EVENT, RERP/SAMRIDDHI and ENSSURE.

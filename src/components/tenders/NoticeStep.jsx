@@ -71,7 +71,7 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
         <MdTextField label="Short name for the web address" value={form.short_name || ''} maxLength={40}
           onChange={e => set('short_name', e.target.value)}
           placeholder="e.g. Assistant Tailor, Budhanilkantha" />
-        <div className="tw-hint" style={{ marginTop: 4 }}>
+        <div className="tw-hint" style={{ marginTop: 10 }}>
           Address: {tenderPath({ id: form.id || 'N', short_name: form.short_name, title: form.title })}/notice (empty = from the title)
         </div>
       </div>

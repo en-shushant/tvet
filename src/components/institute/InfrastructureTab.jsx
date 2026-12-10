@@ -136,7 +136,10 @@ export function InfrastructureTab({ instituteId, token, canEdit }) {
               </tr>
             ))}
             {rows.length === 0 && !adding && (
-              <tr><td colSpan={canEdit?8:7} style={{...tdS, textAlign:'center', color:'var(--text3)', padding:24}}>No infrastructure rows yet. Click "+ Add rows" to begin.</td></tr>
+              <tr><td colSpan={canEdit?8:7} style={{...tdS, textAlign:'center', color:'var(--text3)', padding:'40px 24px', lineHeight:1.6}}>
+                <div style={{fontWeight:600, color:'var(--text2)'}}>No infrastructure rows yet</div>
+                {canEdit ? 'Click "+ Add rows" to list the office space, furniture and equipment.' : 'Nothing has been listed for this firm.'}
+              </td></tr>
             )}
           </tbody>
         </table>
