@@ -217,7 +217,10 @@ async function plugin(fastify, opts) {
     const font = String(request.body?.letter_font ?? '').trim();
     if (font && !FONTS.includes(font)) return reply.code(400).send({ error: 'Unknown font' });
     if (!(await canWriteInstitutes(request.user, [request.params.id]))) return reply.code(403).send({ error: 'You are not assigned to this firm.' });
-    const { rows } = await pool.query('UPDATE institutes SET letter_font=$1 WHERE id=$2 RETURNING id, letter_font', [font || null, request.params.id]);
+    // The size is optional: sent with the font, it is kept; a blank size goes back to the font's own.
+    const sz = Number(request.body?.letter_size);
+    const size = sz >= 8 && sz <= 16 ? Math.round(sz * 2) / 2 : null;
+    const { rows } = await pool.query('UPDATE institutes SET letter_font=$1, letter_size=$2 WHERE id=$3 RETURNING id, letter_font, letter_size', [font || null, size, request.params.id]);
     if (!rows.length) return reply.code(404).send({ error: 'Not found' });
     return rows[0];
   });

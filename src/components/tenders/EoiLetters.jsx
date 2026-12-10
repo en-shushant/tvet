@@ -4,7 +4,7 @@ import { Btn } from '../../md.jsx';
 import Select from '../ui/Select.jsx';
 import { api, normInst } from '../../utils/api.js';
 import { urlToDataUrl } from '../../utils/neaLetter.js';
-import { FIRM_FORMATS, DEFAULT_FORMAT, LETTER_KINDS, letterFor, lettersFor, templatize, templateKey, addresseeParts, signersOf, withSignerEdits } from '../../utils/eoiLetters.js';
+import { FIRM_FORMATS, DEFAULT_FORMAT, FONT_PT, fontOf, sizeOfFirm, LETTER_KINDS, letterFor, lettersFor, templatize, templateKey, addresseeParts, signersOf, withSignerEdits } from '../../utils/eoiLetters.js';
 import { buildLetterDocx } from '../../utils/eoiLettersDocx.js';
 import LetterEditor from './LetterEditor.jsx';
 import { adToBS, bsToAD, BS_MONTHS_EN, BS_DATA, BS_YEARS } from '../../constants/nepali.js';
@@ -25,6 +25,8 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
   const [dateBS, setDateBS] = useState(false);          // print the letter date in BS
   const [withSign, setWithSign] = useState(true);
   const [withStamp, setWithStamp] = useState(true);
+  const [withHead, setWithHead] = useState(true);
+  const [skip, setSkip] = useState({});                     // letters ticked off the list: left out of 'All as PDF' and the zip
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [pageCount, setPageCount] = useState({});          // pages each letter needs once fitted to its letterhead
@@ -40,7 +42,7 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
         try {
           const r = normInst(await api('GET', `/institutes/${id}`, null, token));
           const [letterhead, sign, stamp] = await Promise.all([urlToDataUrl(r.letterhead), urlToDataUrl(r.sign), urlToDataUrl(r.stamp)]);
-          got[id] = { id, name: r.name, acronym: r.acronym, signatory: r.contactPerson, designation: r.contactDesignation, letterFormat: r.letterFormat, letterTemplates: r.letterTemplates, poaGrantors: r.poaGrantors, letterFont: r.letterFont, letterTopMargin: r.letterTopMargin, letterBottomPadding: r.letterBottomPadding, letterLrPadding: r.letterLrPadding, letterhead, sign, stamp };
+          got[id] = { id, name: r.name, acronym: r.acronym, signatory: r.contactPerson, designation: r.contactDesignation, letterFormat: r.letterFormat, letterTemplates: r.letterTemplates, poaGrantors: r.poaGrantors, letterFont: r.letterFont, letterSize: r.letterSize, letterTopMargin: r.letterTopMargin, letterBottomPadding: r.letterBottomPadding, letterLrPadding: r.letterLrPadding, letterhead, sign, stamp };
         } catch { got[id] = { id, name: '', acronym: '' }; }
       }
       if (live) setFirmRows(got);
@@ -105,16 +107,28 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
     try { await api('PUT', `/institutes/${firm.id}/letter-format`, { letter_format: letterFormat }, token); }
     catch (e) { setErr(e.message || 'Could not save that format.'); }
   };
+  const setFont = async (firm, letterFont) => {
+    setFirmRows(r => ({ ...r, [firm.id]: { ...r[firm.id], letterFont, letterSize: undefined } }));
+    try { await api('PUT', `/institutes/${firm.id}/letter-font`, { letter_font: letterFont }, token); }
+    catch (e) { setErr(e.message || 'Could not save that font.'); }
+  };
+  const setSize = async (firm, size) => {
+    const letterSize = Number(size) || undefined;
+    setFirmRows(r => ({ ...r, [firm.id]: { ...r[firm.id], letterSize } }));
+    try { await api('PUT', `/institutes/${firm.id}/letter-font`, { letter_font: firm.letterFont || '', letter_size: letterSize }, token); }
+    catch (e) { setErr(e.message || 'Could not save that size.'); }
+  };
+  const picked = (b, firms) => lettersFor(forms, firms).filter(k => !skip[`${b.id}:${k}`]);
   const fileName = (b, kind) => `${LETTER_KINDS[kind].file} - ${b.display_name}.docx`.replace(/[\\/:*?"<>|]/g, '_');
-  const make = (b, kind) => buildLetterDocx({ letter: { kind, ...textOf(b, kind) }, tender, firms: firmsOf(b), date, dateBS, sign: withSign, stamp: withStamp });
-  const section = (b, kind) => letterPrintHTML({ letter: { kind, ...textOf(b, kind) }, tender, firms: firmsOf(b), date, dateBS, sign: withSign, stamp: withStamp });
+  const make = (b, kind) => buildLetterDocx({ letter: { kind, ...textOf(b, kind) }, tender, firms: firmsOf(b), date, dateBS, sign: withSign, stamp: withStamp, showHead: withHead });
+  const section = (b, kind) => letterPrintHTML({ letter: { kind, ...textOf(b, kind) }, tender, firms: firmsOf(b), date, dateBS, sign: withSign, stamp: withStamp, showHead: withHead });
   // PDF: the browser's own print, which saves as PDF; the tab opens in the click so it is not blocked.
   const pdf = (b, kinds, title) => { const w = openPendingWindow(); if (!w) { setErr('Allow pop-ups to get the PDF.'); return; } showHtml(w, printDocument(kinds.map(k => section(b, k)), title)); printWhenReady(w, 8000, fitSections); };
   const one = async (b, kind) => { setBusy(true); setErr(''); try { saveAs(await make(b, kind), fileName(b, kind)); } catch (e) { setErr(e.message || 'Could not build that letter.'); } finally { setBusy(false); } };
   const all = async (b) => {
     setBusy(true); setErr('');
     try {
-      const kinds = lettersFor(forms, firmsOf(b));
+      const kinds = picked(b, firmsOf(b));
       const files = [];
       for (const k of kinds) files.push({ name: fileName(b, k), blob: await make(b, k) });
       saveAs(await buildPackZip(files), `EOI letters - ${b.display_name}.zip`);
@@ -126,20 +140,20 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
 
   return (
     <section className="tw-pack" aria-label="Letters for the EOI">
-      <div className="tw-section-head" style={{ marginBottom: 8 }}>
-        <h3 className="tw-section-title" style={{ fontWeight: 600 }}>Letters</h3>
-        <span className="tw-hint" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>Letter date
+      <div className="tw-section-head" style={{ marginBottom: 8, display: 'flex', alignItems: 'center', columnGap: 18, rowGap: 8, flexWrap: 'wrap' }}>
+        <span className="tw-hint" style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'nowrap', whiteSpace: 'nowrap', margin: 0 }}>Letter date
           <span className="tw-seg" role="group" aria-label="Calendar of the letter date">
             <button type="button" aria-pressed={!dateBS} onClick={() => setDateBS(false)}>AD</button>
             <button type="button" aria-pressed={dateBS} onClick={() => setDateBS(true)}>BS</button>
           </span>
-          {dateBS ? <BsPicker value={date} onChange={setDate} /> : <input type="date" className="tw-in" value={date} onChange={e => setDate(e.target.value)} aria-label="Letter date" />}
+          {dateBS ? <BsPicker value={date} onChange={setDate} /> : <input type="date" className="tw-in" style={{ width: 'auto' }} value={date} onChange={e => setDate(e.target.value)} aria-label="Letter date" />}
         </span>
         <label className="tw-hint" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={withSign} onChange={e => setWithSign(e.target.checked)} aria-label="Include signature" /> Signature</label>
+        <label className="tw-hint" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={withHead} onChange={e => setWithHead(e.target.checked)} aria-label="Show letterhead" /> Letterhead</label>
         <label className="tw-hint" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={withStamp} onChange={e => setWithStamp(e.target.checked)} aria-label="Include stamp" /> Stamp</label>
         {shown.length === 1 && (() => { const b = shown[0]; const fs = firmsOf(b); return (<>
           <span style={{ flex: 1 }} />
-          <Btn variant="tonal" disabled={busy} onClick={() => pdf(b, lettersFor(forms, fs), `EOI letters - ${b.display_name}`)}>All as PDF</Btn>
+          <Btn variant="tonal" disabled={busy} onClick={() => pdf(b, picked(b, fs), `EOI letters - ${b.display_name}`)}>All as PDF</Btn>
           <Btn variant="tonal" disabled={busy} onClick={() => all(b)}>Download all (zip)</Btn>
         </>); })()}
       </div>
@@ -150,20 +164,29 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
           <div key={b.id} className="tw-bidder" style={{ marginBottom: 12 }}>
             {shown.length > 1 && <div className="tw-bidder-head" style={{ background: 'var(--surface)', flexWrap: 'wrap', gap: 8 }}>
               <div className="tw-bidder-name" style={{ flex: 1 }}>{b.display_name}</div>
-              <Btn variant="tonal" disabled={busy} onClick={() => pdf(b, lettersFor(forms, firms), `EOI letters - ${b.display_name}`)}>All as PDF</Btn>
+              <Btn variant="tonal" disabled={busy} onClick={() => pdf(b, picked(b, firms), `EOI letters - ${b.display_name}`)}>All as PDF</Btn>
               <Btn variant="tonal" disabled={busy} onClick={() => all(b)}>Download all (zip)</Btn>
             </div>}
             <div style={{ padding: '8px 12px' }}>
               {firms.map(f => (
                 <label key={f.id || f.name} className="tw-hint" style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4 }}>
-                  <span style={{ minWidth: 160 }}>{firms.length === 1 && shown.length === 1 ? 'Letter format' : (f.acronym || f.name)}{firms.length > 1 && f === firms[0] ? ' (lead, sets the look)' : ''}</span>
-                  <Select className="tw-in" style={{ width: 'auto' }} aria-label={`Letter format for ${f.acronym || f.name}`} disabled={!canWrite || !f.id}
-                    value={f.letterFormat || DEFAULT_FORMAT} onChange={e => setFormat(f, e.target.value)}>
-                    {Object.entries(FIRM_FORMATS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                  <span style={{ minWidth: 160 }}>{firms.length === 1 && shown.length === 1 ? 'Font' : (f.acronym || f.name)}{firms.length > 1 && f === firms[0] ? ' (lead, sets the look)' : ''}</span>
+                  <Select className="tw-in" style={{ width: 'auto' }} aria-label={`Font for ${f.acronym || f.name}`} disabled={!canWrite || !f.id}
+                    value={f.letterFont || fontOf(f)} onChange={e => setFont(f, e.target.value)}>
+                    {Object.keys(FONT_PT).map(n => <option key={n} value={n}>{n}</option>)}
+                  </Select>
+                  <Select className="tw-in" style={{ width: 'auto' }} aria-label={`Font size for ${f.acronym || f.name}`} disabled={!canWrite || !f.id}
+                    value={String(sizeOfFirm(f))} onChange={e => setSize(f, e.target.value)}>
+                    {[...new Set([9, 10, 10.5, 11, 11.5, 12, 13, 14, sizeOfFirm(f)])].sort((x, y) => x - y).map(n => <option key={n} value={n}>{n} pt</option>)}
                   </Select>
                   {!f.signatory && <span style={{ color: 'var(--amber)' }}>No signatory on the firm yet</span>}
                 </label>
               ))}
+              <div className="tw-hint" role="group" aria-label="Letters to include in the downloads" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px', alignItems: 'center', margin: '6px 0 10px' }}>
+                <span>Include</span>
+                {lettersFor(forms, firms).map(k => <label key={k} style={{ display: 'inline-flex', gap: 6, alignItems: 'center', whiteSpace: 'nowrap' }}>
+                  <input type="checkbox" checked={!skip[`${b.id}:${k}`]} onChange={e => setSkip(x => ({ ...x, [`${b.id}:${k}`]: !e.target.checked }))} /> {LETTER_KINDS[k].name}</label>)}
+              </div>
               {lettersFor(forms, firms).map((kind, i) => {
                 const t = textOf(b, kind);
                 const edited = !!edits[`${b.id}:${kind}`];

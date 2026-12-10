@@ -218,6 +218,7 @@ export function normInst(r) {
     expLetterTemplate: r.exp_letter_template || '',
     letterTemplates: r.letter_templates || {},
     letterFont: r.letter_font || '',
+    letterSize: r.letter_size ? Number(r.letter_size) : undefined,
     poaGrantors: Array.isArray(r.poa_grantors) ? r.poa_grantors : [],
     separatorTheme: r.separator_theme || '',
     separatorTitles: Array.isArray(r.separator_titles) ? r.separator_titles : [],

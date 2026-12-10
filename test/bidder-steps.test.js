@@ -112,3 +112,14 @@ describe('a letter fitting its letterhead', () => {
     expect(fitSections(document)).toBe(1);
   });
 });
+
+import { letterPrintHTML as _lp } from '../src/utils/eoiLettersPrint.js';
+describe('letterhead toggle', () => {
+  const args = { letter: { kind: 'poa', subject: 's', body: '<p>x</p>' }, tender: { title: 't' }, firms: [{ name: 'F', letterFormat: 'letterhead', letterhead: 'data:image/png;base64,AA' }], date: '2026-01-01' };
+  it('draws the letterhead, or hides it and keeps the margins', () => {
+    const on = _lp(args), off = _lp({ ...args, showHead: false });
+    expect(on).toContain('repeat-y');
+    expect(off).not.toContain('repeat-y');
+    expect(off.match(/data-top="\d+/)[0]).toBe(on.match(/data-top="\d+/)[0]);
+  });
+});

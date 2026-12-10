@@ -9,7 +9,7 @@ const mmOf = (v, d) => (v !== null && v !== undefined && v !== '' && Number.isFi
  * page behind the text, the firm's margins, the same wording and one signature column per firm.
  * Printing it from the browser gives the PDF.
  */
-export function letterPrintHTML({ letter, tender, firms, date, dateBS = false, sign = true, stamp = true }) {
+export function letterPrintHTML({ letter, tender, firms, date, dateBS = false, sign = true, stamp = true, showHead = true }) {
   const lead = firms[0] || {};
   const fmt = FIRM_FORMATS[lead.letterFormat] || FIRM_FORMATS[DEFAULT_FORMAT];
   const head = fmt !== FIRM_FORMATS.plain && lead.letterhead;
@@ -28,7 +28,7 @@ export function letterPrintHTML({ letter, tender, firms, date, dateBS = false, s
       <p>------------------------</p><p>${esc(sp.name)}</p><p><b>${esc(sp.designation)}</b></p></div>` : '';
   // The letterhead is the page's background, repeated down the page-high tile, so a letter that runs on to a
   // second page has it there too. fitSections() shrinks a letter to one page, or counts its pages if it cannot.
-  return `<section class="lt" data-fit data-top="${top}" data-bottom="${bottom}" style="font-family:'${fontOf(lead)}',${/^(Times|Cambria|Georgia|Book|Palatino|Garamond)/.test(fontOf(lead)) ? 'serif' : 'sans-serif'};font-size:${sizeOfFirm(lead)}pt${head ? `;background:url('${esc(lead.letterhead)}') 0 0/210mm 297mm repeat-y` : ''}">
+  return `<section class="lt" data-fit data-top="${top}" data-bottom="${bottom}" style="font-family:'${fontOf(lead)}',${/^(Times|Cambria|Georgia|Book|Palatino|Garamond)/.test(fontOf(lead)) ? 'serif' : 'sans-serif'};font-size:${sizeOfFirm(lead)}pt${head && showHead ? `;background:url('${esc(lead.letterhead)}') 0 0/210mm 297mm repeat-y` : ''}">
     <table class="frame"><thead><tr><td style="height:${top}mm"></td></tr></thead><tfoot><tr><td style="height:${bottom}mm"></td></tr></tfoot>
     <tbody><tr><td style="padding:0 ${lr}mm"><div class="fb"><div class="fi">
       ${when ? `<p class="r"><b>Date: ${esc(when)}</b></p>` : ''}

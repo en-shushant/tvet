@@ -20,7 +20,7 @@ export const fontOf = (firm) => firm?.letterFont || (FIRM_FORMATS[firm?.letterFo
 /** Point size at which each typeface looks like Arial 11: the same x-height on the page. */
 export const FONT_PT = { Arial: 11, 'Times New Roman': 12, Calibri: 12, Cambria: 12, Georgia: 11.5, 'Book Antiqua': 12, Tahoma: 10.5, Verdana: 10, 'Palatino Linotype': 12, 'Century Gothic': 10.5 };
 /** The size a firm's letters are set in: the matched size for its chosen typeface, else its letter style's. */
-export const sizeOfFirm = (firm) => (firm?.letterFont && FONT_PT[firm.letterFont]) || (FIRM_FORMATS[firm?.letterFormat] || FIRM_FORMATS[DEFAULT_FORMAT]).size;
+export const sizeOfFirm = (firm) => Number(firm?.letterSize) || (firm?.letterFont && FONT_PT[firm.letterFont]) || (FIRM_FORMATS[firm?.letterFormat] || FIRM_FORMATS[DEFAULT_FORMAT]).size;
 /** A typeface's size relative to Times New Roman 12 (1 = no change); documents drawn at 12-point scale by this. */
 export const fontScale = (font) => (FONT_PT[font] || 12) / 12;
 export const formatOf = (firm) => FIRM_FORMATS[firm?.letterFormat] || FIRM_FORMATS[DEFAULT_FORMAT];

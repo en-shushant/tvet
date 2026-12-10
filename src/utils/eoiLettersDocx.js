@@ -26,7 +26,7 @@ async function imageOf(dataUrl) {
  *   date    ISO date of the letter
  * Returns a Blob.
  */
-export async function buildLetterDocx({ letter, tender, firms, date, dateBS = false, sign = true, stamp = true }) {
+export async function buildLetterDocx({ letter, tender, firms, date, dateBS = false, sign = true, stamp = true, showHead = true }) {
   const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, AlignmentType, WidthType, BorderStyle, LevelFormat, Header, HorizontalPositionRelativeFrom, VerticalPositionRelativeFrom, TextWrappingType } = await import('docx');
   const lead = firms[0] || {};
   const fmt = FIRM_FORMATS[lead.letterFormat] || FIRM_FORMATS[DEFAULT_FORMAT];
@@ -45,7 +45,8 @@ export async function buildLetterDocx({ letter, tender, firms, date, dateBS = fa
   // The firm's letterhead is a whole-page picture: it sits behind the text, on the page itself, and the
   // margins (set on the firm) keep the text between its top banner and its footer.
   const lh = fmt === FIRM_FORMATS.plain ? null : await imageOf(lead.letterhead);
-  const header = lh ? new Header({ children: [new Paragraph({ children: [new ImageRun({
+  // Hidden letterhead: the picture is left out but the margins stay, so the text sits where it would have.
+  const header = lh && showHead ? new Header({ children: [new Paragraph({ children: [new ImageRun({
     type: lh.type, data: lh.data, transformation: { width: 794, height: 1123 },
     altText: { title: 'Letterhead', description: 'Firm letterhead', name: 'letterhead' },
     floating: { horizontalPosition: { relative: HorizontalPositionRelativeFrom.PAGE, offset: 0 },
