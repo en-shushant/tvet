@@ -94,3 +94,39 @@ export function fitSections(doc) {
   }
   return pages;
 }
+
+/**
+ * The on-screen preview is one long page, but the paper is not: a letter that runs on has the letterhead's
+ * foot and the next sheet's head part-way down it. This pushes any block that would straddle a sheet's
+ * bottom margin to the top of the next sheet, so the preview shows what the print will. Print itself
+ * breaks pages natively, so this is for the preview only. Returns the number of pages the document needs.
+ */
+export function paginatePreview(doc) {
+  let pages = 0;
+  const page = 297 * PX;
+  for (const sec of doc.querySelectorAll('.lt[data-fit]')) {
+    const inner = sec.querySelector('.fi');
+    if (!inner || !sec.style.minHeight) { pages += 1; continue; }        // fitted to one sheet: nothing to move
+    const top = (Number(sec.dataset.top) || 0) * PX, bottom = (Number(sec.dataset.bottom) || 0) * PX;
+    const items = [];
+    for (const el of inner.children) {
+      if (el.matches('[data-f=body]')) { for (const c of el.children) { if (c.tagName === 'UL') items.push(...c.children); else items.push(c); } }
+      else items.push(el);
+    }
+    for (const el of items) el.style.removeProperty('margin-top');
+    for (const el of items) {
+      const s = sec.getBoundingClientRect().top, r = el.getBoundingClientRect();
+      const y = r.top - s, h = r.height;
+      if (h >= page - top - bottom) continue;                              // taller than a sheet: leave it
+      const k = Math.floor(y / page);
+      if (y + h > (k + 1) * page - bottom) {
+        const push = (k + 1) * page + top - y;
+        el.style.marginTop = `${(parseFloat(doc.defaultView.getComputedStyle(el).marginTop) || 0) + push}px`;
+      }
+    }
+    const n = Math.max(1, Math.ceil(sec.getBoundingClientRect().height / page - 0.02));
+    sec.style.minHeight = `${n * 297}mm`;
+    pages += n;
+  }
+  return pages;
+}

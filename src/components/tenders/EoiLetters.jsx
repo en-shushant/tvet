@@ -11,7 +11,7 @@ import { enableInlineEdit } from '../../utils/letterInlineEdit.js';
 import { sanitize } from '../../utils/letterRich.js';
 import { adToBS, bsToAD, BS_MONTHS_EN, BS_DATA, BS_YEARS } from '../../constants/nepali.js';
 import { buildPackZip } from './packZip.js';
-import { letterPrintHTML, printDocument, fitSections } from '../../utils/eoiLettersPrint.js';
+import { letterPrintHTML, printDocument, fitSections, paginatePreview } from '../../utils/eoiLettersPrint.js';
 import { openPendingWindow, showHtml, printWhenReady } from '../../utils/safeWindow.js';
 import { toast } from '../ui/Feedback.jsx';
 
@@ -221,7 +221,7 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
                         <iframe title={`Preview of ${LETTER_KINDS[kind].name}`} srcDoc={printDocument([section(b, kind, true)], LETTER_KINDS[kind].name)}
                           onLoad={e => {
                             const d = e.target.contentDocument; if (!d) return;
-                            const n = fitSections(d); setPageCount(p => (p[`${b.id}:${kind}`] === n ? p : { ...p, [`${b.id}:${kind}`]: n }));
+                            const n = (fitSections(d), paginatePreview(d)); setPageCount(p => (p[`${b.id}:${kind}`] === n ? p : { ...p, [`${b.id}:${kind}`]: n }));
                             if (!canWrite) return;
                             enableInlineEdit(d, {
                               to: lines => setT({ to: lines }), subject: v => setT({ subject: fillTemplate(v, tender, firms) }), body: html => setT({ body: fillTemplate(sanitize(html), tender, firms) }),
