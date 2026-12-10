@@ -171,7 +171,12 @@ export function signersOf(kind, firms = []) {
   const gs = kind === 'poa' && firms.length === 1 ? grantorsOf(firms[0]) : [];
   if (gs.length) return gs.map((g, i) => ({ firm: nameOf(firms[0]), name: g.name, designation: g.designation || '', sign: null, stamp: i === 0 ? firms[0].stamp || null : null }));
   const all = firms.map(f => ({ firm: nameOf(f), name: f.signatory || '', designation: f.designation || '', sign: f.sign || null, stamp: f.stamp || null }));
-  // A single firm's POA is signed by that firm alone; joint letters carry every partner.
+  // A power of attorney carries two signatures: the company's, and the attorney's acceptance. With one person
+  // behind both they are the same person, shown in each place. (Joint letters carry every partner already.)
+  if (kind === 'poa' && firms.length === 1) {
+    const f = firms[0];
+    return [...all, { label: 'Accepted by the attorney', firm: '', name: f.signatory || '', designation: f.designation || '', sign: f.sign || null, stamp: null }];
+  }
   return all;
 }
 
@@ -198,7 +203,8 @@ export function addressee(tender = {}, own = null) {
 export function withSignerEdits(signers = [], edits = null) {
   if (!Array.isArray(edits)) return signers;
   return signers.map((s, i) => ({ ...s,
-    firm: edits[i] && edits[i].firm ? String(edits[i].firm) : s.firm,
+    firm: edits[i] && edits[i].firm !== undefined && edits[i].firm !== null ? String(edits[i].firm) : s.firm,
+    align: edits[i] && ['left', 'center', 'right'].includes(edits[i].align) ? edits[i].align : s.align,
     name: edits[i] && edits[i].name !== undefined && edits[i].name !== null ? String(edits[i].name) : s.name,
     designation: edits[i] && edits[i].designation !== undefined && edits[i].designation !== null ? String(edits[i].designation) : s.designation }));
 }

@@ -225,7 +225,7 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
                             if (!canWrite) return;
                             enableInlineEdit(d, {
                               to: lines => setT({ to: lines }), subject: v => setT({ subject: fillTemplate(v, tender, firms) }), body: html => setT({ body: fillTemplate(sanitize(html), tender, firms) }),
-                              signer: (i, patch) => setT({ signers: withSignerEdits(signersOf(kind, firms), t.signers).map(({ name, designation, firm }, j) => (j === i ? { name, designation, firm, ...patch } : { name, designation, firm })) }),
+                              signer: (i, patch) => setT({ signers: withSignerEdits(signersOf(kind, firms), t.signers).map(({ name, designation, firm, align }, j) => (j === i ? { name, designation, firm, align, ...patch } : { name, designation, firm, align })) }),
                               subjectStyle: (patch, text) => setT({ ...patch, ...(text ? { subject: fillTemplate(text, tender, firms) } : {}) }),
                             });
                           }}

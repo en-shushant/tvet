@@ -79,4 +79,29 @@ export function enableInlineEdit(doc, handlers) {
     sub.addEventListener('focus', place);
     sub.addEventListener('blur', () => setTimeout(() => { if (!bar.contains(doc.activeElement)) bar.style.display = 'none'; }, 150));
   }
+
+  // Each signature block can sit left, centre or right: a bar appears over it while one of its lines is edited.
+  if (handlers.signer) {
+    const bar = doc.createElement('div');
+    bar.style.cssText = 'position:absolute;display:none;gap:4px;align-items:center;background:#fff;border:1px solid #c8d0e0;border-radius:8px;padding:3px 5px;box-shadow:0 4px 14px rgba(20,30,60,.18);font:12px system-ui,sans-serif;z-index:9;color:#222';
+    let at = null;
+    for (const [label, v] of [['Left', 'left'], ['Centre', 'center'], ['Right', 'right']]) {
+      const b = doc.createElement('button'); b.type = 'button'; b.textContent = label; b.title = `Place this signature ${v === 'center' ? 'in the centre' : 'on the ' + v}`;
+      b.style.cssText = 'border:1px solid #d5dbe8;background:#f6f8fc;border-radius:5px;min-width:26px;height:24px;cursor:pointer;font:inherit';
+      b.addEventListener('click', () => { if (at != null) handlers.signer(at.i, { align: v }); });
+      bar.append(b);
+    }
+    bar.addEventListener('mousedown', (e) => e.preventDefault());
+    doc.body.appendChild(bar);
+    doc.querySelectorAll('[data-sig]').forEach(cell => {
+      const i = Number(cell.dataset.sig);
+      cell.querySelectorAll('[data-f]').forEach(el => {
+        el.addEventListener('focus', () => {
+          at = { i }; const r = cell.getBoundingClientRect(); const w = doc.defaultView;
+          bar.style.display = 'flex'; bar.style.left = Math.max(4, r.left + w.scrollX + r.width / 2 - 80) + 'px'; bar.style.top = Math.max(2, r.top + w.scrollY - 30) + 'px';
+        });
+        el.addEventListener('blur', () => setTimeout(() => { if (!cell.contains(doc.activeElement)) bar.style.display = 'none'; }, 150));
+      });
+    });
+  }
 }

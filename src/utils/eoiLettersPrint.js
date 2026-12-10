@@ -18,8 +18,8 @@ export function letterPrintHTML({ letter, tender, firms, date, dateBS = false, s
   const to = addressee(tender, letter.to);
   const body = toHtml(blocksOf(letter.body));
   const signers = withSignerEdits(signersOf(letter.kind, firms), letter.signers);
-  const cols = signers.map((s, i) => `<td>
-      <p class="u"><b>For and on behalf of</b></p><p><b data-f="sfirm" data-i="${i}">${esc(s.firm)}</b></p>
+  const cols = signers.map((s, i) => `<td data-sig="${i}" style="text-align:${['left', 'center', 'right'].includes(s.align) ? s.align : 'center'}">
+      <p class="u"><b>${esc(s.label || 'For and on behalf of')}</b></p>${s.label && !s.firm ? '' : `<p><b data-f="sfirm" data-i="${i}">${esc(s.firm)}</b></p>`}
       <div class="marks">${sign && s.sign ? `<img class="sg" src="${esc(s.sign)}" alt="Signature">` : ''}${stamp && s.stamp ? `<img class="st" src="${esc(s.stamp)}" alt="Stamp">` : ''}</div>
       <p>------------------------</p><p data-f="sname" data-i="${i}">${esc(s.name || '')}</p><p><b data-f="sdesig" data-i="${i}">${esc(s.designation || '')}</b></p></td>`).join('');
   const sp = specimenOf(letter.kind, firms);
@@ -45,7 +45,7 @@ const CSS = `@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;color:
 p{margin:0 0 7pt;line-height:1.4}.j{text-align:justify}.r{text-align:right}.t{margin:0;font-style:inherit}
 .sub{text-align:center;font-weight:bold;text-decoration:underline;margin:14pt 0 12pt}.h{font-weight:bold;margin:9pt 0 4pt}
 ul{margin:0 0 7pt;padding-left:22pt}li{margin-bottom:4pt;text-align:justify;line-height:1.4}
-.lt p,.lt li{margin:0 0 7pt}.lt ul{margin:0 0 7pt;padding-left:7mm}.sig{width:100%;margin-top:18pt;break-inside:avoid}.sig td{text-align:center;vertical-align:top;padding:4pt}.sig p{margin:0 0 3pt}
+.lt p,.lt li{margin:0 0 7pt}.lt ul{margin:0 0 7pt;padding-left:7mm}.sig{width:100%;margin-top:18pt;break-inside:avoid}.sig td{vertical-align:top;padding:4pt}.sig p{margin:0 0 3pt}
 .marks{min-height:26mm}.sg{height:20mm;width:auto;max-width:40mm}.st{height:20mm;width:auto;max-width:40mm;margin-left:-6mm}.u{text-decoration:underline}`;
 
 /** A whole printable document of one or more letters. */

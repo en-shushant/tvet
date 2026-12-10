@@ -133,3 +133,21 @@ describe('subject style and signer firm', () => {
     expect(_lp({ ...a, letter: { ...a.letter, subjectColor: 'zz', subjectAlign: 'x' } })).not.toMatch(/color:#zz/);
   });
 });
+
+describe('power of attorney signatures and their placement', () => {
+  const firms = [{ name: 'F', signatory: 'A. Person', designation: 'Director' }];
+  it('has two signature blocks, the second the attorney’s acceptance', async () => {
+    const { signersOf } = await import('../src/utils/eoiLetters.js');
+    const s = signersOf('poa', firms);
+    expect(s).toHaveLength(2);
+    expect(s[1].label).toBe('Accepted by the attorney');
+    expect(s[1].name).toBe('A. Person');
+    expect(signersOf('sdTor', firms)).toHaveLength(1);
+  });
+  it('draws each block where it was placed', () => {
+    const h = _lp({ letter: { kind: 'poa', subject: 's', body: '<p>x</p>', signers: [{ align: 'left' }, { align: 'right' }] }, tender: {}, firms, date: '2026-01-01' });
+    expect(h).toMatch(/data-sig="0" style="text-align:left"/);
+    expect(h).toMatch(/data-sig="1" style="text-align:right"/);
+    expect(h).toContain('Accepted by the attorney');
+  });
+});

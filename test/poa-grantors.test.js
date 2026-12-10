@@ -10,7 +10,7 @@ describe('power of attorney with authorising people', () => {
   it('is unchanged when the firm names none', () => {
     const d = draftLetter('poa', tender, [firm()]);
     expect(d.subject).toBe('Power of Attorney');
-    expect(signersOf('poa', [firm()]).map(s => s.name)).toEqual(['Anil Neupane']);
+    expect(signersOf('poa', [firm()]).map(s => s.name)).toEqual(['Anil Neupane', 'Anil Neupane']);   // the company's signature and the attorney's acceptance: one person, shown in both
     expect(specimenOf('poa', [firm()])).toBeNull();
   });
   it('is worded as "We" with every grantor, and the attorney named', () => {

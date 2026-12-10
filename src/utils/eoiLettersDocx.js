@@ -95,17 +95,16 @@ export async function buildLetterDocx({ letter, tender, firms, date, dateBS = fa
   const borders = { top: none, bottom: none, left: none, right: none };
   const cells = [];
   for (const s of signers) {
-    const kids = [
-      para([run('For and on behalf of', { bold: true, underline: {} })], { alignment: AlignmentType.CENTER, spacing: { after: 40 } }),
-      para([run(s.firm, { bold: true })], { alignment: AlignmentType.CENTER, spacing: { after: 120 } }),
-    ];
+    const al = ({ left: AlignmentType.LEFT, right: AlignmentType.RIGHT })[s.align] || AlignmentType.CENTER;
+    const kids = [para([run(s.label || 'For and on behalf of', { bold: true, underline: {} })], { alignment: al, spacing: { after: 40 } })];
+    if (!(s.label && !s.firm)) kids.push(para([run(s.firm, { bold: true })], { alignment: al, spacing: { after: 120 } }));
     const sg = sign ? await imgRun(s.sign, 76) : null;
-    kids.push(para(sg ? [sg] : [run(' ')], { alignment: AlignmentType.CENTER, spacing: { after: 0 } }));
-    kids.push(para([run('------------------------')], { alignment: AlignmentType.CENTER, spacing: { after: 0 } }));
-    kids.push(para([run(s.name || '')], { alignment: AlignmentType.CENTER, spacing: { after: 0 } }));
-    kids.push(para([run(s.designation || '', { bold: true })], { alignment: AlignmentType.CENTER, spacing: { after: 80 } }));
+    kids.push(para(sg ? [sg] : [run(' ')], { alignment: al, spacing: { after: 0 } }));
+    kids.push(para([run('------------------------')], { alignment: al, spacing: { after: 0 } }));
+    kids.push(para([run(s.name || '')], { alignment: al, spacing: { after: 0 } }));
+    kids.push(para([run(s.designation || '', { bold: true })], { alignment: al, spacing: { after: 80 } }));
     const st = stamp ? await imgRun(s.stamp, 76) : null;
-    if (st) kids.push(para([st], { alignment: AlignmentType.CENTER }));
+    if (st) kids.push(para([st], { alignment: al }));
     cells.push(new TableCell({ borders, width: { size: w, type: WidthType.DXA }, margins: { top: 80, bottom: 80, left: 80, right: 80 }, children: kids }));
   }
   out.push(para([run('')]));
