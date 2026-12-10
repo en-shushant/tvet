@@ -13,7 +13,7 @@ import { defaultFamilyFor } from '../reports/catalog.js';
 import { putTenderContext } from '../utils/tenderContext.js';
 import { STATUSES, STAGES, STATUS_TONE } from './tenders/common.js';
 import TenderWorkspace from './tenders/TenderWorkspace.jsx';
-import { stepFromSlug, stepSlug, tabFromSlug, tenderPath } from './tenders/addresses.js';
+import { stepFromSlug, stepSlug, tabFromSlug, tenderPath, bidderSlugs } from './tenders/addresses.js';
 import CopyTender from './tenders/CopyTender.jsx';
 import Select from './ui/Select.jsx';
 
@@ -60,7 +60,7 @@ function tenderRoute() {
   return { ...none, open, step };
 }
 const tenderUrl = (id, step, bidder = null, tab = 'team', named = null) => id == null ? '/tenders' : id === 'new' ? '/tenders/new'
-  : bidder ? `${tenderPath(named || { id })}/bidders/${bidder}${tab === 'docs' ? '/documents' : ''}`
+  : bidder ? `${tenderPath(named || { id })}/bidders/${bidder}${tab === 'docs' ? '/documents' : tab === 'settings' ? '/settings' : ''}`
   : `${tenderPath(named || { id })}${step ? `/${stepSlug(step)}` : ''}`;
 
 function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPool = true }) {
@@ -106,6 +106,8 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  // Two views of the same tenders: the notices as they were created, and the firms working on them.
+  const [section, setSection] = useState('notices');
   // A firm bids several times in a year, so the list is almost always read one
   // firm and one year at a time rather than whole.
   /*
@@ -155,7 +157,9 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
    * is folded under the one it came from whenever both are on screen; if a
    * filter shows only the later stage, it stands on its own.
    */
-  const rows = useMemo(() => groupBids(tenders), [tenders]);
+  // Active tenders only, unless a status is picked: a bid that was awarded, lost or dropped is finished work.
+  const CLOSED = ['Awarded', 'Lost', 'Dropped'];
+  const rows = useMemo(() => groupBids(tenders).filter(r => statusFilter || !CLOSED.includes(r.latest.status)), [tenders, statusFilter]);
   // Hooks all sit above the early return that shows an opened tender: below it, they would be skipped
   // on that render and React would crash with "fewer hooks than expected".
   const kpi = useMemo(() => tenderKpis(groupBids(allBids), todayUtcDay()), [allBids]);
@@ -259,6 +263,18 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
         </div>
       )}
 
+      <div role="tablist" aria-label="Tender views" style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+        {[['notices', 'gavel', 'Notices', rows.length], ['bidders', 'groups', 'Bidders', rows.reduce((n, r) => n + (r.latest.bidders?.length || 0), 0)]].map(([id, icon, label, n]) => (
+          <button key={id} type="button" role="tab" aria-selected={section === id} onClick={() => setSection(id)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 7, border: 'none', cursor: 'pointer', borderRadius: 'var(--radius-pill)',
+              padding: '9px 18px', fontSize: 'var(--fs-body)', fontWeight: section === id ? 700 : 500, fontFamily: 'var(--font)',
+              background: section === id ? 'var(--ink)' : 'var(--bg2)', color: section === id ? 'var(--on-ink)' : 'var(--text2)' }}>
+            <span className="material-icons-round" style={{ fontSize: 17 }}>{icon}</span>{label}
+            <span style={{ opacity: .7, fontWeight: 500 }}>{n}</span>
+          </button>
+        ))}
+      </div>
+
       <div style={{ display: 'flex', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
         <div className="search-wrap" style={{ flex: 1, minWidth: 220 }}>
           <span className="search-icon material-icons-round" style={{ fontSize: 16 }}>search</span>
@@ -280,7 +296,7 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
         </Select>
         <Select className="form-input" style={{ width: 'auto', minWidth: 150 }}
           value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-          <option value="">Every status</option>
+          <option value="">Active tenders</option>
           {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
         </Select>
         {(fyFilter || statusFilter) && (
@@ -306,6 +322,50 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
           action={!filtered && (
             <Btn className="btn btn-primary btn-sm" onClick={() => openAt('new')}><span className="material-icons-round">add</span>Create the first tender</Btn>
           )} />
+      ) : section === 'bidders' ? (
+        // One section per tender: the notice once, with the firms working on it listed beneath.
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {rows.map(({ root, latest }) => {
+            const bidders = latest.bidders || [];
+            const slugs = bidderSlugs(bidders);
+            return (
+              <section key={root.id} className="card tw-table-card" aria-label={root.title}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 18px', flexWrap: 'wrap' }}>
+                  <div style={{ flex: 1, minWidth: 220 }}>
+                    <button type="button" onClick={() => openAt(latest.id)}
+                      style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit', fontWeight: 600, fontSize: 14, color: 'var(--primary)', textAlign: 'left' }}>
+                      {root.title}
+                    </button>
+                    <div style={{ fontSize: 12, color: 'var(--text3)' }}>
+                      {[root.client_full_name || root.client_name_manual, latest.reference_no || root.reference_no, latest.submission_date && `Due ${latest.submission_date}`].filter(Boolean).join(' · ')}
+                    </div>
+                  </div>
+                  <StatusBadge tone={STATUS_TONE[latest.status] || 'neutral'}>{latest.status}</StatusBadge>
+                  <Btn className="btn btn-secondary btn-sm" onClick={() => openAt(latest.id, 3)}>
+                    <span className="material-icons-round">person_add</span>Assign a firm</Btn>
+                </div>
+                {bidders.length === 0 ? (
+                  <div style={{ padding: '10px 18px 16px', fontSize: 13, color: 'var(--text3)', borderTop: '1px solid var(--border)' }}>No firm assigned yet.</div>
+                ) : (
+                  <table className="tw-list-table">
+                    <tbody>
+                      {bidders.map(b => (
+                        <tr key={b.id}>
+                          <td style={{ fontWeight: 600, fontSize: 13, paddingLeft: 18 }}>{b.display_name || b.label}</td>
+                          <td><StatusBadge tone={STATUS_TONE[b.status || latest.status] || 'neutral'}>{b.status || latest.status}</StatusBadge></td>
+                          <td style={{ textAlign: 'right', whiteSpace: 'nowrap', paddingRight: 12 }}>
+                            <Btn className="btn btn-ghost btn-sm" onClick={() => openAt(latest.id, null, slugs.get(b.id), 'team')}>Team</Btn>
+                            <Btn className="btn btn-ghost btn-sm" onClick={() => openAt(latest.id, null, slugs.get(b.id), 'docs')}>Documents</Btn>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </section>
+            );
+          })}
+        </div>
       ) : (
         <div className="card tw-table-card">
           <table className="tw-list-table">
@@ -328,7 +388,21 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
                   </td>
                   <td style={{ fontSize: 12 }}>
                     {latest.bidders?.length
-                      ? latest.bidders.map(b => b.display_name || b.label).join(' · ')
+                      ? (() => {
+                        const slugs = bidderSlugs(latest.bidders);
+                        return latest.bidders.map((b, i) => (
+                          <span key={b.id}>
+                            {i > 0 && ' · '}
+                            <button type="button" title={`Open ${b.display_name || b.label}’s work on this tender`}
+                              onClick={() => openAt(latest.id, null, slugs.get(b.id), 'team')}
+                              style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit', color: 'var(--primary)', textDecoration: 'underline', textDecorationColor: 'transparent' }}
+                              onMouseEnter={e => { e.currentTarget.style.textDecorationColor = 'currentColor'; }}
+                              onMouseLeave={e => { e.currentTarget.style.textDecorationColor = 'transparent'; }}>
+                              {b.display_name || b.label}
+                            </button>
+                          </span>
+                        ));
+                      })()
                       : <span style={{ color: 'var(--text3)' }}>None yet</span>}
                     <div style={{ fontSize:12, color: 'var(--text3)' }}>
                       {latest.proposed_count || 0} proposed
@@ -381,4 +455,4 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
 }
 
 export default TendersView;
-export { STATUSES, STAGES };
+export { STATUSES, STAGES, groupBids };

@@ -523,7 +523,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
               ['Status', <StatusBadge status={institute.status}/>],
               ['Renewal due', institute.renewalDue],
               ['Remarks', institute.remarks],
-            ].map(([k,v])=>(
+            ].filter(([k,v])=>k!=='Location'||v).map(([k,v])=>(
               <div key={k} style={{display:'flex', justifyContent:'space-between', padding:'8px 0', borderBottom:'1px solid var(--border)', fontSize:13, alignItems:'center'}}>
                 <span style={{color:'var(--text3)'}}>{k}</span>
                 <span style={{fontWeight:500, textAlign:'right', maxWidth:220}}>{v||'—'}</span>

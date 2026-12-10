@@ -17,7 +17,7 @@ export const stepFromSlug = (seg) => {
   return i >= 0 ? i + 1 : null;
 };
 export const partFromSlug = (seg) => Object.keys(PART_URL).find(k => PART_URL[k] === seg || k === seg) || null;
-export const tabFromSlug = (seg) => (seg === 'documents' || seg === 'docs' ? 'docs' : 'team');
+export const tabFromSlug = (seg) => (seg === 'documents' || seg === 'docs' ? 'docs' : seg === 'settings' ? 'settings' : 'team');
 
 export const slugify = (s) => String(s || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 

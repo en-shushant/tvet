@@ -93,23 +93,27 @@ function InstituteForm({institute, onSave, onClose, isSuperAdmin, focus}) {
         </p>
       )}
       <div className="form-section-head">Identity</div>
-      {/* Logo */}
-      <div className="form-group">
-        <label>Institute logo</label>
-        <div style={{display:'flex', alignItems:'center', gap:12}}>
-          {form.logo && <img src={form.logo} alt="logo" style={{width:52, height:52, objectFit:'contain', border:'1px solid var(--border)', borderRadius:6, background:'#fff', padding:3}}/>}
-          <label style={{cursor:'pointer'}}>
-            <input type="file" accept="image/*" style={{display:'none'}} onChange={e=>{
-              const file=e.target.files[0]; if(!file) return;
-              const reader=new FileReader();
-              reader.onload=ev=>set('logo',ev.target.result);
-              reader.readAsDataURL(file);
-            }}/>
-            <span className="btn btn-secondary btn-sm">{form.logo ? <><span className="material-icons-round" style={{fontSize:14,verticalAlign:'middle',marginRight:4}}>sync</span>Change logo</> : <><span className="material-icons-round" style={{fontSize:14,verticalAlign:'middle',marginRight:4}}>photo_camera</span>Upload logo</>}</span>
-          </label>
-          {form.logo && <button type="button" className="btn btn-ghost btn-sm" onClick={()=>set('logo',null)}><span className="material-icons-round" style={{fontSize:14,verticalAlign:'middle',marginRight:4}}>close</span>Remove</button>}
+      {/* Logo: a tile showing the current logo (or a placeholder), with its actions and the size note beside it */}
+      <div className="inst-logo">
+        <div className={`inst-logo-tile${form.logo ? ' has-logo' : ''}`} aria-hidden={!form.logo}>
+          {form.logo ? <img src={form.logo} alt="Institute logo"/> : <span className="material-icons-round">add_photo_alternate</span>}
         </div>
-        <div className="input-hint">PNG or JPG shown on the institute card. Max ~500 KB recommended.</div>
+        <div className="inst-logo-body">
+          <div className="inst-logo-title">Institute logo</div>
+          <div className="input-hint" style={{margin:0}}>PNG or JPG, shown on the institute card. About 500 KB at most.</div>
+          <div className="inst-logo-actions">
+            <label style={{cursor:'pointer'}}>
+              <input type="file" accept="image/*" style={{display:'none'}} onChange={e=>{
+                const file=e.target.files[0]; if(!file) return;
+                const reader=new FileReader();
+                reader.onload=ev=>set('logo',ev.target.result);
+                reader.readAsDataURL(file);
+              }}/>
+              <span className="btn btn-secondary btn-sm"><span className="material-icons-round" style={{fontSize:15,verticalAlign:'middle',marginRight:4}}>{form.logo ? 'sync' : 'photo_camera'}</span>{form.logo ? 'Change logo' : 'Upload logo'}</span>
+            </label>
+            {form.logo && <button type="button" className="btn btn-ghost btn-sm" onClick={()=>set('logo',null)}><span className="material-icons-round" style={{fontSize:15,verticalAlign:'middle',marginRight:4}}>close</span>Remove</button>}
+          </div>
+        </div>
       </div>
 
       <div className="form-row form-row-2">

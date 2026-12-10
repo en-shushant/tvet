@@ -11,6 +11,8 @@ import { STATUSES, BLANK_TENDER, noticeOf, teamProgress } from './common.js';
 import NoticeStep from './NoticeStep.jsx';
 import RequirementsStep from './RequirementsStep.jsx';
 import TenderSummary from './TenderSummary.jsx';
+import BidderSettings from './BidderSettings.jsx';
+import TenderFiles from './TenderFiles.jsx';
 import ChecklistHome from './ChecklistHome.jsx';
 import BiddersStep from './BiddersStep.jsx';
 import TeamStep from './TeamStep.jsx';
@@ -49,7 +51,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
   const setAdvanced = (v) => { setAdvancedState(v); try { localStorage.setItem('tvettrack_advanced', v ? '1' : '0'); } catch { /* ignore */ } };
   const [step, setStep] = useState(1);
   // On a bidder's own page: team or documents (the address ends /docs or one of the document parts).
-  const [bTab, setBTab] = useState(() => { const seg = window.location.pathname.split('/')[5]; return seg === 'documents' || seg === 'docs' || partFromSlug(seg) ? 'docs' : 'team'; });
+  const [bTab, setBTab] = useState(() => { const seg = window.location.pathname.split('/')[5]; return seg === 'documents' || seg === 'docs' || partFromSlug(seg) ? 'docs' : seg === 'settings' ? 'settings' : 'team'; });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [activeBidder, setActiveBidder] = useState(null);
@@ -192,7 +194,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
     if (!tender?.id || !window.location.pathname.startsWith('/tenders')) return;
     if (bidderId) {
       const slug = bidderSlugs(tender.bidders || []).get(bidderId);
-      const u = `${tenderPath(tender)}/bidders/${slug}${bTab === 'docs' ? `/documents${part ? `/${PART_URL[part]}` : ''}` : ''}`;
+      const u = `${tenderPath(tender)}/bidders/${slug}${bTab === 'settings' ? '/settings' : bTab === 'docs' ? `/documents${part ? `/${PART_URL[part]}` : ''}` : ''}`;
       if (u !== window.location.pathname) window.history.replaceState(window.history.state, '', u);
       return;
     }
@@ -410,7 +412,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
   /** The bar at the foot of every step: back, a note, and the way on. */
   const footer = ({ primary, primaryDisabled, note } = {}) => bidderMode ? (
     <div className="tw-foot">
-      <Btn className="btn btn-ghost" onClick={bTab === 'docs' ? () => { setBTab('team'); window.scrollTo?.({ top: 0 }); } : toTender}>{bTab === 'docs' ? '← Team' : '← Tender'}</Btn>
+      <Btn className="btn btn-ghost" onClick={bTab === 'docs' ? () => { setBTab('team'); window.scrollTo?.({ top: 0 }); } : bTab === 'settings' ? () => { setBTab('docs'); window.scrollTo?.({ top: 0 }); } : toTender}>{bTab === 'docs' ? '← Team' : bTab === 'settings' ? '← Documents' : '← Tender'}</Btn>
       <span className="tw-foot-note">{note}</span>
       {primary || (bTab === 'team'
         ? <Btn className="btn btn-primary" disabled={primaryDisabled} onClick={() => { setBTab('docs'); window.scrollTo?.({ top: 0 }); }}>Continue to documents →</Btn>
@@ -511,6 +513,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
         <div className="tw-seg jx-parts" role="group" aria-label="This bidder’s work" style={{ margin: '0 0 12px' }}>
           <button type="button" aria-pressed={bTab === 'team'} onClick={() => setBTab('team')}>1 · Team</button>
           <button type="button" aria-pressed={bTab === 'docs'} onClick={() => setBTab('docs')}>2 · Documents</button>
+          <button type="button" aria-pressed={bTab === 'settings'} onClick={() => setBTab('settings')}>3 · Bid settings</button>
         </div>
       )}
 
@@ -562,6 +565,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
           )}
           <ErrorBanner msg={err} onDismiss={() => setErr('')} />
           {step === 0 && saved && <ChecklistHome tender={tender} steps={steps} onOpen={go} advanced={advanced} onAdvanced={setAdvanced} problems={submitProblems(forms, reqs)} />}
+          {step === 0 && saved && <TenderFiles tender={tender} token={token} canWrite={canWrite} />}
           {step === 1 && (
             <NoticeStep key="notice" tender={tender} clients={clients}
               onSave={saveNotice} onSaveProgress={saveNoticeProgress} onAddClient={onAddClient} footer={footer} />
@@ -575,13 +579,16 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
             <BiddersStep tender={tender} institutes={institutes} busy={busy}
               onAddBidder={addBidder} onRemoveBidder={removeBidder} onOpenBidder={onOpenBidder ? (b) => onOpenBidder(tender.id, bidderSlugs(bidders).get(b.id), 'team') : null} footer={footer} />
           )}
-          {step === 4 && saved && (
+          {bidderMode && bTab === 'settings' && thisBidder && (
+            <BidderSettings key={thisBidder.id} tender={tender} bidder={thisBidder} token={token} canWrite={canWrite} footer={footer} />
+          )}
+          {step === 4 && saved && !(bidderMode && bTab === 'settings') && (
             <TeamStep tender={tender} pool={pool} canAccessPool={canAccessPool} variants={variants} token={token} busy={busy}
               institutes={institutes} advanced={advanced}
               activeBidder={activeBidder} setActiveBidder={setActiveBidder}
               onSaveTeam={saveTeam} footer={footer} />
           )}
-          {step === 5 && saved && (
+          {step === 5 && saved && !(bidderMode && bTab === 'settings') && (
             <SubmitStep tender={tender} token={token} busy={busy} activeBidder={activeBidder} setActiveBidder={setActiveBidder} onDownloadPack={downloadPack} history={<TenderHistory events={events} />} formsPack={<><FormsPack forms={forms} canWrite={canWrite} onChange={changeForm} /><EoiLetters tender={tender} bidders={bidders.length > 1 ? bidders.filter(b => b.id === (activeBidder ?? bidders[0]?.id)) : bidders} forms={forms} token={token} canWrite={canWrite} /></>} firmCheck={(b) => <FirmDataCheck tender={tender} facts={firmFacts} bidder={bidders.length > 1 ? b : null} />} part={part} setPart={setPart} forms={forms} reqs={reqs} variants={variants} advanced={advanced} docs={docs} onDownloadDoc={downloadDoc} onRemoveDoc={removeDoc}
               docFamily={docFamily || defaultFamilyFor(tender.stage)} setDocFamily={setDocFamily}
               onPrepareReport={onPrepareReport} onMakeCVs={makeCVs} onSetBidderStatus={setBidderStatus}

@@ -514,6 +514,18 @@ async function runMigrations() {
       created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`,
     `CREATE INDEX IF NOT EXISTS idx_tender_docs_tender ON tender_documents(tender_id)`,
+    `CREATE TABLE IF NOT EXISTS tender_files (
+       id SERIAL PRIMARY KEY,
+       tender_id INTEGER NOT NULL REFERENCES tenders(id) ON DELETE CASCADE,
+       category TEXT,
+       file_name TEXT NOT NULL,
+       content_type TEXT,
+       file_size INTEGER,
+       storage_path TEXT NOT NULL,
+       created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+       created_at TIMESTAMPTZ DEFAULT NOW()
+     )`,
+    `CREATE INDEX IF NOT EXISTS idx_tender_files_tender ON tender_files(tender_id)`,
     // The forms a notice asks for, and where each stands: one row per form that has been touched.
     // A form with no row is on and not started.
     `CREATE TABLE IF NOT EXISTS tender_forms (
@@ -795,6 +807,7 @@ async function runMigrations() {
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS poa_grantors JSONB`,
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS letter_font TEXT`,
     `ALTER TABLE tender_bidders ADD COLUMN IF NOT EXISTS separators JSONB`,
+    `ALTER TABLE tender_bidders ADD COLUMN IF NOT EXISTS settings JSONB`,
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS letter_top_margin NUMERIC`,
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS letter_lr_padding NUMERIC`,
     `ALTER TABLE institutes ADD COLUMN IF NOT EXISTS letter_bottom_padding NUMERIC`,

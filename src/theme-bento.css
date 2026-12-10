@@ -1,0 +1,269 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   BENTO THEME — local preview only.
+   Loaded by main.jsx in the dev server when localStorage.tvet_theme = 'bento'
+   (open any page with ?theme=bento to switch on, ?theme=off to switch off).
+   Not part of the production build. Every rule here only re-skins what the
+   app already has: colours, shape, shadow, spacing. No markup changes.
+
+   Direction: pale tinted page, white tiles with generous radius and a wide,
+   quiet shadow, one deep-green accent, sentence-case labels, tabular figures.
+   ─────────────────────────────────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap');
+
+html:root:not([data-theme="dark"]) {
+  /* One accent: a deep, slightly cool green. Colour elsewhere only carries meaning. */
+  --brand: #0b6e5a; --brand-strong: #07503f; --brand-soft: #e8f3ef; --brand-softer: #f2f8f6;
+  --brand-ring: rgba(11,110,90,.22); --brand-gradient: #0b6e5a; --teal-brand: #12795a; --teal-brand-soft: #e6f4ee;
+  --shadow-card: 0 1px 2px rgba(15,23,20,.04), 0 14px 30px -14px rgba(15,23,20,.10);
+  --lift: 0 2px 4px rgba(15,23,20,.05), 0 22px 40px -18px rgba(15,23,20,.18);
+  --primary:       #0b6e5a;
+  --primary-dark:  #07503f;
+  --primary-light: #e8f3ef;
+  --primary-mid:   #cfe5dd;
+  --secondary:       #475569;
+  --secondary-light: #f1f5f9;
+
+  --bg:      #f1f3f2;          /* the page: a hint of green-grey, not neutral grey */
+  --bg2:     #eaeded;
+  --bg3:     #dde2e0;
+  --surface: #ffffff;
+  --muted:   #f6f8f7;
+  --border:  rgba(15, 23, 20, .08);
+  --border2: rgba(15, 23, 20, .14);
+  --text:    #0f1714;
+  --text2:   #44514c;
+  --text3:   #6b7873;
+
+  --success: #12795a;  --success-light: #e6f4ee;
+  --warning: #b86e00;  --warning-light: #fdf1dc;
+  --error:   #c2362b;  --error-light:   #fbeae8;
+
+  --radius:     12px;     /* controls */
+  --radius-lg:  22px;     /* tiles */
+  --radius-xl:  28px;     /* big tiles, sidebar */
+  --radius-2xl: 30px;     /* dialogs */
+
+  --shadow:    0 1px 2px rgba(15,23,20,.04), 0 10px 24px -12px rgba(15,23,20,.10);
+  --shadow-md: 0 1px 2px rgba(15,23,20,.05), 0 18px 36px -16px rgba(15,23,20,.14);
+  --shadow-lg: 0 30px 60px -24px rgba(15,23,20,.25);
+  --card-frame: 0 1px 2px rgba(15,23,20,.04), 0 14px 30px -14px rgba(15,23,20,.10);
+  --ink-gradient: #0b6e5a; --ink: #0b6e5a; --on-ink: #ffffff;
+  --panel-dark: #0f1f1a;
+
+  --font: 'Geist', 'Inter', 'Noto Sans Devanagari', ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sidebar-w: 248px;
+  --sidebar-bg: transparent;
+
+  --md-sys-color-primary: #0b6e5a;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #e8f3ef;
+  --md-sys-color-on-primary-container: #07503f;
+  --md-sys-color-background: #f1f3f2;
+  --md-sys-color-surface: #ffffff;
+  --md-sys-shape-corner-large: 22px;
+  --md-sys-shape-corner-medium: 14px;
+  --md-sys-color-on-surface: #0f1714;
+}
+html:root:not([data-theme="dark"]) md-filled-button { --md-filled-button-container-color: #0b6e5a; }
+html:root:not([data-theme="dark"]) .btn-primary { background: #0b6e5a; }
+html:root:not([data-theme="dark"]) .seg > button[aria-selected="true"],
+html:root:not([data-theme="dark"]) .seg > button[aria-pressed="true"],
+html:root:not([data-theme="dark"]) .tw-seg button[aria-pressed="true"] { border-color: #0b6e5a; }
+
+body, .app { background: var(--bg); }
+
+/* ── The shell: a floating sidebar tile, and a page that sits on the tinted ground ── */
+.app { padding: 12px; gap: 12px; }
+.sidebar {
+  background: var(--surface);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  padding: 14px 12px;
+}
+.main { background: transparent; box-shadow: none; border-radius: var(--radius-xl); }
+.topbar { padding: 0 6px; }
+.page-content { padding: 6px 6px var(--page-pad-b, 32px); }
+
+/* ── Navigation: a soft green pill for the current screen ── */
+.nav-item { height: 38px; border-radius: 12px; border: 0; font-weight: 500; }
+.nav-item:hover { background: var(--primary-light); color: var(--primary-dark); }
+.nav-item.active {
+  background: var(--primary); color: #fff; border: 0;
+  box-shadow: 0 8px 18px -8px rgba(11,110,90,.55);
+}
+.nav-item.active .nav-icon { color: #fff; }
+.nav-section-label { letter-spacing: .06em; font-weight: 600; }
+
+/* ── Tiles: white, big radius, wide quiet shadow, no frame ring ── */
+.card, .stat-card, .frame-body {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--card-frame);
+}
+.card { padding: 24px; margin: 0 0 16px; }
+.stat-card { padding: 20px; margin: 0; }
+.card .card, .modal .card, .tw-panel .card, .pp-card .card {
+  box-shadow: none; border-radius: 16px; background: var(--muted);
+}
+.frame { background: transparent; box-shadow: none; padding: 0; border-radius: var(--radius-xl); }
+.frame-head { padding: 0 6px 10px; font-weight: 600; font-size: 14px; letter-spacing: -.005em; }
+.frame-body { padding: 20px; }
+.frame.is-link:hover .frame-body { box-shadow: var(--shadow-md); border-color: var(--border2); transform: translateY(-1px); }
+.frame.is-link .frame-body { transition: box-shadow .2s, transform .2s, border-color .2s; }
+
+/* Figures: large, tight, tabular */
+.stat-value, .kpi-value { font-size: 32px; font-weight: 600; letter-spacing: -.03em; }
+.stat-label { font-weight: 500; color: var(--text3); font-size: 12.5px; letter-spacing: .01em; }
+.stat-card-icon {
+  width: 38px; height: 38px; border: 0; border-radius: 12px;
+  background: var(--primary-light) !important; color: var(--primary) !important;
+}
+
+/* ── Headings ── */
+.page-title, h1 { letter-spacing: -.03em; font-weight: 600; }
+.section-title { font-weight: 600; letter-spacing: -.01em; }
+
+/* ── Buttons: one solid accent, pill-shaped; the rest quiet ── */
+.btn { border-radius: 999px; font-weight: 500; transition: transform .12s, box-shadow .2s, background .2s; }
+.btn:active { transform: translateY(1px) scale(.985); }
+.btn-primary, .btn.btn-primary {
+  background: var(--primary); border-color: var(--primary); color: #fff;
+  box-shadow: 0 8px 18px -10px rgba(11,110,90,.7);
+}
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-secondary { background: var(--surface); border: 1px solid var(--border2); color: var(--text); }
+.btn-secondary:hover { background: var(--primary-light); border-color: var(--primary-mid); }
+.btn-ghost:hover { background: var(--primary-light); }
+
+/* ── Inputs ── */
+input.tw-in, .tw-in, input[type=text], input[type=search], input[type=email], input[type=password],
+input[type=number], input[type=date], textarea, select {
+  border-radius: 12px;
+}
+.tw-in:focus, input:focus, textarea:focus, select:focus {
+  outline: 2px solid var(--primary-mid); outline-offset: 1px; border-color: var(--primary);
+}
+
+/* ── Badges and chips: soft pills ── */
+.badge { border-radius: 999px; padding: 3px 10px; font-weight: 500; }
+
+/* ── Tables: a tile of rows, airy, hover shows the row ── */
+table { border-collapse: separate; border-spacing: 0; }
+thead th {
+  font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; font-weight: 600;
+  color: var(--text3); background: transparent;
+}
+tbody tr { transition: background .15s; }
+tbody tr:hover { background: var(--primary-light); }
+
+/* ── Dialogs ── */
+.modal { border-radius: var(--radius-2xl); box-shadow: var(--shadow-lg); border: 1px solid var(--border); }
+
+/* ── Tender flow: section bands become soft tinted tiles ── */
+.jx .tw-section-head {
+  background: var(--primary-light); border-radius: 14px; border: 0;
+}
+.jx .tw-section-title { color: var(--primary-dark); }
+.tw-panel { border-radius: var(--radius-lg); box-shadow: var(--card-frame); border: 1px solid var(--border); }
+.tw-bpart { border-radius: 14px; }
+
+/* Scrollbars stay out of the way */
+* { scrollbar-width: thin; scrollbar-color: var(--bg3) transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .frame.is-link .frame-body, tbody tr { transition: none; }
+}
+
+/* ── Tab bars and segmented filters: green active pill, soft tinted idle pills ── */
+html:root:not([data-theme="dark"]) .seg > button[aria-selected="true"],
+html:root:not([data-theme="dark"]) .seg > button[aria-pressed="true"],
+html:root:not([data-theme="dark"]) .tw-seg button[aria-pressed="true"] {
+  background: var(--primary); color: #fff; border: 0;
+  box-shadow: 0 8px 18px -10px rgba(11,110,90,.6);
+}
+html:root:not([data-theme="dark"]) .seg > button,
+html:root:not([data-theme="dark"]) .tw-seg button { border-radius: 999px; }
+html:root:not([data-theme="dark"]) .seg > button:not([aria-selected="true"]):not([aria-pressed="true"]):hover,
+html:root:not([data-theme="dark"]) .tw-seg button:not([aria-pressed="true"]):hover {
+  background: var(--primary-light); color: var(--primary-dark);
+}
+
+/* Active pill: every child (counts, sub-labels) reads as white, no leftover underline */
+html:root:not([data-theme="dark"]) .seg > button[aria-selected="true"] *,
+html:root:not([data-theme="dark"]) .seg > button[aria-pressed="true"] *,
+html:root:not([data-theme="dark"]) .tw-seg button[aria-pressed="true"] *,
+html:root:not([data-theme="dark"]) [role="tab"][aria-selected="true"] * { color: inherit; }
+html:root:not([data-theme="dark"]) [role="tab"][aria-selected="true"] { border-bottom-color: transparent; text-decoration: none; }
+html:root:not([data-theme="dark"]) [role="tab"][aria-selected="true"] span:not(:first-child) { opacity: .8; }
+
+/* Tender step bars (.tw-step): a soft tinted pill for the current step with readable text; no underline */
+html:root:not([data-theme="dark"]) .tw-step { border-radius: 999px; box-shadow: none; text-decoration: none; }
+html:root:not([data-theme="dark"]) .tw-step::after, html:root:not([data-theme="dark"]) .tw-step::before { display: none; }
+html:root:not([data-theme="dark"]) .tw-step.is-current {
+  background: var(--primary-light); border-color: var(--primary-mid); box-shadow: none;
+}
+html:root:not([data-theme="dark"]) .tw-step.is-current .tw-step-label { color: var(--primary-dark); }
+html:root:not([data-theme="dark"]) .tw-step.is-current .tw-step-sum { color: var(--text2); }
+html:root:not([data-theme="dark"]) .tw-step.is-current .tw-step-n { background: var(--primary); color: #fff; }
+
+/* ── Tab bars: one white capsule holding the tabs; the current tab is a green pill inside it ── */
+html:root:not([data-theme="dark"]) div:has(> [role="tab"]) {
+  display: inline-flex !important; flex-wrap: wrap; gap: 4px !important; padding: 5px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
+  box-shadow: var(--card-frame);
+}
+html:root:not([data-theme="dark"]) div:has(> [role="tab"]) > [role="tab"] {
+  background: transparent !important; color: var(--text2) !important; border-radius: 999px !important;
+  padding: 8px 16px !important; font-weight: 500 !important; box-shadow: none;
+}
+html:root:not([data-theme="dark"]) div:has(> [role="tab"]) > [role="tab"]:hover { background: var(--primary-light) !important; color: var(--primary-dark) !important; }
+html:root:not([data-theme="dark"]) div:has(> [role="tab"]) > [role="tab"][aria-selected="true"] {
+  background: var(--primary) !important; color: #fff !important; font-weight: 600 !important;
+  box-shadow: 0 8px 18px -10px rgba(11,110,90,.65);
+}
+
+/* ── Toolbars (filters + actions): a floating white tile, controls are quiet tinted pills ── */
+html:root:not([data-theme="dark"]) div[style*="background: var(--bg2)"][style*="justify-content: space-between"] {
+  background: var(--surface) !important; border: 1px solid var(--border) !important;
+  border-radius: 22px !important; box-shadow: var(--card-frame); padding: 10px 12px !important;
+}
+html:root:not([data-theme="dark"]) div[style*="background: var(--bg2)"][style*="justify-content: space-between"] .sel-trigger,
+html:root:not([data-theme="dark"]) div[style*="background: var(--bg2)"][style*="justify-content: space-between"] > div > button:not(.btn) {
+  background: var(--muted) !important; border: 1px solid transparent !important; border-radius: 999px !important;
+}
+/* the By FY / By Client switch */
+html:root:not([data-theme="dark"]) div[style*="border-radius: 8px"][style*="overflow: hidden"]:has(> button) {
+  border-radius: 999px !important; padding: 3px; background: var(--muted) !important; border-color: transparent !important; gap: 2px;
+}
+html:root:not([data-theme="dark"]) div[style*="border-radius: 8px"][style*="overflow: hidden"] > button { border-radius: 999px !important; }
+html:root:not([data-theme="dark"]) div[style*="border-radius: 8px"][style*="overflow: hidden"] > button[style*="var(--primary)"],
+html:root:not([data-theme="dark"]) div[style*="border-radius: 8px"][style*="overflow: hidden"] > button[style*="var(--ink)"] { background: var(--primary) !important; color: #fff !important; }
+
+/* Tab capsule spans the full content width; tabs share it equally */
+html:root:not([data-theme="dark"]) div:has(> [role="tab"]) { display: flex !important; width: 100%; box-sizing: border-box; }
+html:root:not([data-theme="dark"]) div:has(> [role="tab"]) > [role="tab"] { flex: 1 1 0; justify-content: center; }
+
+/* KPI tiles: a plain tile; the tinted swoosh along the bottom edge looked broken against the rounded corners */
+.kpi-card .frame-body::after { display: none; }
+.kpi-card:hover .kpi-icon { transform: none; }
+
+/* Linked tiles: the hover outline belongs to the tile body only, not the heading row around it,
+   and headings keep clear of any outline. */
+.frame.is-link:hover { box-shadow: none; transform: none; }
+.frame.is-link:hover .frame-body { box-shadow: var(--lift); border-color: var(--primary-mid); transform: translateY(-1px); }
+.frame-head { padding: 0 8px 10px; }
+
+/* Alignment: the base styles give panels a 5px margin "for frame rings", which pushed every panel 5px in from the
+   headings above it. These themes draw no rings, so panels sit flush with the text on their left edge. */
+.tw-panel, .pp-card, .pp-fact, .kp-tile, .kp-more, .stat-card { margin-left: 0; margin-right: 0; margin-top: 0; }
+.card { margin-left: 0; margin-right: 0; margin-top: 0; }
+.frame, .frame-body { margin-left: 0; margin-right: 0; }
+
+/* Document part tabs (Forms and letters, CVs, ...): the selected one is a solid pill, so its count reads as light text on it
+   and the old underline is dropped. */
+html:root:not([data-theme="dark"]) .jx-docs .jx-parts button[aria-pressed="true"] { background: var(--primary); color: #fff; border-radius: 8px; }
+html:root:not([data-theme="dark"]) .jx-docs .jx-parts button[aria-pressed="true"]::after { display: none; }
+html:root:not([data-theme="dark"]) .jx-docs .jx-parts button[aria-pressed="true"] .tw-seg-n { color: rgba(255,255,255,.78); }
+html:root:not([data-theme="dark"]) .jx-docs .jx-parts button:hover:not([aria-pressed="true"]) { background: var(--primary-light); color: var(--primary-dark); }

@@ -738,7 +738,7 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
   return (
     <div className="fade-in">
       {err && <ErrorBanner msg={err} onDismiss={() => setErr('')} />}
-      <PageHeader title="Trainer pool"
+      <PageHeader title="Human Resources"
         sub="Trainers and support staff you can put forward against a tender"
         actions={tab === 'people'
           ? (
@@ -756,7 +756,7 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
           { id: 'people', label: 'People', badge: people.length || undefined },
           { id: 'rules', label: 'Qualification rules', badge: rules.length || undefined },
         ]}
-        value={tab} onChange={(t) => hrPush(t === 'rules' ? 'hr/rules' : 'hr')} ariaLabel="Trainer pool sections" />
+        value={tab} onChange={(t) => hrPush(t === 'rules' ? 'hr/rules' : 'hr')} ariaLabel="Human Resources sections" />
 
       {tab === 'rules' && loading && rules.length === 0 && <div className="tw-empty">Loading…</div>}
       {tab === 'rules' && !(loading && rules.length === 0) && (

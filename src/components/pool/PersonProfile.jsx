@@ -121,7 +121,7 @@ export default function PersonProfile({ person, token, canDelete, canVerify, onB
 
   return (
     <div className="fade-in">
-      <button type="button" className="tw-back" onClick={onBack}>← Trainer pool</button>
+      <button type="button" className="tw-back" onClick={onBack}>← Human Resources</button>
       <ErrorBanner msg={err} onDismiss={() => setErr('')} />
 
       <header className="pp-head">

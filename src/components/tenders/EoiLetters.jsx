@@ -42,7 +42,19 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
     return () => { live = false; };
   }, [ids.join(',')]);
 
-  const firmsOf = (b) => (b.firms || []).map(f => ({ ...(firmRows[f.institute_id] || {}), name: firmRows[f.institute_id]?.name || f.name, acronym: firmRows[f.institute_id]?.acronym || f.acronym }));
+  // The bidder's own Bid settings win over the firm's defaults: a signatory set for this bid (single firm only),
+  // and the letter date, which starts from the saved one.
+  const firmsOf = (b) => (b.firms || []).map(f => {
+    const row = { ...(firmRows[f.institute_id] || {}), name: firmRows[f.institute_id]?.name || f.name, acronym: firmRows[f.institute_id]?.acronym || f.acronym };
+    const set = b.settings || {};
+    if ((b.firms || []).length === 1) {
+      if (set.signatory) row.signatory = set.signatory;
+      if (set.designation) row.designation = set.designation;
+    }
+    return row;
+  });
+  const savedLetterDate = bidders.find(b => b.settings?.letterDate)?.settings.letterDate;
+  useEffect(() => { if (savedLetterDate) setDate(savedLetterDate); }, [savedLetterDate]);
   const textOf = (b, kind) => edits[`${b.id}:${kind}`] || letterFor(kind, tender, firmsOf(b));
   const setFormat = async (firm, letterFormat) => {
     setFirmRows(r => ({ ...r, [firm.id]: { ...r[firm.id], letterFormat } }));

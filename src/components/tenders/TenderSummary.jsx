@@ -72,7 +72,7 @@ function Tile({ label, icon, value, sub, tone = '', bar, onClick, title }) {
 }
 
 export default function TenderSummary({ tender, docs = [], forms = [], reqs = [], firmGaps = null, onGo, compact = false }) {
-  const [open, setOpen] = useState(() => { try { return localStorage.getItem(FOLD_KEY) !== 'closed'; } catch { return true; } });
+  const [open, setOpen] = useState(() => { try { return localStorage.getItem(FOLD_KEY) === 'open'; } catch { return false; } });
   const [more, setMore] = useState(false);
   // Away from the overview the summary is one line; "Show" opens it for a moment without changing the saved choice.
   const [peek, setPeek] = useState(false);
@@ -118,10 +118,12 @@ export default function TenderSummary({ tender, docs = [], forms = [], reqs = []
           <div className="tw-tiles">
             <Tile label="Deadline" icon="event" value={s.deadline.text} sub={s.deadline.sub} tone={s.deadline.tone}
               onClick={() => onGo(1)} title="Open the Notice step" />
+            {more && (
             <Tile label="What it asks for" icon="checklist"
               value={`${s.trades.length} trade${s.trades.length === 1 ? '' : 's'} · ${s.posts} post${s.posts === 1 ? '' : 's'}`}
               sub={s.posts ? `${s.needed} ${s.needed === 1 ? 'person' : 'people'} per bidder` : 'Not listed yet'}
               tone={s.posts ? 'ok' : 'muted'} onClick={() => onGo(2)} title={s.trades.join(', ') || 'Open the Requirements step'} />
+            )}
             <Tile label="Bidders" icon="groups"
               value={s.bidders.length ? s.bidders.map(b => b.display_name).join(' · ') : 'None yet'}
               sub={statusLine || 'Choose who is bidding'} tone={s.bidders.length ? 'ok' : 'muted'} onClick={() => onGo(3)} />
@@ -137,14 +139,14 @@ export default function TenderSummary({ tender, docs = [], forms = [], reqs = []
               sub={lastSaved ? `Last saved ${lastSaved}` : s.bidders.length ? `Build the ${tender.stage} on the Submit step` : 'Needs bidders first'}
               tone={!s.bidders.length ? 'muted' : savedBidders >= s.bidders.length ? 'ok' : savedBidders > 0 ? 'warn' : 'muted'}
               onClick={() => onGo(5)} />
-            {(forms.length > 0 || reqs.length > 0) && (
+            {more && (forms.length > 0 || reqs.length > 0) && (
               <Tile label="Forms and checklist" icon="fact_check"
                 value={`${pk.formsApproved} of ${pk.formsOn} forms approved`}
                 sub={pk.reqTotal ? (pk.mandatoryOpen ? `${pk.mandatoryOpen} mandatory item${pk.mandatoryOpen === 1 ? '' : 's'} still open` : 'All mandatory items met') : 'No checklist yet'}
                 tone={pk.mandatoryOpen ? 'warn' : pk.formsOn && pk.formsApproved >= pk.formsOn ? 'ok' : pk.formsApproved ? 'warn' : 'muted'}
                 onClick={() => onGo(pk.mandatoryOpen && !pk.formsApproved ? 2 : 5)} title="Open the forms and checklist" />
             )}
-            {firmGaps != null && (
+            {more && firmGaps != null && (
               <Tile label="Firm data" icon="domain_verification"
                 value={firmGaps ? `${firmGaps} item${firmGaps === 1 ? '' : 's'} missing` : 'Complete'}
                 sub={firmGaps ? 'In the bidding firms’ records' : 'Nothing blank in the forms'}
@@ -152,7 +154,7 @@ export default function TenderSummary({ tender, docs = [], forms = [], reqs = []
             )}
           </div>
 
-          {s.bidders.length > 0 && (
+          {more && s.bidders.length > 0 && (
             <ul className="tw-bidder-lines tw-bcards" aria-label="Each bidder’s progress">
               {s.bidders.map(b => {
                 const parts = bidderParts(tender, b, docs, forms);
@@ -190,20 +192,18 @@ export default function TenderSummary({ tender, docs = [], forms = [], reqs = []
             </ul>
           )}
 
-          {facts.length > 0 && (
+          {more && facts.length > 0 && (
             <div className="tw-facts">
-              <dl className={`tw-facts-list${more ? ' is-all' : ''}`}>
-                {(more ? facts : facts.slice(0, 4)).map(([k, v]) => (
+              <dl className="tw-facts-list is-all">
+                {facts.map(([k, v]) => (
                   <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
                 ))}
               </dl>
-              {facts.length > 4 && (
-                <button type="button" className="tw-link" onClick={() => setMore(m => !m)}>
-                  {more ? 'Fewer details' : `All details (${facts.length})`}
-                </button>
-              )}
             </div>
           )}
+          <button type="button" className="tw-link" onClick={() => setMore(m => !m)} aria-expanded={more}>
+            {more ? 'Less detail' : 'More detail'}
+          </button>
         </>
       )}
     </section>

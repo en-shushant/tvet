@@ -207,7 +207,7 @@ describe('granting access', () => {
 
   it('is a checkbox separate from the role', () => {
     expect(login).toMatch(/can_access_hr: !!user\?\.can_access_hr/);
-    expect(login).toMatch(/Trainer pool access/);
+    expect(login).toMatch(/Human Resources access/);
   });
 
   it('is not silently revoked by the deactivate shortcut', () => {
@@ -428,7 +428,7 @@ describe('addresses: a person and the form have places of their own', () => {
     await mount();
     const row = [...container.querySelectorAll('tr')].find(r => r.textContent.includes('Ramesh'));
     await click(row.querySelector('button.pp-person'));
-    const back = [...container.querySelectorAll('button')].find(b => b.textContent.includes('Trainer pool'));
+    const back = [...container.querySelectorAll('button')].find(b => b.textContent.includes('Human Resources'));
     await click(back);
     await settleHistory();
     expect(path()).toBe('/hr');

@@ -380,8 +380,8 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
               : targetPosition
                 ? `Nobody left in the pool meets what the notice asks of ${targetPosition.title}`
                   + `${positionBar(targetPosition) ? ` (${positionBar(targetPosition)})` : ''}. `
-                  + 'Add them in the Trainer Pool, or show everyone to pick someone anyway.'
-                : 'Nobody in the pool covers the trades this notice asks for. Add them in the Trainer Pool.'}
+                  + 'Add them in Human Resources, or show everyone to pick someone anyway.'
+                : 'Nobody in the pool covers the trades this notice asks for. Add them in Human Resources.'}
         </div>
       ) : (
         <div className="tw-picker-list">

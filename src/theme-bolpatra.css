@@ -1,0 +1,139 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   BOLPATRA THEME — local preview only (dev server; never part of a build).
+   Modelled on the Nepal e-GP bidder dashboard: pale blue-white page, deep navy
+   chrome, one strong blue, flat white panels with a thin blue-grey border and
+   small radii, a light-blue selected state in the sidebar, solid blue primary
+   buttons. Switch on with ?theme=bolpatra, off with ?theme=off.
+   ─────────────────────────────────────────────────────────────────────────── */
+html:root:not([data-theme="dark"]) {
+  --brand: #1d4fb8; --brand-strong: #153b8c; --brand-soft: #e6eefb; --brand-softer: #f1f6fd;
+  --brand-ring: rgba(29,79,184,.22); --brand-gradient: #1d4fb8; --teal-brand: #1d4fb8; --teal-brand-soft: #e6eefb;
+  --primary: #1d4fb8; --primary-dark: #153b8c; --primary-light: #e6eefb; --primary-mid: #bcd0f2;
+  --secondary: #475569; --secondary-light: #f1f5f9;
+
+  --bg: #f4f7fb; --bg2: #eaf0f8; --bg3: #dbe5f2;
+  --surface: #ffffff; --muted: #f4f7fb;
+  --border: #d9e2ef; --border2: #c4d1e4;
+  --text: #14284b; --text2: #3e5073; --text3: #667a99;
+
+  --success: #1a7f4b; --success-light: #e3f4ea;
+  --warning: #a86200; --warning-light: #fdf0d9;
+  --error: #c0392b; --error-light: #fbe9e6;
+
+  --radius: 8px; --radius-lg: 10px; --radius-xl: 12px; --radius-2xl: 14px;
+  --shadow: 0 1px 2px rgba(20,40,75,.05);
+  --shadow-md: 0 2px 6px rgba(20,40,75,.08);
+  --shadow-lg: 0 18px 40px -16px rgba(20,40,75,.28);
+  --shadow-card: 0 1px 2px rgba(20,40,75,.05);
+  --card-frame: 0 1px 2px rgba(20,40,75,.05);
+  --lift: 0 4px 12px rgba(20,40,75,.10);
+  --ink: #1d4fb8; --on-ink: #ffffff; --ink-gradient: #1d4fb8;
+  --panel-dark: #12305a;
+  --sidebar-bg: #ffffff;
+  --sidebar-w: 248px;
+  --font: 'Inter', 'Noto Sans Devanagari', ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --md-sys-color-primary: #1d4fb8; --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #e6eefb; --md-sys-color-on-primary-container: #153b8c;
+  --md-sys-color-background: #f4f7fb; --md-sys-color-surface: #ffffff; --md-sys-color-on-surface: #14284b;
+}
+html:root:not([data-theme="dark"]) md-filled-button { --md-filled-button-container-color: #1d4fb8; }
+html:root:not([data-theme="dark"]) .btn-primary { background: #1d4fb8; }
+
+body, .app { background: var(--bg); }
+
+/* Shell: navy band across the top, a white sidebar card beside a pale page */
+.app { padding: 0; gap: 16px; }
+.sidebar {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl);
+  box-shadow: var(--shadow); margin: 16px 0 16px 16px; padding: 14px 12px; height: calc(100vh - 32px);
+}
+.main { background: transparent; box-shadow: none; border-radius: 0; }
+.topbar { background: #12305a; color: #fff; padding: 0 20px; min-height: 48px; border: 0; }
+.topbar, .topbar * { color: #fff; }
+.topbar .material-icons-round { color: #fff; }
+.page-content { padding: 20px 20px var(--page-pad-b, 32px); }
+
+/* Sidebar items: light-blue selected state with a thin blue border, like the e-GP workspace menu */
+.nav-item { height: 38px; border-radius: 8px; border: 1px solid transparent; font-weight: 500; color: var(--text2); }
+.nav-item:hover { background: var(--brand-softer); color: var(--primary-dark); }
+.nav-item.active { background: var(--brand-soft); color: var(--primary-dark); border-color: var(--primary-mid); box-shadow: none; font-weight: 600; }
+.nav-item.active .nav-icon { color: var(--primary); }
+.nav-section-label { letter-spacing: .06em; font-weight: 600; color: var(--text3); }
+
+/* Panels: flat white, thin border, small radius */
+.card, .stat-card, .frame-body {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow);
+}
+.card { padding: 20px; margin: 0 0 16px; }
+.stat-card { padding: 16px 18px; }
+.card .card, .modal .card { box-shadow: none; background: var(--muted); }
+.frame { background: transparent; box-shadow: none; padding: 0; }
+.frame-head { padding: 0 2px 8px; font-weight: 600; font-size: 14px; color: var(--text); }
+.frame-body { padding: 18px; }
+.stat-value, .kpi-value { font-size: 28px; font-weight: 700; letter-spacing: -.02em; color: var(--text); }
+.stat-label { font-weight: 500; color: var(--text2); font-size: 12.5px; }
+.stat-card-icon { border: 0; border-radius: 8px; background: transparent !important; color: var(--primary) !important; }
+.page-title, h1 { font-weight: 700; letter-spacing: -.02em; color: var(--text); }
+.section-title { font-weight: 700; color: var(--text); }
+
+/* Buttons */
+.btn { border-radius: 8px; font-weight: 600; }
+.btn-primary, .btn.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: none; }
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-secondary { background: var(--surface); border: 1px solid var(--border2); color: var(--text); }
+.btn-secondary:hover { background: var(--brand-softer); border-color: var(--primary-mid); }
+.btn-ghost { color: var(--primary); }
+.btn-ghost:hover { background: var(--brand-soft); }
+
+/* Inputs */
+input[type=text], input[type=search], input[type=email], input[type=password], input[type=number], input[type=date], textarea, select, .tw-in, .sel-trigger {
+  border-radius: 8px; border-color: var(--border2); background: #fff;
+}
+input:focus, textarea:focus, select:focus, .tw-in:focus { outline: 2px solid var(--primary-mid); outline-offset: 1px; border-color: var(--primary); }
+
+.badge { border-radius: 6px; padding: 2px 8px; font-weight: 600; }
+
+/* Tables */
+table { border-collapse: separate; border-spacing: 0; }
+thead th { font-size: 12px; font-weight: 700; color: var(--text2); background: var(--bg2); text-transform: none; letter-spacing: 0; }
+tbody tr:hover { background: var(--brand-softer); }
+
+/* Tabs and segmented switches: light-blue selected with a blue edge */
+html:root:not([data-theme="dark"]) [role="tab"][aria-selected="true"],
+html:root:not([data-theme="dark"]) .seg > button[aria-selected="true"],
+html:root:not([data-theme="dark"]) .seg > button[aria-pressed="true"],
+html:root:not([data-theme="dark"]) .tw-seg button[aria-pressed="true"] {
+  background: var(--primary); color: #fff; border: 0; box-shadow: none;
+}
+html:root:not([data-theme="dark"]) .tw-step.is-current { background: var(--brand-soft); border-color: var(--primary-mid); box-shadow: none; }
+
+.modal { border-radius: var(--radius-2xl); box-shadow: var(--shadow-lg); border: 1px solid var(--border); }
+.jx .tw-section-head { background: var(--brand-soft); border-radius: 10px; border: 1px solid var(--primary-mid); }
+.jx .tw-section-title { color: var(--primary-dark); }
+.tw-panel { border-radius: var(--radius-lg); box-shadow: var(--shadow); border: 1px solid var(--border); }
+.tw-bpart { border-radius: 8px; }
+* { scrollbar-width: thin; scrollbar-color: var(--bg3) transparent; }
+
+/* KPI tiles: a plain tile; the tinted swoosh along the bottom edge looked broken against the rounded corners */
+.kpi-card .frame-body::after { display: none; }
+.kpi-card:hover .kpi-icon { transform: none; }
+
+/* Linked tiles: the hover outline belongs to the tile body only, not the heading row around it,
+   and headings keep clear of any outline. */
+.frame.is-link:hover { box-shadow: none; transform: none; }
+.frame.is-link:hover .frame-body { box-shadow: var(--lift); border-color: var(--primary-mid); transform: translateY(-1px); }
+.frame-head { padding: 0 8px 10px; }
+
+/* Alignment: the base styles give panels a 5px margin "for frame rings", which pushed every panel 5px in from the
+   headings above it. These themes draw no rings, so panels sit flush with the text on their left edge. */
+.tw-panel, .pp-card, .pp-fact, .kp-tile, .kp-more, .stat-card { margin-left: 0; margin-right: 0; margin-top: 0; }
+.card { margin-left: 0; margin-right: 0; margin-top: 0; }
+.frame, .frame-body { margin-left: 0; margin-right: 0; }
+
+/* Document part tabs (Forms and letters, CVs, ...): the selected one is a solid pill, so its count reads as light text on it
+   and the old underline is dropped. */
+html:root:not([data-theme="dark"]) .jx-docs .jx-parts button[aria-pressed="true"] { background: var(--primary); color: #fff; border-radius: 8px; }
+html:root:not([data-theme="dark"]) .jx-docs .jx-parts button[aria-pressed="true"]::after { display: none; }
+html:root:not([data-theme="dark"]) .jx-docs .jx-parts button[aria-pressed="true"] .tw-seg-n { color: rgba(255,255,255,.78); }
+html:root:not([data-theme="dark"]) .jx-docs .jx-parts button:hover:not([aria-pressed="true"]) { background: var(--primary-light); color: var(--primary-dark); }

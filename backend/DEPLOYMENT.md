@@ -241,3 +241,15 @@ DELETE /api/templates/:id
   ```
   Then swap the base64 storage in `routes/assignments.js` with a Cloudinary upload URL.
 - [ ] When migrating from localStorage to the backend, revoke/rotate any old localStorage sessions by clearing `tvettrack_session` in all browsers
+
+## Tender files on Filex
+
+Tender documents (notice, bidding documents, addenda, BOQ, receipt) are stored on a Filex server and served back through this API, so access follows access to the tender. Set these in the backend's environment (Coolify), then redeploy:
+
+| Variable | Meaning |
+|---|---|
+| `FILEX_URL` | The Filex server's address, e.g. `https://files.example.com` |
+| `FILEX_TOKEN` | A Filex API token (`fxt_…`) with read, write and delete confined to the folder below |
+| `FILEX_FOLDER` | Where tender files go, as `<storage>://<folder>`, e.g. `docs://tvettrack` |
+
+Files are written to `<FILEX_FOLDER>/tenders/<tender id>/`. Without these three settings the Tenders page shows "File storage is not connected" and uploads are refused; nothing else is affected.

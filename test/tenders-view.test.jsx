@@ -143,9 +143,12 @@ describe('the summary above every step, and the saved EOI', () => {
     await click(buttons('Open')[0]);
     const summary = container.querySelector('.tw-summary');
     expect(summary).not.toBeNull();
+    await click(container.querySelector('.tw-summary-head .tw-link'));   // the summary starts as one line
+    await click([...container.querySelectorAll('.tw-summary .tw-link')].find(b => /More detail/.test(b.textContent)));
     // each label is its icon's name followed by its words
     expect([...summary.querySelectorAll('.tw-tile-label')].map(e => e.textContent.replace(/^[a-z_0-9]+(?=[A-Z])/, '')))
       .toEqual(['Deadline', 'What it asks for', 'Bidders', 'Team', 'EOI document', 'Firm data']);
+    await click(container.querySelector('.tw-summary-head .tw-link'));
     const count = container.querySelectorAll('.tw-rail .tw-step').length;
     for (let i = 0; i < count; i++) {
       const step = [...container.querySelectorAll('.tw-rail .tw-step')][i];
@@ -196,6 +199,7 @@ describe('the summary above every step, and the saved EOI', () => {
       expect(container.textContent).toContain('Generate all');
       await click(container.querySelector('.tw-back'));
       await click(container.querySelector('.tw-summary-head .tw-link'));   // away from the overview the summary is one line
+      await click([...container.querySelectorAll('.tw-summary .tw-link')].find(b => /More detail/.test(b.textContent)));
       const lines = [...container.querySelectorAll('.tw-bidder-lines li')];
       await click(lines[1].querySelector('button'));
       expect(window.location.pathname).toMatch(/^\/tenders\/1-skill-training-budhanilkantha\/bidders\/chra-ic-jv\/documents/);
@@ -214,6 +218,8 @@ describe('the summary above every step, and the saved EOI', () => {
     try {
       await mount();
       await click(buttons('Open')[0]);
+      await click(container.querySelector('.tw-summary-head .tw-link'));   // the summary starts as one line
+      await click([...container.querySelectorAll('.tw-summary .tw-link')].find(b => /More detail/.test(b.textContent)));
       const lines = [...container.querySelectorAll('.tw-bidder-lines li')];
       expect(lines).toHaveLength(2);
       expect(lines[1].textContent).toContain('CHRA + IC (JV)');

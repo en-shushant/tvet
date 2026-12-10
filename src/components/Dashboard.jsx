@@ -6,6 +6,7 @@ import { api } from '../utils/api.js';
 import { fmt } from '../utils/format.js';
 import { Btn } from '../md.jsx';
 import FirmGapsPanel from './FirmGapsPanel.jsx';
+import DashboardWork from './DashboardWork.jsx';
 import {
   PageHeader, KpiCard, InkCard, StatusBadge, EmptyState, Skeleton,
 } from './ui/primitives.jsx';
@@ -206,6 +207,11 @@ function Dashboard({ institutes, isEditor, onNavigate }) {
           </>
         )}
       </div>
+
+      {/* ── Tenders and shortlisting ── */}
+      <DashboardWork onNavigate={onNavigate}
+        canTenders={session?.role === 'superadmin' || (session?.canAccessTenders !== undefined ? !!session.canAccessTenders : !!session?.canAccessHr)}
+        canShortlist/>
 
       {/* ── Attention + trend ── */}
       <div className="dash-split">

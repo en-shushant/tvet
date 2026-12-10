@@ -416,7 +416,7 @@ function UserModal({ user, institutes, isSuperAdmin, onSave, onClose }) {
                 <input type="checkbox" checked={form.can_access_hr} style={{ marginTop: 2 }}
                   onChange={e => setForm(f=>({...f,can_access_hr:e.target.checked}))} />
                 <span>
-                  Trainer pool access
+                  Human Resources access
                   <span style={{ display: 'block', fontSize: 12, color: 'var(--text3)' }}>
                     Can see and edit trainers, support staff and their personal records
                   </span>

@@ -1,5 +1,6 @@
 // routes/tenders.js — bids, the people proposed on them, and the CV pack
 const { pool } = require('../db/pool');
+const filex = require('../lib/filex');
 const { authenticate, requireTenderAccess, requireWriter, requireSuperAdmin } = require('../middleware/auth');
 
 /**
@@ -564,6 +565,24 @@ async function plugin(fastify, opts) {
     return rows[0];
   });
 
+  /** One firm's own settings for one bid: who signs, the bid and letter dates, its reference and a note. */
+  fastify.put('/:id/bidders/:bidderId/settings', { preHandler: requireWriter }, async (request, reply) => {
+    const b = request.body || {};
+    const text = (v, n) => String(v ?? '').trim().slice(0, n);
+    const day = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '');
+    const clean = {
+      signatory: text(b.signatory, 160),
+      designation: text(b.designation, 160),
+      bidDate: day(b.bidDate),
+      letterDate: day(b.letterDate),
+      refNo: text(b.refNo, 120),
+      remarks: text(b.remarks, 1000),
+    };
+    const { rows } = await pool.query('UPDATE tender_bidders SET settings=$1::jsonb WHERE id=$2 AND tender_id=$3 RETURNING id, settings', [JSON.stringify(clean), request.params.bidderId, request.params.id]);
+    if (!rows.length) return reply.code(404).send({ error: 'Not found' });
+    return rows[0];
+  });
+
   fastify.put('/:id', { preHandler: requireWriter }, async (request, reply) => {
     if (!request.body?.title?.trim()) return reply.code(400).send({ error: 'A title is required' });
     const client = await pool.connect();
@@ -647,6 +666,78 @@ async function plugin(fastify, opts) {
     const { rowCount } = await pool.query('DELETE FROM tender_documents WHERE id = $1 AND tender_id = $2',
       [request.params.docId, request.params.id]);
     if (!rowCount) return reply.code(404).send({ error: 'Not found' });
+    return { deleted: true };
+  });
+
+  // ── Tender files, kept on the Filex file server ─────────────────────────
+  // The notice PDF, bidding documents, BOQ, addenda, the signed receipt. The bytes live on Filex; this
+  // server holds only where, and serves them back to people who can open the tender.
+  const FILE_CATEGORIES = ['Notice', 'Bidding document', 'Addendum', 'BOQ', 'Receipt', 'Other'];
+  const FILE_TYPES = {
+    pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', txt: 'text/plain',
+    doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    zip: 'application/zip',
+  };
+  const MAX_FILE_BYTES = 14 * 1024 * 1024;   // the request limit is 20 MB, and base64 adds a third
+
+  fastify.get('/:id/files', async (request) => {
+    const { rows } = await pool.query(
+      `SELECT f.id, f.tender_id, f.category, f.file_name, f.content_type, f.file_size, f.created_at,
+              (SELECT u.name FROM users u WHERE u.id = f.created_by) AS created_by_name
+         FROM tender_files f WHERE f.tender_id = $1 ORDER BY f.created_at DESC, f.id DESC`, [request.params.id]);
+    return { enabled: filex.enabled(), files: rows };
+  });
+
+  fastify.post('/:id/files', { preHandler: requireWriter }, async (request, reply) => {
+    if (!filex.enabled()) return reply.code(503).send({ error: 'File storage is not set up on this server yet.' });
+    const { category, file_name, file_data } = request.body || {};
+    const name = String(file_name || '').trim().replace(/[\\/]/g, '_').slice(0, 200);
+    const ext = (name.split('.').pop() || '').toLowerCase();
+    if (!name || !FILE_TYPES[ext]) return reply.code(400).send({ error: 'That file type cannot be kept here. Use PDF, Word, Excel, an image or a ZIP.' });
+    const b64 = String(file_data || '');
+    if (!b64 || !/^[A-Za-z0-9+/]+=*$/.test(b64)) return reply.code(400).send({ error: 'file_data must be the file, base64 encoded' });
+    const bytes = Buffer.from(b64, 'base64');
+    if (bytes.length > MAX_FILE_BYTES) return reply.code(413).send({ error: 'That file is larger than 14 MB.' });
+    const { rows: [t] } = await pool.query('SELECT id FROM tenders WHERE id = $1', [request.params.id]);
+    if (!t) return reply.code(404).send({ error: 'Not found' });
+    const storagePath = filex.pathFor(t.id, name);
+    try { await filex.upload(storagePath, bytes); }
+    catch (e) { request.log.error(e); return reply.code(502).send({ error: 'The file server did not take that file. Try again in a moment.' }); }
+    const { rows } = await pool.query(
+      `INSERT INTO tender_files (tender_id, category, file_name, content_type, file_size, storage_path, created_by)
+       VALUES ($1,$2,$3,$4,$5,$6,$7)
+       RETURNING id, tender_id, category, file_name, content_type, file_size, created_at`,
+      [t.id, FILE_CATEGORIES.includes(category) ? category : 'Other', name, FILE_TYPES[ext], bytes.length, storagePath, request.user.id]);
+    await logEvent(t.id, request.user.id, `File added: ${name}`);
+    return reply.code(201).send(rows[0]);
+  });
+
+  /** View (inline) or, with ?download=1, save a file. The bytes come from Filex through this server. */
+  fastify.get('/:id/files/:fileId', async (request, reply) => {
+    const { rows: [f] } = await pool.query(
+      'SELECT file_name, content_type, storage_path FROM tender_files WHERE id = $1 AND tender_id = $2',
+      [request.params.fileId, request.params.id]);
+    if (!f) return reply.code(404).send({ error: 'Not found' });
+    let bytes;
+    try { bytes = await filex.download(f.storage_path); }
+    catch (e) { request.log.error(e); return reply.code(502).send({ error: 'The file server could not give that file back.' }); }
+    const inlineOk = /^(application\/pdf|image\/|text\/plain)/.test(f.content_type || '');
+    const how = request.query.download || !inlineOk ? 'attachment' : 'inline';
+    return reply.header('Content-Type', f.content_type || 'application/octet-stream')
+      .header('Content-Disposition', `${how}; filename="${f.file_name.replace(/["\r\n]/g, '')}"`)
+      .header('X-Content-Type-Options', 'nosniff')
+      .send(bytes);
+  });
+
+  fastify.delete('/:id/files/:fileId', { preHandler: requireWriter }, async (request, reply) => {
+    const { rows: [f] } = await pool.query('SELECT id, file_name, storage_path FROM tender_files WHERE id = $1 AND tender_id = $2',
+      [request.params.fileId, request.params.id]);
+    if (!f) return reply.code(404).send({ error: 'Not found' });
+    try { await filex.remove(f.storage_path); }
+    catch (e) { request.log.error(e); if (e.status !== 404) return reply.code(502).send({ error: 'The file server did not remove that file. Try again in a moment.' }); }
+    await pool.query('DELETE FROM tender_files WHERE id = $1', [f.id]);
+    await logEvent(request.params.id, request.user.id, `File removed: ${f.file_name}`);
     return { deleted: true };
   });
 

@@ -484,7 +484,7 @@ function App() {
     {id:'clients', icon:'apartment', label:'Clients', group:'Main', shortlistHidden: true},
     // The work: bids, the people who go in them, and the lists that feed them.
     {id:'tenders', icon:'gavel', label:'Tenders', group:'Work', tendersOnly: true},
-    {id:'hr', icon:'co_present', label:'Trainer Pool', group:'Work', hrOnly: true},
+    {id:'hr', icon:'co_present', label:'Human Resources', group:'Work', hrOnly: true},
     {id:'shortlisting', icon:'playlist_add_check', label:'Shortlisting', group:'Work'},
     // Only the shortlisting role sees this on its own; everyone else finds
     // Documents as a tab of Compliance & Reports.
@@ -597,7 +597,7 @@ function App() {
     users: 'User management',
     compliance: 'Compliance & Analytics',
     tenders: 'Tenders',
-    hr: 'Trainer pool',
+    hr: 'Human Resources',
     styleguide: 'Style guide',
   };
 
@@ -940,7 +940,7 @@ function App() {
               keywords:'bid eoi rfp notice bidder joint venture proposal', run:()=>handleNavigate('tenders') },
           ] : []),
           ...(canAccessHr ? [
-            { id:'a-pool', label:'Trainer pool', icon:'co_present', group:'Go to',
+            { id:'a-pool', label:'Human Resources', icon:'co_present', group:'Go to',
               keywords:'trainers staff people cv nstb tot hr human resources', run:()=>handleNavigate('hr') },
             { id:'a-pool-rules', label:'Qualification rules', icon:'rule_folder', group:'Go to',
               keywords:'rules degree diploma grants trades qualify nstb tot level who can train', run:()=>handleNavigate('hr/rules') },

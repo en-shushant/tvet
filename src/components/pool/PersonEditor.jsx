@@ -214,7 +214,7 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
     <div className="fade-in">
       <div className="tw-head">
         <div style={{ minWidth: 0, flex: 1 }}>
-          <button type="button" className="tw-back" onClick={onCancel}>← {isNew ? 'Trainer pool' : person.full_name}</button>
+          <button type="button" className="tw-back" onClick={onCancel}>← {isNew ? 'Human Resources' : person.full_name}</button>
           <h1 className="tw-title">{isNew ? 'Add to the pool' : `Edit ${person.full_name}`}</h1>
           <div className="tw-meta">Type it off the certificates. Only the name is required — the rest can follow.</div>
         </div>
