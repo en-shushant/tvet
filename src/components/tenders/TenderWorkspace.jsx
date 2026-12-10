@@ -21,8 +21,9 @@ import CopyTender from './CopyTender.jsx';
 import FormsPack from './FormsPack.jsx';
 import EoiLetters from './EoiLetters.jsx';
 import TenderHistory from './TenderHistory.jsx';
-import { bidderParts, partsDone, PART_KEYS } from './bidderFlow.js';
-import { stepSlug, bidderSlugs, bidderFromKey, partFromSlug, PART_URL, tenderPath } from './addresses.js';
+import { bidderParts, partsDone, PART_KEYS, bidderSteps } from './bidderFlow.js';
+import { letterSections, lettersHTML, combinePrint } from './bidderPdf.js';
+import { stepSlug, bidderSlugs, bidderFromKey, partFromSlug, PART_URL, tenderPath, BIDDER_STEPS, bidderStepSlug, tabFromSlug } from './addresses.js';
 import { buildPackZip } from './packZip.js';
 import { submitProblems, packNote } from './pack.js';
 import { saveAs } from 'file-saver';
@@ -51,7 +52,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
   const setAdvanced = (v) => { setAdvancedState(v); try { localStorage.setItem('tvettrack_advanced', v ? '1' : '0'); } catch { /* ignore */ } };
   const [step, setStep] = useState(1);
   // On a bidder's own page: team or documents (the address ends /docs or one of the document parts).
-  const [bTab, setBTab] = useState(() => { const seg = window.location.pathname.split('/')[5]; return seg === 'documents' || seg === 'docs' || partFromSlug(seg) ? 'docs' : seg === 'settings' ? 'settings' : 'team'; });
+  const [bTab, setBTab] = useState(() => { const p = window.location.pathname.split('/'); return tabFromSlug(p[5], p[6]); });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [activeBidder, setActiveBidder] = useState(null);
@@ -186,7 +187,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
 
   // A bidder's page shows that bidder's team or its documents, nothing else.
   useEffect(() => { if (bidderId) setBTab(bidderTab); }, [bidderId, bidderTab]);
-  useEffect(() => { if (bidderId) { setActiveBidder(bidderId); setStep(bTab === 'docs' ? 5 : 4); } }, [bidderId, bTab]);
+  useEffect(() => { if (bidderId) { setActiveBidder(bidderId); setStep(4); } }, [bidderId, bTab]);
 
   // Keep the address on the step being worked on, so a reload comes back to it. Silent: it changes
   // this history entry, it does not add one, so Back still goes to the list.
@@ -194,7 +195,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
     if (!tender?.id || !window.location.pathname.startsWith('/tenders')) return;
     if (bidderId) {
       const slug = bidderSlugs(tender.bidders || []).get(bidderId);
-      const u = `${tenderPath(tender)}/bidders/${slug}${bTab === 'settings' ? '/settings' : bTab === 'docs' ? `/documents${part ? `/${PART_URL[part]}` : ''}` : ''}`;
+      const u = `${tenderPath(tender)}/bidders/${slug}/${bidderStepSlug(bTab)}`;
       if (u !== window.location.pathname) window.history.replaceState(window.history.state, '', u);
       return;
     }
@@ -329,6 +330,33 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
     finally { setBusy(false); }
   };
 
+  /** The bidder's letters as one PDF, from what was approved for this bid. */
+  const lettersPdf = async (b) => {
+    setBusy(true); setErr('');
+    const w = openPendingWindow();
+    try {
+      const { sections } = await letterSections({ tender, bidder: b, forms, token });
+      if (!sections.length) { w?.close(); setErr('This notice asks for no letters.'); return; }
+      if (w) { showHtml(w, lettersHTML(sections, `Letters - ${b.display_name}`)); printWhenReady(w); }
+    } catch (e) { w?.close(); setErr(e.message || 'Could not build the letters.'); } finally { setBusy(false); }
+  };
+  const cvsPdf = (b, signing = { date: todayISO(), style: 'bs' }) => makeCVs(b, 'print', true, signing);
+  /** The letters and the CVs in one PDF; the saved EOI or RFP is a Word file and is not in it. */
+  const combinedPdf = async (b, signing = { date: todayISO(), style: 'bs' }) => {
+    setBusy(true); setErr('');
+    const w = openPendingWindow();
+    try {
+      const pack = await api('GET', `/tenders/${tender.id}/cv?bidder_id=${b.id}`, null, token);
+      const parts = [];
+      if (pack.cvs.length) { pack.tender = { ...pack.tender, cv_date: formatCvDate(signing.date, signing.style) }; parts.push(cv.buildPrintHTML(pack, { letters: true })); }
+      const { sections } = await letterSections({ tender, bidder: b, forms, token });
+      if (sections.length) parts.push(lettersHTML(sections, 'Letters'));
+      if (!parts.length) { w?.close(); setErr('There are no CVs or letters to put in a PDF yet.'); return; }
+      if (w) { showHtml(w, combinePrint(parts, `${b.display_name} - ${tender.stage}`)); printWhenReady(w); }
+      await logEvent(`Opened the ${tender.stage} PDF for ${b.display_name}`);
+    } catch (e) { w?.close(); setErr(e.message || 'Could not build the PDF.'); } finally { setBusy(false); }
+  };
+
   const advance = async () => {
     const short = bidders.filter(b => b.status === 'Shortlisted');
     const ok = await confirmDialog({
@@ -410,12 +438,15 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
   const railItems = railItemsFor(tender, steps, docs, forms, activeBidder);
 
   /** The bar at the foot of every step: back, a note, and the way on. */
+  const bSteps = bidderMode ? bidderSteps(tender, thisBidder, docs, forms) : [];
+  const bIndex = Math.max(0, BIDDER_STEPS.findIndex(x => x.key === bTab));
+  const toBStep = (key) => { setBTab(key); window.scrollTo?.({ top: 0 }); };
   const footer = ({ primary, primaryDisabled, note } = {}) => bidderMode ? (
     <div className="tw-foot">
-      <Btn className="btn btn-ghost" onClick={bTab === 'docs' ? () => { setBTab('team'); window.scrollTo?.({ top: 0 }); } : bTab === 'settings' ? () => { setBTab('docs'); window.scrollTo?.({ top: 0 }); } : toTender}>{bTab === 'docs' ? '← Team' : bTab === 'settings' ? '← Documents' : '← Tender'}</Btn>
+      <Btn className="btn btn-ghost" onClick={bIndex === 0 ? toTender : () => toBStep(BIDDER_STEPS[bIndex - 1].key)}>{bIndex === 0 ? '← Tender' : `← ${BIDDER_STEPS[bIndex - 1].label}`}</Btn>
       <span className="tw-foot-note">{note}</span>
-      {primary || (bTab === 'team'
-        ? <Btn className="btn btn-primary" disabled={primaryDisabled} onClick={() => { setBTab('docs'); window.scrollTo?.({ top: 0 }); }}>Continue to documents →</Btn>
+      {primary || (bIndex < BIDDER_STEPS.length - 1
+        ? <Btn className="btn btn-primary" disabled={primaryDisabled || !!bSteps.find(x => x.key === BIDDER_STEPS[bIndex + 1].key)?.locked} onClick={() => toBStep(BIDDER_STEPS[bIndex + 1].key)}>Continue to {BIDDER_STEPS[bIndex + 1].label.toLowerCase()} →</Btn>
         : <Btn className="btn btn-primary" onClick={toTender}>Done — back to the tender</Btn>)}
     </div>
   ) : (
@@ -510,11 +541,19 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
       )}
 
       {bidderMode && (
-        <div className="tw-seg jx-parts" role="group" aria-label="This bidder’s work" style={{ margin: '0 0 12px' }}>
-          <button type="button" aria-pressed={bTab === 'team'} onClick={() => setBTab('team')}>1 · Team</button>
-          <button type="button" aria-pressed={bTab === 'docs'} onClick={() => setBTab('docs')}>2 · Documents</button>
-          <button type="button" aria-pressed={bTab === 'settings'} onClick={() => setBTab('settings')}>3 · Bid settings</button>
-        </div>
+        <ol className="bs-bar" aria-label="Steps for this bidder">
+          {bSteps.map((x, i) => (
+            <li key={x.key}>
+              <button type="button" className={`bs-step${bTab === x.key ? ' is-current' : ''}${x.done && bTab !== x.key ? ' is-done' : ''}`}
+                aria-current={bTab === x.key ? 'step' : undefined} disabled={!!x.locked}
+                title={x.locked ? x.lockedWhy : `${x.label}: ${x.summary || ''}`} onClick={() => toBStep(x.key)}>
+                <span className="bs-n">{x.done && bTab !== x.key ? <span className="material-icons-round" style={{ fontSize: 14 }}>check</span> : i + 1}</span>
+                <span className="bs-label">{x.label}</span>
+                {!x.done && !x.optional && x.gaps?.length > 0 && <span className="bs-gap" aria-label={`${x.gaps.length} to fix`}>{x.gaps.length}</span>}
+              </button>
+            </li>
+          ))}
+        </ol>
       )}
 
       <div className={`tw${bidderMode ? ' tw-solo' : ''}`}>
@@ -586,17 +625,23 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
             <BiddersStep tender={tender} institutes={institutes} busy={busy}
               onAddBidder={addBidder} onRemoveBidder={removeBidder} onOpenBidder={onOpenBidder ? (b, tab = 'team') => onOpenBidder(tender.id, bidderSlugs(bidders).get(b.id), tab) : null} footer={footer} />
           )}
-          {bidderMode && bTab === 'settings' && thisBidder && (
+          {bidderMode && thisBidder && bTab === 'details' && (
             <BidderSettings key={thisBidder.id} tender={tender} bidder={thisBidder} token={token} canWrite={canWrite} footer={footer} />
           )}
-          {step === 4 && saved && !(bidderMode && bTab === 'settings') && (
+          {bidderMode && thisBidder && bTab === 'team' && (
             <TeamStep tender={tender} pool={pool} canAccessPool={canAccessPool} variants={variants} token={token} busy={busy}
               institutes={institutes} advanced={advanced}
               activeBidder={activeBidder} setActiveBidder={setActiveBidder}
               onSaveTeam={saveTeam} footer={footer} />
           )}
-          {step === 5 && saved && !(bidderMode && bTab === 'settings') && (
-            <SubmitStep tender={tender} token={token} onReloadDocs={() => loadDocs(tender.id)} canWrite={canWrite} busy={busy} activeBidder={activeBidder} setActiveBidder={setActiveBidder} onDownloadPack={downloadPack} history={<TenderHistory events={events} />} formsPack={<><FormsPack forms={forms} canWrite={canWrite} onChange={changeForm} /><EoiLetters tender={tender} bidders={bidders.length > 1 ? bidders.filter(b => b.id === (activeBidder ?? bidders[0]?.id)) : bidders} forms={forms} token={token} canWrite={canWrite} /></>} firmCheck={(b) => <FirmDataCheck tender={tender} facts={firmFacts} bidder={bidders.length > 1 ? b : null} />} part={part} setPart={setPart} forms={forms} reqs={reqs} variants={variants} advanced={advanced} docs={docs} onDownloadDoc={downloadDoc} onRemoveDoc={removeDoc}
+          {bidderMode && thisBidder && !['details', 'team'].includes(bTab) && (
+            <SubmitStep key={thisBidder.id} view={bTab} gaps={bSteps.gaps || []} onStep={toBStep}
+              tender={tender} token={token} onReloadDocs={() => loadDocs(tender.id)} canWrite={canWrite} busy={busy} activeBidder={thisBidder.id} setActiveBidder={setActiveBidder}
+              onDownloadPack={downloadPack} onLettersPdf={lettersPdf} onCombinedPdf={combinedPdf} onCvsPdf={cvsPdf}
+              history={bTab === 'submit' ? <TenderHistory events={events} /> : null}
+              formsPack={<><FormsPack forms={forms} canWrite={canWrite} onChange={changeForm} /><EoiLetters tender={tender} bidders={[thisBidder]} forms={forms} token={token} canWrite={canWrite} /></>}
+              firmCheck={(b) => <FirmDataCheck tender={tender} facts={firmFacts} bidder={bidders.length > 1 ? b : null} />}
+              part={part} setPart={setPart} forms={forms} reqs={reqs} variants={variants} advanced={advanced} docs={docs} onDownloadDoc={downloadDoc} onRemoveDoc={removeDoc}
               docFamily={docFamily || defaultFamilyFor(tender.stage)} setDocFamily={setDocFamily}
               onPrepareReport={onPrepareReport} onMakeCVs={makeCVs} onSetBidderStatus={setBidderStatus}
               onAdvance={advance} onOpenStage={openStage} onSaveVariant={saveVariant} footer={footer} />

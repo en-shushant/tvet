@@ -202,7 +202,7 @@ async function plugin(fastify, opts) {
     const key = String(request.body?.key ?? '');
     if (!/^(poa|sdBlacklist|sdConflict|sdTor|conduct)(:jv)?$/.test(key)) return reply.code(400).send({ error: 'Unknown letter' });
     if (!(await canWriteInstitutes(request.user, [request.params.id]))) return reply.code(403).send({ error: 'You are not assigned to this firm.' });
-    const body = String(request.body?.body ?? '').slice(0, 8000).trim();
+    const body = String(request.body?.body ?? '').slice(0, 20000).trim();
     const subject = String(request.body?.subject ?? '').slice(0, 300).trim();
     const { rows } = body
       ? await pool.query(`UPDATE institutes SET letter_templates = COALESCE(letter_templates,'{}'::jsonb) || jsonb_build_object($1::text, jsonb_build_object('subject',$2::text,'body',$3::text)) WHERE id=$4 RETURNING id, letter_templates`, [key, subject, body, request.params.id])

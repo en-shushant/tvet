@@ -13,7 +13,7 @@ import { defaultFamilyFor } from '../reports/catalog.js';
 import { putTenderContext } from '../utils/tenderContext.js';
 import { STATUSES, STAGES, STATUS_TONE } from './tenders/common.js';
 import TenderWorkspace from './tenders/TenderWorkspace.jsx';
-import { stepFromSlug, stepSlug, tabFromSlug, tenderPath, bidderSlugs } from './tenders/addresses.js';
+import { stepFromSlug, stepSlug, tabFromSlug, bidderStepSlug, tenderPath, bidderSlugs } from './tenders/addresses.js';
 import CopyTender from './tenders/CopyTender.jsx';
 import Select from './ui/Select.jsx';
 
@@ -43,7 +43,7 @@ function groupBids(tenders) {
 
 /** What the address says about the open tender: /tenders/12, /tenders/12/notice, /tenders/12/bidders/wltti/documents, /tenders/new (and the older numbered and open-12-3 forms). */
 function tenderRoute() {
-  const [screen, a = '', b, c, d] = currentPath().split('/');
+  const [screen, a = '', b, c, d, e] = currentPath().split('/');
   const none = { screen: true, open: null, step: null, bidder: null, tab: 'team' };
   if (screen !== 'tenders') return { ...none, screen: false };
   if (a === 'new') return { ...none, open: 'new' };
@@ -53,14 +53,14 @@ function tenderRoute() {
   if (!idPart) return none;
   const open = Number(idPart[1]);
   // A bidder's own page: /bidders/<name>[/documents[/<part>]]; the first numbered version, /bidder/<id>, still opens.
-  if ((b === 'bidders' || b === 'bidder') && c) return { ...none, open, bidder: c, tab: tabFromSlug(d) };
+  if ((b === 'bidders' || b === 'bidder') && c) return { ...none, open, bidder: c, tab: tabFromSlug(d, e) };
   const step = stepFromSlug(b);
   // The older /<step>/<bidder id>: Team and Documents are a bidder's page now.
   if ((step === 4 || step === 5) && /^\d+$/.test(c || '')) return { ...none, open, bidder: c, tab: step === 5 ? 'docs' : 'team' };
   return { ...none, open, step };
 }
 const tenderUrl = (id, step, bidder = null, tab = 'team', named = null) => id == null ? '/tenders' : id === 'new' ? '/tenders/new'
-  : bidder ? `${tenderPath(named || { id })}/bidders/${bidder}${tab === 'docs' ? '/documents' : tab === 'settings' ? '/settings' : ''}`
+  : bidder ? `${tenderPath(named || { id })}/bidders/${bidder}/${bidderStepSlug(tab)}`
   : `${tenderPath(named || { id })}${step ? `/${stepSlug(step)}` : ''}`;
 
 function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPool = true }) {

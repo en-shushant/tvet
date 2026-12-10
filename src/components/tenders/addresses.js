@@ -17,7 +17,31 @@ export const stepFromSlug = (seg) => {
   return i >= 0 ? i + 1 : null;
 };
 export const partFromSlug = (seg) => Object.keys(PART_URL).find(k => PART_URL[k] === seg || k === seg) || null;
-export const tabFromSlug = (seg) => (seg === 'documents' || seg === 'docs' ? 'docs' : seg === 'settings' ? 'settings' : 'team');
+/**
+ * A bidder's page is a run of steps: /tenders/6-x/bidders/wltti/<step>. The older addresses still open:
+ * /settings is Bid details, /documents[/<part>] is the step that part became, no step is the team.
+ */
+export const BIDDER_STEPS = [
+  { key: 'details', slug: 'details', label: 'Bid details' },
+  { key: 'cover', slug: 'cover-page', label: 'Cover page' },
+  { key: 'annex', slug: 'annex', label: 'Annex design' },
+  { key: 'letters', slug: 'letters', label: 'Letters' },
+  { key: 'team', slug: 'team', label: 'Team' },
+  { key: 'cvs', slug: 'cvs', label: 'CVs' },
+  { key: 'doc', slug: 'eoi-rfp', label: 'EOI / RFP' },
+  { key: 'review', slug: 'review', label: 'Review' },
+  { key: 'submit', slug: 'submit', label: 'Download and submit' },
+];
+const OLD_PART_STEP = { forms: 'letters', cvs: 'cvs', 'eoi-rfp': 'doc', doc: 'doc', pack: 'review' };
+export const tabFromSlug = (seg, sub) => {
+  const hit = BIDDER_STEPS.find(s => s.slug === seg || s.key === seg);
+  if (hit) return hit.key;
+  if (seg === 'settings') return 'details';
+  if (seg === 'documents' || seg === 'docs') return OLD_PART_STEP[sub] || 'letters';
+  return 'team';
+};
+/** The address segment for a step key (the old 'docs' and 'settings' included). */
+export const bidderStepSlug = (key) => (BIDDER_STEPS.find(s => s.key === key) || BIDDER_STEPS.find(s => s.key === (key === 'docs' ? 'letters' : key === 'settings' ? 'details' : 'team'))).slug;
 
 export const slugify = (s) => String(s || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 

@@ -4,13 +4,14 @@ import { Btn } from '../../md.jsx';
 import Select from '../ui/Select.jsx';
 import { api, normInst } from '../../utils/api.js';
 import { urlToDataUrl } from '../../utils/neaLetter.js';
-import { FIRM_FORMATS, DEFAULT_FORMAT, LETTER_KINDS, letterFor, lettersFor } from '../../utils/eoiLetters.js';
+import { FIRM_FORMATS, DEFAULT_FORMAT, LETTER_KINDS, letterFor, lettersFor, templatize, templateKey, addresseeParts, signersOf, withSignerEdits } from '../../utils/eoiLetters.js';
 import { buildLetterDocx } from '../../utils/eoiLettersDocx.js';
 import LetterEditor from './LetterEditor.jsx';
 import { adToBS, bsToAD, BS_MONTHS_EN, BS_DATA, BS_YEARS } from '../../constants/nepali.js';
 import { buildPackZip } from './packZip.js';
 import { letterPrintHTML, printDocument } from '../../utils/eoiLettersPrint.js';
 import { openPendingWindow, showHtml, printWhenReady } from '../../utils/safeWindow.js';
+import { toast } from '../ui/Feedback.jsx';
 
 /**
  * The POA, declarations and ethics letters for each bidder: worded from the notice and
@@ -60,7 +61,7 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
   const savedLetterDate = bidders.find(b => b.settings?.letterDate)?.settings.letterDate;
   useEffect(() => { if (savedLetterDate) setDate(savedLetterDate); }, [savedLetterDate]);
   const savedOf = (b, kind) => b.settings?.letters?.[kind];
-  const textOf = (b, kind) => edits[`${b.id}:${kind}`] || (savedOf(b, kind) ? { subject: savedOf(b, kind).subject, body: savedOf(b, kind).body } : letterFor(kind, tender, firmsOf(b)));
+  const textOf = (b, kind) => edits[`${b.id}:${kind}`] || (savedOf(b, kind) ? (({ subject, body, to, date, signers }) => ({ subject, body, to, date, signers }))(savedOf(b, kind)) : letterFor(kind, tender, firmsOf(b)));
   const approve = async (b, kind) => {
     setBusy(true); setErr('');
     try {
@@ -69,7 +70,25 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
       b.settings = r.settings;
       setEdits(x => { const n = { ...x }; delete n[`${b.id}:${kind}`]; return n; });
       bump(n => n + 1);
+      await keepAsStandard(b, kind, t);
     } catch (e) { setErr(e.message || 'Could not approve the letter.'); } finally { setBusy(false); }
+  };
+  /**
+   * An approved wording becomes that firm's standard (the lead firm's, for a joint letter): the next tender
+   * starts from it, with this bid's firm, notice and date turned back into fill-ins. Who the letter is
+   * addressed to, its date and its signatories belong to this bid and are not kept.
+   */
+  const keepAsStandard = async (b, kind, t) => {
+    const firms = firmsOf(b);
+    const lead = firms[0];
+    if (!lead?.id) return;
+    const key = templateKey(kind, firms);
+    const subject = templatize(t.subject, tender, firms), body = templatize(t.body, tender, firms);
+    try {
+      await api('PUT', `/institutes/${lead.id}/letter-templates`, { key, subject, body }, token);
+      setFirmRows(r => ({ ...r, [lead.id]: { ...r[lead.id], letterTemplates: { ...(r[lead.id]?.letterTemplates || {}), [key]: { subject, body } } } }));
+      toast(`Approved, and kept as ${lead.acronym || lead.name}’s standard wording.`);
+    } catch { toast('Approved for this bid. It could not be kept as the firm’s standard, because you are not assigned to that firm.'); }
   };
   const unapprove = async (b, kind) => {
     setBusy(true); setErr('');
@@ -157,6 +176,7 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
                         <label className="lt-label" htmlFor={`lt-s-${b.id}-${kind}`}>Subject</label>
                         <input id={`lt-s-${b.id}-${kind}`} className="tw-in" style={{ width: '100%' }} aria-label={`Subject of ${LETTER_KINDS[kind].name}`}
                           value={t.subject} onChange={e => setT({ subject: e.target.value })} />
+                        <LetterDetails t={t} setT={setT} tender={tender} kind={kind} firms={firms} date={date} dateBS={dateBS} disabled={!canWrite} />
                         <span className="lt-label">Wording</span>
                         <LetterEditor label={`Wording of ${LETTER_KINDS[kind].name}`} disabled={!canWrite} value={t.body} onChange={html => setT({ body: html })} />
                         <div className="lt-actions">
@@ -200,5 +220,51 @@ function BsPicker({ value, onChange }) {
         {Array.from({ length: days }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
       </Select>
     </span>
+  );
+}
+
+/**
+ * What a letter says beside its wording, each editable for this letter alone: who it is addressed to (name or
+ * title, office, address), its date, and who signs for each firm. Left alone, they follow the notice, the Letter
+ * date above and the firms; once changed they travel with the letter when it is approved.
+ */
+function LetterDetails({ t, setT, tender, kind, firms, date, dateBS, disabled }) {
+  const base = addresseeParts(tender);
+  const to = [0, 1, 2].map(i => (Array.isArray(t.to) && t.to.length ? (t.to[i] ?? '') : base[i]));
+  const setTo = (i, v) => { const n = [...to]; n[i] = v; setT({ to: n }); };
+  const signers = withSignerEdits(signersOf(kind, firms), t.signers);
+  const setSigner = (i, patch) => {
+    const n = signers.map(s => ({ name: s.name || '', designation: s.designation || '' }));
+    n[i] = { ...n[i], ...patch };
+    setT({ signers: n });
+  };
+  const shownDate = t.date || date;
+  const field = (label, value, onChange, ph) => (
+    <label style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+      <span className="lt-label">{label}</span>
+      <input className="tw-in" style={{ width: '100%' }} value={value || ''} placeholder={ph} disabled={disabled} onChange={e => onChange(e.target.value)} aria-label={label} />
+    </label>
+  );
+  return (
+    <details className="lt-details">
+      <summary className="lt-label" style={{ cursor: 'pointer' }}>Addressed to, date and signatories</summary>
+      <div style={{ display: 'grid', gap: 8, margin: '8px 0' }}>
+        {field('To: name or title', to[0], v => setTo(0, v), 'The Project Director')}
+        {field('To: client or office', to[1], v => setTo(1, v), 'Client name')}
+        {field('To: address', to[2], v => setTo(2, v), 'Office address')}
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span className="lt-label">Date of this letter</span>
+          {dateBS ? <BsPicker value={shownDate} onChange={v => setT({ date: v })} />
+            : <input type="date" className="tw-in" value={shownDate || ''} disabled={disabled} onChange={e => setT({ date: e.target.value })} aria-label="Date of this letter" />}
+          {t.date && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setT({ date: '' })}>Use the common date</button>}
+        </div>
+        {signers.map((s, i) => (
+          <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            {field(`Signatory${signers.length > 1 ? ` for ${s.firm}` : ''}`, s.name, v => setSigner(i, { name: v }), 'Name')}
+            {field('Designation', s.designation, v => setSigner(i, { designation: v }), 'Designation')}
+          </div>
+        ))}
+      </div>
+    </details>
   );
 }

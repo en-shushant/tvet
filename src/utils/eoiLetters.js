@@ -171,12 +171,24 @@ export function specimenOf(kind, firms = []) {
   return { name: f.signatory || '', designation: f.designation || '', sign: f.sign || null };
 }
 
-/** The recipient block, lines in order. */
-export function addressee(tender = {}) {
-  const clean = (v) => String(v || '').trim();
+const clean = (v) => String(v || '').trim();
+/** The recipient as three editable parts: who, which office, and where. */
+export function addresseeParts(tender = {}) {
   return [clean(tender.letter_to_title) || 'The Project Director',
     clean(tender.letter_to_office) || clean(tender.client_full_name) || clean(tender.client_name_manual),
-    clean(tender.office_address)].filter(Boolean);
+    clean(tender.office_address)];
+}
+/** The recipient block, lines in order. A letter may carry its own (`to`), which replaces the notice's. */
+export function addressee(tender = {}, own = null) {
+  const mine = Array.isArray(own) ? own.map(clean).filter(Boolean) : [];
+  return mine.length ? mine : addresseeParts(tender).filter(Boolean);
+}
+/** The signers with any names or designations typed for this letter laid over them, by position. */
+export function withSignerEdits(signers = [], edits = null) {
+  if (!Array.isArray(edits)) return signers;
+  return signers.map((s, i) => ({ ...s,
+    name: edits[i] && edits[i].name !== undefined && edits[i].name !== null ? String(edits[i].name) : s.name,
+    designation: edits[i] && edits[i].designation !== undefined && edits[i].designation !== null ? String(edits[i].designation) : s.designation }));
 }
 
 /** The text split into things a document draws: paragraphs and bullet lists. */

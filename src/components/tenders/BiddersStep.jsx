@@ -17,7 +17,7 @@ export default function BiddersStep({ tender, institutes, busy, onAddBidder, onR
     <>
       <h2 className="tw-panel-title">Who is bidding</h2>
       <p className="tw-panel-lede">
-        Each bidder has its own page for its team and its documents; open it from here once it is added. Tick one firm to bid alone, or
+        Each bidder has its own page that takes it from bid details to submission; open it from here once it is added. Tick one firm to bid alone, or
         several to bid together as a joint venture.
         {tender.association_allowed === false && (
           <strong style={{ color: 'var(--amber)' }}> This notice does not allow consultants to associate.</strong>
@@ -40,8 +40,7 @@ export default function BiddersStep({ tender, institutes, busy, onAddBidder, onR
                   </div>
                 </div>
                 {onOpenBidder && <>
-                  <Btn className="btn btn-secondary btn-sm" onClick={() => onOpenBidder(b, 'team')}>Team →</Btn>
-                  <Btn className="btn btn-secondary btn-sm" onClick={() => onOpenBidder(b, 'docs')}>Documents →</Btn>
+                  <Btn className="btn btn-secondary btn-sm" onClick={() => onOpenBidder(b, 'details')}>Prepare bid →</Btn>
                 </>}
                 <button type="button" className="tw-x" disabled={busy}
                   aria-label={`Remove ${b.display_name}`} onClick={() => onRemoveBidder(b)}>

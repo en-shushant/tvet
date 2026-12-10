@@ -1,6 +1,6 @@
 import { esc } from '../reports/helpers.js';
 import { blocksOf, toHtml } from './letterRich.js';
-import { FIRM_FORMATS, DEFAULT_FORMAT, letterDate, addressee, parseBody, signersOf, specimenOf, fontOf, sizeOfFirm } from './eoiLetters.js';
+import { FIRM_FORMATS, DEFAULT_FORMAT, letterDate, addressee, parseBody, signersOf, withSignerEdits, specimenOf, fontOf, sizeOfFirm } from './eoiLetters.js';
 
 const mmOf = (v, d) => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
 
@@ -14,10 +14,10 @@ export function letterPrintHTML({ letter, tender, firms, date, dateBS = false, s
   const fmt = FIRM_FORMATS[lead.letterFormat] || FIRM_FORMATS[DEFAULT_FORMAT];
   const head = fmt !== FIRM_FORMATS.plain && lead.letterhead;
   const top = head ? mmOf(lead.letterTopMargin, 45) : 25, bottom = head ? mmOf(lead.letterBottomPadding, 30) : 22, lr = head ? mmOf(lead.letterLrPadding, 20) : 22;
-  const when = letterDate(date, fmt.dateStyle, dateBS);
-  const to = addressee(tender);
+  const when = letterDate(letter.date || date, fmt.dateStyle, dateBS);
+  const to = addressee(tender, letter.to);
   const body = toHtml(blocksOf(letter.body));
-  const signers = signersOf(letter.kind, firms);
+  const signers = withSignerEdits(signersOf(letter.kind, firms), letter.signers);
   const cols = signers.map(s => `<td>
       <p class="u"><b>For and on behalf of</b></p><p><b>${esc(s.firm)}</b></p>
       <div class="marks">${sign && s.sign ? `<img class="sg" src="${esc(s.sign)}" alt="Signature">` : ''}${stamp && s.stamp ? `<img class="st" src="${esc(s.stamp)}" alt="Stamp">` : ''}</div>

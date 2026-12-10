@@ -61,7 +61,11 @@ export default function TenderSeparators({ bidder, lead, tender, token }) {
       const body = { theme, style, numbering, titles, assignment, showFirm, showAssignment };
       await api('PUT', `/tenders/${tender.id}/bidders/${bidder.id}/separators`, body, token);
       Object.assign(bidder, { separators: body });   // so it is still there when the step is reopened
-      setSaved(true); setMsg('Saved with this bidder’s EOI.');
+      setSaved(true);
+      // The finished design is also the lead firm's standard, so the next tender starts from it.
+      let kept = false;
+      if (lead?.institute_id) { try { await api('PUT', `/institutes/${lead.institute_id}/separators`, body, token); kept = true; } catch { /* not assigned to the firm */ } }
+      setMsg(kept ? `Saved with this bidder’s ${tender?.stage || 'EOI'}, and kept as ${lead?.acronym || lead?.name}’s standard design.` : `Saved with this bidder’s ${tender?.stage || 'EOI'}.`);
     } catch (e) { setMsg(e.message || 'Could not save.'); }
   };
   const word = async () => {

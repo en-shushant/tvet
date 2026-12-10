@@ -74,7 +74,7 @@ async function mount() {
   await flush(); await flush(); await flush();
 }
 const click = async (el) => { await act(async () => { el.click(); }); await flush(); await flush(); };
-const openPart = (re) => click([...container.querySelectorAll('[aria-label="Parts of this bidder’s documents"] button')].find(b => re.test(b.textContent)));
+const openPart = (re) => click([...container.querySelectorAll('.bs-step')].find(b => re.test(b.textContent)));
 const buttons = (text) => [...container.querySelectorAll('button, [role=button], [data-md]')].filter(b => b.textContent.trim() === text);
 
 beforeEach(() => { savedDocs = []; });
@@ -93,7 +93,7 @@ describe('the list and its figures', () => {
 // Team and Documents are a bidder's own page, opened from the Bidders step.
 const openBidderDocs = async () => {
   await click([...container.querySelectorAll('.tw-rail .tw-step')].find(b => /Bidders/.test(b.textContent)));
-  await click([...container.querySelectorAll('.tw-bidder-head > *')].find(b => /Documents →/.test(b.textContent)));
+  await click([...container.querySelectorAll('.tw-bidder-head > *')].find(b => /Prepare bid →/.test(b.textContent)));
 };
 
 describe('opening a tender', () => {
@@ -198,22 +198,21 @@ describe('the summary above every step, and the saved EOI', () => {
       await mount();
       await click(buttons('Open')[0]);
       await openBidderDocs();
-      expect(window.location.pathname).toMatch(/^\/tenders\/1-skill-training-budhanilkantha\/bidders\/wltti\/documents/);
+      expect(window.location.pathname).toMatch(/^\/tenders\/1-skill-training-budhanilkantha\/bidders\/wltti\/details/);
       expect(container.querySelector('.tw-rail')).toBeNull();
       expect(container.querySelector('.tw-title').textContent).toBe('WLTTI');
-      expect(container.querySelectorAll('.tw-bidder')).toHaveLength(1);
+      expect(container.querySelectorAll('.bs-step')).toHaveLength(9);
       expect(container.textContent).toContain('Generate all');
       await click(container.querySelector('.tw-back'));
       await click(container.querySelector('.tw-summary-head .tw-link'));   // away from the overview the summary is one line
       await click([...container.querySelectorAll('.tw-summary .tw-link')].find(b => /More detail/.test(b.textContent)));
       const lines = [...container.querySelectorAll('.tw-bidder-lines li')];
       await click(lines[1].querySelector('button'));
-      expect(window.location.pathname).toMatch(/^\/tenders\/1-skill-training-budhanilkantha\/bidders\/chra-ic-jv\/documents/);
+      expect(window.location.pathname).toMatch(/^\/tenders\/1-skill-training-budhanilkantha\/bidders\/chra-ic-jv\/letters/);
       expect(container.querySelector('.tw-title').textContent).toBe('CHRA + IC (JV)');
-      expect(container.querySelector('.tw-bidder').textContent).toContain('Joint venture led by CHRA');
-      expect(container.querySelector('.tw-bidder').textContent).toContain('of 4 done');
+      expect(container.querySelector('.tw-head').textContent).toContain('joint venture: CHRA + IC');
       await openPart(/EOI/);
-      expect(window.location.pathname).toBe('/tenders/1-skill-training-budhanilkantha/bidders/chra-ic-jv/documents/eoi-rfp');
+      expect(window.location.pathname).toBe('/tenders/1-skill-training-budhanilkantha/bidders/chra-ic-jv/eoi-rfp');
       expect(container.textContent).toContain('The RFP opens once this bidder is marked Shortlisted');
     } finally { list[0].bidders = was; }
   });
@@ -231,7 +230,7 @@ describe('the summary above every step, and the saved EOI', () => {
       expect(lines[1].textContent).toContain('CHRA + IC (JV)');
       expect(lines[1].textContent).toContain('of 4 done');
       await click(lines[1].querySelector('button'));
-      expect(window.location.pathname).toMatch(/^\/tenders\/1-skill-training-budhanilkantha\/bidders\/chra-ic-jv\/documents/);
+      expect(window.location.pathname).toMatch(/^\/tenders\/1-skill-training-budhanilkantha\/bidders\/chra-ic-jv\/letters/);
     } finally { list[0].bidders = was; }
   });
 });

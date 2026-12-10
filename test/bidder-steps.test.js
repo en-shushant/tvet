@@ -1,0 +1,82 @@
+import { describe, it, expect } from 'vitest';
+import { bidderSteps } from '../src/components/tenders/bidderFlow.js';
+import { tabFromSlug, bidderStepSlug } from '../src/components/tenders/addresses.js';
+import { addressee, withSignerEdits, addresseeParts } from '../src/utils/eoiLetters.js';
+
+const bidder = (over = {}) => ({ id: 7, firms: [{ institute_id: 1, name: 'WLTTI' }], settings: {}, status: 'Preparing', ...over });
+const tender = (over = {}) => ({ id: 1, stage: 'EOI', positions: [], people: [], ...over });
+const keys = (s) => s.map(x => x.key);
+
+describe('the steps of a bidder\'s page', () => {
+  it('runs in the order the work is done', () => {
+    expect(keys(bidderSteps(tender(), bidder()))).toEqual(['details', 'cover', 'annex', 'letters', 'team', 'cvs', 'doc', 'review', 'submit']);
+  });
+  it('asks for the signatory of a single firm but not of a joint venture', () => {
+    expect(bidderSteps(tender(), bidder()).gaps.some(g => g.step === 'details')).toBe(true);
+    const jv = bidder({ firms: [{ institute_id: 1, name: 'A' }, { institute_id: 2, name: 'B' }] });
+    expect(bidderSteps(tender(), jv).gaps.some(g => g.step === 'details')).toBe(false);
+  });
+  it('counts a letter as missing until it is approved', () => {
+    const forms = [{ form_key: 'attorney', enabled: true }];
+    const open = bidderSteps(tender(), bidder(), [], forms);
+    expect(open.gaps.map(g => g.text)).toContain('Power of attorney is not approved');
+    const done = bidderSteps(tender(), bidder({ settings: { letters: { poa: { body: 'x' } } } }), [], forms);
+    expect(done.gaps.map(g => g.text)).not.toContain('Power of attorney is not approved');
+  });
+  it('wants a saved CV for each person and the stage\'s document saved', () => {
+    const t = tender({ people: [{ bidder_id: 7 }, { bidder_id: 7 }] });
+    const docs = [{ bidder_id: 7, kind: 'CV' }, { bidder_id: 7, kind: 'EOI' }];
+    const s = bidderSteps(t, bidder(), docs, []);
+    expect(s.gaps.find(g => g.step === 'cvs').text).toBe('CVs saved for 1 of 2 people');
+    expect(s.gaps.some(g => g.step === 'doc')).toBe(false);
+  });
+  it('locks Download and submit until nothing is missing', () => {
+    const s = bidderSteps(tender(), bidder());
+    expect(s.find(x => x.key === 'submit').locked).toBe(true);
+    expect(s.find(x => x.key === 'review').done).toBe(false);
+  });
+  it('treats the cover page and annex design as optional', () => {
+    const s = bidderSteps(tender(), bidder());
+    expect(s.gaps.some(g => g.step === 'cover' || g.step === 'annex')).toBe(false);
+  });
+});
+
+describe('addresses of the steps', () => {
+  it('opens the older addresses at the step they became', () => {
+    expect(tabFromSlug('settings')).toBe('details');
+    expect(tabFromSlug('documents', 'forms')).toBe('letters');
+    expect(tabFromSlug('documents', 'eoi-rfp')).toBe('doc');
+    expect(tabFromSlug('documents', 'pack')).toBe('review');
+    expect(tabFromSlug(undefined)).toBe('team');
+    expect(tabFromSlug('cover-page')).toBe('cover');
+    expect(bidderStepSlug('doc')).toBe('eoi-rfp');
+    expect(bidderStepSlug('docs')).toBe('letters');
+  });
+});
+
+describe('what can be changed in a letter', () => {
+  const tdr = { client_full_name: 'Nepal Skill Board', office_address: 'Kathmandu' };
+  it('uses the notice\'s recipient until the letter has its own', () => {
+    expect(addresseeParts(tdr)).toEqual(['The Project Director', 'Nepal Skill Board', 'Kathmandu']);
+    expect(addressee(tdr, ['Chief Executive', 'The Board'])).toEqual(['Chief Executive', 'The Board']);
+    expect(addressee(tdr, [])).toEqual(['The Project Director', 'Nepal Skill Board', 'Kathmandu']);
+  });
+  it('lays typed signatory names over the firms\' own', () => {
+    const base = [{ firm: 'A', name: 'Ram', designation: 'MD' }, { firm: 'B', name: 'Sita', designation: 'CEO' }];
+    expect(withSignerEdits(base, [{ name: 'Hari', designation: '' }]).map(s => [s.name, s.designation])).toEqual([['Hari', ''], ['Sita', 'CEO']]);
+    expect(withSignerEdits(base, null)).toBe(base);
+  });
+});
+
+import { combinePrint } from '../src/components/tenders/bidderPdf.js';
+describe('one PDF from several print documents', () => {
+  it('keeps the first document\'s page margin and gives the letters a page of their own', () => {
+    const cv = '<html><head><style>@page { size: A4; margin: 16mm; } .cv{color:red}</style></head><body><section class="cv">CV</section></body></html>';
+    const lt = '<html><head><style>@page{size:A4;margin:0}.lt{width:210mm}</style></head><body><section class="lt">Letter</section></body></html>';
+    const out = combinePrint([cv, lt]);
+    expect(out.match(/margin: 16mm/g)).toHaveLength(1);
+    expect(out).not.toContain('margin:0}.lt{width');
+    expect(out).toContain('page:bundle-letter');
+    expect(out.indexOf('CV')).toBeLessThan(out.indexOf('Letter'));
+  });
+});

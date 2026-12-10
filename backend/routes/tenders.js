@@ -604,7 +604,12 @@ async function plugin(fastify, opts) {
     const subject = String(request.body?.subject ?? '').trim().slice(0, 300);
     const body = String(request.body?.body ?? '').slice(0, 20000);
     if (!body.trim()) return reply.code(400).send({ error: 'The letter has no wording to approve' });
-    const entry = { subject, body, approvedAt: new Date().toISOString(), approvedBy: request.user?.id ?? null };
+    const str = (v, n) => String(v ?? '').trim().slice(0, n);
+    const to = Array.isArray(request.body?.to) ? request.body.to.slice(0, 8).map(x => str(x, 200)).filter(Boolean) : [];
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(request.body?.date || '')) ? String(request.body.date) : '';
+    const signers = Array.isArray(request.body?.signers)
+      ? request.body.signers.slice(0, 10).map(s => ({ name: str(s?.name, 120), designation: str(s?.designation, 120) })) : [];
+    const entry = { subject, body, ...(to.length ? { to } : {}), ...(date ? { date } : {}), ...(signers.length ? { signers } : {}), approvedAt: new Date().toISOString(), approvedBy: request.user?.id ?? null };
     const { rows } = await pool.query(
       `UPDATE tender_bidders SET settings = jsonb_set(COALESCE(settings,'{}'::jsonb), '{letters}',
          COALESCE(settings->'letters','{}'::jsonb) || jsonb_build_object($1::text, $2::jsonb), true)

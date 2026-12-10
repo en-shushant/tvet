@@ -1,5 +1,5 @@
 import { blocksOf } from './letterRich.js';
-import { FIRM_FORMATS, DEFAULT_FORMAT, letterDate, addressee, parseBody, signersOf, specimenOf, fontOf, sizeOfFirm } from './eoiLetters.js';
+import { FIRM_FORMATS, DEFAULT_FORMAT, letterDate, addressee, parseBody, signersOf, withSignerEdits, specimenOf, fontOf, sizeOfFirm } from './eoiLetters.js';
 
 /** A data URL as bytes, type and natural size, so it can sit in a Word file at the right proportions. */
 async function imageOf(dataUrl) {
@@ -57,9 +57,9 @@ export async function buildLetterDocx({ letter, tender, firms, date, dateBS = fa
     : { top: 1440, bottom: 1300, left: 1300, right: 1300 };
 
   const out = [];
-  const when = letterDate(date, fmt.dateStyle, dateBS);
+  const when = letterDate(letter.date || date, fmt.dateStyle, dateBS);
   if (when) out.push(para([run(`Date: ${when}`, { bold: true })], { alignment: AlignmentType.RIGHT }));
-  const to = addressee(tender);
+  const to = addressee(tender, letter.to);
   out.push(para([run(fmt.toComma ? 'To,' : 'To', { italics: fmt.toItalic })], { spacing: { after: 0 } }));
   to.forEach(l => out.push(para([run(l, { italics: fmt.toItalic })], { spacing: { after: 0 } })));
   out.push(para([run('')]));
@@ -87,7 +87,7 @@ export async function buildLetterDocx({ letter, tender, firms, date, dateBS = fa
     out.push(para([run(sp.designation || '', { bold: true })], { spacing: { after: 120 } }));
   }
   // Signature columns: each firm signs for itself, with its own signature and seal.
-  const signers = signersOf(letter.kind, firms);
+  const signers = withSignerEdits(signersOf(letter.kind, firms), letter.signers);
   const cols = Math.max(1, signers.length);
   const total = 11906 - margins.left - margins.right, w = Math.floor(total / cols);
   const none = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };

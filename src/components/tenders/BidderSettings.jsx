@@ -40,7 +40,7 @@ export default function BidderSettings({ tender, bidder, token, canWrite, footer
   return (
     <div className="tw-panel jx">
       <h2 className="tw-panel-title">Bid settings</h2>
-      <p className="tw-panel-lede">What is particular to {bidder.display_name} on this bid. The letters on the Documents tab start from these.</p>
+      <p className="tw-panel-lede">What is particular to {bidder.display_name} on this bid. The letters start from these.</p>
       {err && <div role="alert" style={{ color: 'var(--error)', fontSize: 13, marginBottom: 10 }}>{err}</div>}
 
       <div className="tw-section-head"><span className="tw-section-title">Who signs</span></div>

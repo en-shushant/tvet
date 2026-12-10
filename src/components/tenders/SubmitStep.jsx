@@ -7,6 +7,7 @@ import Select from '../ui/Select.jsx';
 import { CV_FORMATS } from '../../reports/cv.jsx';
 import { todayISO, formatCvDate } from '../../reports/cvDate.js';
 import { bidderParts, partsDone } from './bidderFlow.js';
+import { BIDDER_STEPS } from './addresses.js';
 import { submitProblems, packFigures } from './pack.js';
 import CvPeople from './CvPeople.jsx';
 import TenderCover from './TenderCover.jsx';
@@ -53,7 +54,8 @@ function SavedDocs({ docs, bidderId, kind, onDownload, onRemove }) {
 export default function SubmitStep({ tender, token, busy, variants, advanced = false, docFamily, setDocFamily,
                                      onPrepareReport, onMakeCVs, onSetBidderStatus, docs = [], onDownloadDoc, onRemoveDoc,
                                      onAdvance, onOpenStage, onSaveVariant, onReloadDocs, canWrite, footer, formsPack, history, onDownloadPack,
-                                     activeBidder, setActiveBidder, part, setPart, forms = [], reqs = [], firmCheck }) {
+                                     activeBidder, setActiveBidder, part, setPart, forms = [], reqs = [], firmCheck,
+                                     view = null, gaps = [], onStep, onLettersPdf, onCombinedPdf, onCvsPdf }) {
   const bidders = tender.bidders || [];
   const isEOI = tender.stage === 'EOI';
   const shortlisted = bidders.filter(b => b.status === 'Shortlisted');
@@ -89,18 +91,19 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
 
   return (
     <div className="jx jx-docs">
-      <h2 className="tw-panel-title">Submit</h2>
+      <h2 className="tw-panel-title">{view ? (BIDDER_STEPS.find(x => x.key === view)?.label || 'Submit') : 'Submit'}</h2>
       {shownBidders.map(b => {
         const lead = leadOf(b);
         const n = cvCount(b);
         const parts = bidderParts(tender, b, docs, forms);
         // Opens on the first part still to do, unless one was chosen (or is in the address).
         const firstOpen = parts.find(x => !x.done && (x.key !== 'forms' || packFigures(forms, []).formsOn > 0))?.key || 'pack';
-        const here = parts.some(x => x.key === part) ? part : firstOpen;
+        const VIEW_PART = { letters: 'forms', cvs: 'cvs', doc: 'doc', cover: 'cover', annex: 'annex', review: 'review', submit: 'submit' };
+        const here = view ? VIEW_PART[view] : (parts.some(x => x.key === part) ? part : firstOpen);
         const stageSaved = docs.some(d => d.bidder_id === b.id && d.kind === tender.stage);
         return (
           <div key={b.id} className="tw-bidder">
-            <div className="tw-bidder-head">
+            {!view && <div className="tw-bidder-head">
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="tw-bidder-name">{b.display_name}</div>
                 <div className="tw-bidder-firms">
@@ -113,18 +116,20 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
                 onChange={e => onSetBidderStatus(b, e.target.value)}>
                 {BIDDER_STATUSES.map(st => <option key={st} value={st}>{st}</option>)}
               </Select>
-            </div>
+            </div>}
 
-            <div className="tw-seg jx-parts" role="group" aria-label="Parts of this bidder’s documents">
+            {!view && <div className="tw-seg jx-parts" role="group" aria-label="Parts of this bidder’s documents">
               {parts.map(x => (
                 <button key={x.key} type="button" aria-pressed={x.key === here} onClick={() => setPart?.(x.key)}>
                   {x.done && <span className="material-icons-round" aria-hidden="true" style={{ fontSize: 14, marginRight: 4 }}>check</span>}
                   {x.label}<span className="tw-seg-n">{x.summary}</span>
                 </button>
               ))}
-            </div>
+            </div>}
 
             {here === 'forms' && formsPack}
+            {here === 'cover' && <TenderCover tender={tender} bidder={b} token={token} canWrite={canWrite !== false} />}
+            {here === 'annex' && <TenderSeparators bidder={b} lead={lead} tender={tender} token={token} />}
 
             {here === 'cvs' && (
               <>
@@ -211,8 +216,93 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
                   <Btn className="btn btn-secondary btn-sm" onClick={() => onPrepareReport(tender, tender.stage, b, 'detailed')}>Detailed experience</Btn>
                   <Btn className="btn btn-secondary btn-sm" onClick={() => onPrepareReport(tender, tender.stage, b, 'firmwise')}>Firm-wise summary</Btn>
                 </div>
-                <TenderCover tender={tender} bidder={b} token={token} canWrite={canWrite !== false} />
-                <TenderSeparators bidder={b} lead={lead} tender={tender} token={token} />
+                {!view && <TenderCover tender={tender} bidder={b} token={token} canWrite={canWrite !== false} />}
+                {!view && <TenderSeparators bidder={b} lead={lead} tender={tender} token={token} />}
+              </>
+            )}
+
+            {here === 'review' && (
+              <>
+                <h3 className="tw-section-title" style={{ margin: '4px 0 8px' }}>What is still missing for {b.display_name}</h3>
+                {gaps.length === 0
+                  ? <p className="tw-hint" style={{ margin: '4px 0 12px' }}>Nothing is missing. Everything this bid needs is ready: open Download and submit.</p>
+                  : (
+                    <ul className="lt-gaps" style={{ listStyle: 'none', margin: '0 0 12px', padding: 0 }}>
+                      {gaps.map((g, i) => (
+                        <li key={`${g.step}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: i ? '1px solid var(--border)' : 0 }}>
+                          <span className="material-icons-round" aria-hidden="true" style={{ color: 'var(--amber)', fontSize: 18 }}>error_outline</span>
+                          <span style={{ flex: 1 }}>{g.text}</span>
+                          <span className="tw-hint">{g.label}</span>
+                          <Btn className="btn btn-secondary btn-sm" onClick={() => onStep?.(g.step)}>Fix →</Btn>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                {typeof firmCheck === 'function' ? firmCheck(b) : firmCheck}
+              </>
+            )}
+
+            {here === 'submit' && (
+              <>
+                <h3 className="tw-section-title" style={{ margin: '4px 0 8px' }}>Download</h3>
+                <div className="tw-doc">
+                  <span className="tw-doc-name">Everything, one zip</span>
+                  <span className="tw-doc-what">The CVs and the saved {tender.stage} as separate files, with a note of where each form stands.</span>
+                  <Btn className="btn btn-primary btn-sm" disabled={busy} onClick={() => onDownloadPack(b)}>Download zip</Btn>
+                </div>
+                <div className="tw-doc">
+                  <span className="tw-doc-name">Everything, one PDF</span>
+                  <span className="tw-doc-what">The letters and the CVs together. The {tender.stage} is a Word file and stays out of the PDF; it is in the zip.</span>
+                  <Btn className="btn btn-primary btn-sm" disabled={busy} onClick={() => onCombinedPdf?.(b, { date: dateOf(b), style: cvDateStyle })}>Open as PDF</Btn>
+                </div>
+                <div className="tw-section-head" style={{ marginTop: 14 }}><span className="tw-section-title">One file for each type</span></div>
+                <div className="tw-doc">
+                  <span className="tw-doc-name">CVs</span>
+                  <span className="tw-doc-what">With the experience letters, as the Team step set them.</span>
+                  <Btn className="btn btn-secondary btn-sm" disabled={busy || !n} onClick={() => onCvsPdf?.(b, { date: dateOf(b), style: cvDateStyle })}>PDF</Btn>
+                  <Btn className="btn btn-secondary btn-sm" disabled={busy || !n} onClick={() => onMakeCVs(b, 'word', !noLetters[b.id], { date: dateOf(b), style: cvDateStyle })}>Word</Btn>
+                </div>
+                <div className="tw-doc">
+                  <span className="tw-doc-name">Letters</span>
+                  <span className="tw-doc-what">Every approved letter in one PDF. Word versions are on the Letters step.</span>
+                  <Btn className="btn btn-secondary btn-sm" disabled={busy} onClick={() => onLettersPdf?.(b)}>PDF</Btn>
+                </div>
+                <SavedDocs docs={docs} bidderId={b.id} kind={tender.stage} onDownload={onDownloadDoc} onRemove={onRemoveDoc} />
+
+                <h3 className="tw-section-title" style={{ margin: '18px 0 8px' }}>Submit</h3>
+                <div className="tw-doc">
+                  <span className="tw-doc-name">Result</span>
+                  <span className="tw-doc-what">{b.status && b.status !== 'Preparing' ? `Marked ${b.status}.` : 'Mark it submitted once the pack has gone out.'}</span>
+                  {(!b.status || b.status === 'Preparing') && (
+                    <Btn className="btn btn-primary btn-sm" disabled={busy} onClick={() => onSetBidderStatus(b, 'Submitted')}>Mark as submitted</Btn>
+                  )}
+                  <Select className="tw-in" style={{ width: 'auto', minWidth: 150 }} aria-label={`Result for ${b.display_name}`}
+                    value={b.status || 'Preparing'} disabled={busy} onChange={e => onSetBidderStatus(b, e.target.value)}>
+                    {BIDDER_STATUSES.map(st => <option key={st} value={st}>{st}</option>)}
+                  </Select>
+                </div>
+                {isEOI && (
+                  <section className="tw-section" style={{ marginTop: 20 }}>
+                    <div className="tw-section-head">
+                      <h3 className="tw-section-title">After the shortlist</h3>
+                      <span className="tw-hint">All bidders of this tender, not only {b.display_name}</span>
+                    </div>
+                    {tender.led_to?.length > 0 ? (
+                      <div className="tw-hint" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                        This EOI has already gone to RFP.
+                        {tender.led_to.map(c => (
+                          <Btn key={c.id} className="btn btn-secondary btn-sm" onClick={() => onOpenStage(c.id)}>Open the {c.stage} →</Btn>
+                        ))}
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+                        <Btn className="btn btn-primary btn-sm" disabled={busy || !shortlisted.length} onClick={onAdvance}>
+                          {shortlisted.length ? `Take ${shortlisted.length === 1 ? shortlisted[0].display_name : `the ${shortlisted.length} shortlisted bidders`} to RFP →` : 'Take the shortlisted bidders to RFP →'}</Btn>
+                        <span className="tw-hint">{shortlisted.length ? 'Creates the RFP stage with the same notice, trades, posts and teams. The EOI stays as submitted.' : 'Mark a bidder Shortlisted first.'}</span>
+                      </div>
+                    )}
+                  </section>
+                )}
               </>
             )}
 
