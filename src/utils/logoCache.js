@@ -3,7 +3,12 @@ import { useState, useEffect } from 'react';
 const CACHE_NAME = 'tvet-logos-v1';
 const _mem = new Map(); // url → objectURL (in-memory for the session)
 
+// Only web addresses go through the Cache API. An embedded image (data:) needs no caching, and a very large
+// one (over ~2 MB, longer than a browser keeps as an address) is answered with another logo's entry.
+const isWebUrl = (u) => /^https?:\/\//i.test(String(u || ''));
+
 async function fetchAndCache(url) {
+  if (!isWebUrl(url)) return url;
   try {
     const cache = await caches.open(CACHE_NAME);
     let response = await cache.match(url);
@@ -45,7 +50,7 @@ export function useCachedLogo(url) {
  */
 export function preloadLogos(urls) {
   if (!('caches' in window)) return;
-  const unique = [...new Set(urls.filter(Boolean))];
+  const unique = [...new Set(urls.filter(isWebUrl))];
   unique.forEach((url, i) => {
     setTimeout(() => { if (!_mem.has(url)) fetchAndCache(url); }, i * 60);
   });
