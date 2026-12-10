@@ -1,5 +1,5 @@
 import { esc } from './helpers.js';
-import { coverThemeOf, coverSvg } from './coverDesign.js';
+import { coverThemeOf, coverSvg, styleOf } from './coverDesign.js';
 
 /**
  * The cover page of a submission: who it goes to, what for, who from, and when.
@@ -42,7 +42,8 @@ export function coverModel(firms = [], opts = {}) {
   const c = opts.cover || {};
   const assets = c.assets || {};
   const lead = firms[0]?.inst || {};
-  const theme = coverThemeOf(lead);
+  // The firm's own look, with whatever was chosen for this bid laid over it.
+  const theme = coverThemeOf(c.design ? { ...lead, coverStyle: { ...styleOf(lead), ...c.design } } : lead);
   const isJv = firms.length > 1;
   const names = firms.map(f => clean(f.inst?.name)).filter(Boolean);
 

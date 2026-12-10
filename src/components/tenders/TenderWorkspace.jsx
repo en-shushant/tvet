@@ -23,6 +23,7 @@ import EoiLetters from './EoiLetters.jsx';
 import TenderHistory from './TenderHistory.jsx';
 import { bidderParts, partsDone, PART_KEYS, bidderSteps } from './bidderFlow.js';
 import { letterSections, lettersHTML, combinePrint } from './bidderPdf.js';
+import { fitSections } from '../../utils/eoiLettersPrint.js';
 import { stepSlug, bidderSlugs, bidderFromKey, partFromSlug, PART_URL, tenderPath, BIDDER_STEPS, bidderStepSlug, tabFromSlug } from './addresses.js';
 import { buildPackZip } from './packZip.js';
 import { submitProblems, packNote } from './pack.js';
@@ -337,7 +338,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
     try {
       const { sections } = await letterSections({ tender, bidder: b, forms, token });
       if (!sections.length) { w?.close(); setErr('This notice asks for no letters.'); return; }
-      if (w) { showHtml(w, lettersHTML(sections, `Letters - ${b.display_name}`)); printWhenReady(w); }
+      if (w) { showHtml(w, lettersHTML(sections, `Letters - ${b.display_name}`)); printWhenReady(w, 8000, fitSections); }
     } catch (e) { w?.close(); setErr(e.message || 'Could not build the letters.'); } finally { setBusy(false); }
   };
   const cvsPdf = (b, signing = { date: todayISO(), style: 'bs' }) => makeCVs(b, 'print', true, signing);
@@ -352,7 +353,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
       const { sections } = await letterSections({ tender, bidder: b, forms, token });
       if (sections.length) parts.push(lettersHTML(sections, 'Letters'));
       if (!parts.length) { w?.close(); setErr('There are no CVs or letters to put in a PDF yet.'); return; }
-      if (w) { showHtml(w, combinePrint(parts, `${b.display_name} - ${tender.stage}`)); printWhenReady(w); }
+      if (w) { showHtml(w, combinePrint(parts, `${b.display_name} - ${tender.stage}`)); printWhenReady(w, 8000, fitSections); }
       await logEvent(`Opened the ${tender.stage} PDF for ${b.display_name}`);
     } catch (e) { w?.close(); setErr(e.message || 'Could not build the PDF.'); } finally { setBusy(false); }
   };

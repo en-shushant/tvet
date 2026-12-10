@@ -55,10 +55,21 @@ export default function TenderCover({ tender, bidder, token, canWrite }) {
     return () => clearTimeout(t);
   }, [value]);
 
+  /** The design picked for this bid becomes the lead firm's own, so its next cover starts from it. */
+  const keepAsFirmDesign = async (design) => {
+    const lead = firms?.[0]?.inst;
+    if (!lead?.id) return '';
+    const style = { ...(typeof lead.coverStyle === 'string' ? JSON.parse(lead.coverStyle || '{}') : (lead.coverStyle || {})), ...design };
+    try {
+      await api('PUT', `/institutes/${lead.id}/cover-style`, { style }, token);
+      lead.coverStyle = style;
+      return `Kept as ${lead.acronym || lead.name}’s standard design.`;
+    } catch { return 'Could not keep it: you are not assigned to that firm.'; }
+  };
   if (!firms || !view) return null;
   return (
     <div style={{ margin: '10px 0' }}>
-      <CoverOptions value={value} onChange={setValue} firms={firms} tender={view} assets={assets} />
+      <CoverOptions value={value} onChange={setValue} firms={firms} tender={view} assets={assets} startOpen onKeepFirm={canWrite ? keepAsFirmDesign : null} />
     </div>
   );
 }

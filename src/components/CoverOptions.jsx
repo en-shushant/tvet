@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { coverSvg, COVER_LAYOUTS, COVER_PALETTES, COVER_FONTS, coverThemeOf, styleOf } from '../reports/coverDesign.js';
 import { COVER_KINDS, COVER_COPIES, coverModel, coverDocument, defaultKind, clientLinesOf } from '../reports/coverPage.js';
 
 const lbl = { fontSize: 12, fontWeight: 600, color: 'var(--text2)', display: 'block', marginBottom: 4 };
@@ -9,8 +10,9 @@ const box = { width: '100%', boxSizing: 'border-box', fontFamily: 'var(--font)',
  * marked, and the lines a notice adds (package, lot, trades). The look is the
  * lead firm's own — set where the firm is edited — and shown here as it will print.
  */
-export default function CoverOptions({ value, onChange, firms, tender, assets }) {
-  const [open, setOpen] = useState(false);
+export default function CoverOptions({ value, onChange, firms, tender, assets, onKeepFirm = null, startOpen = false }) {
+  const [open, setOpen] = useState(startOpen);
+  const [kept, setKept] = useState('');
   const v = value || {};
   const set = (patch) => onChange({ ...v, ...patch });
   const kind = COVER_KINDS.includes(v.kind) ? v.kind : defaultKind(tender?.stage);
@@ -21,6 +23,16 @@ export default function CoverOptions({ value, onChange, firms, tender, assets })
   const model = firms.length ? coverModel(firms, opts) : null;
   const t = model?.theme;
   const defaultClient = clientLinesOf(tender?.client).join('\n');
+  // The look: the lead firm's own, or what was picked for this bid (v.design).
+  const design = v.design || {};
+  const setDesign = (patch) => {
+    const next = { ...design, ...patch };
+    for (const k of Object.keys(next)) if (!next[k]) delete next[k];
+    set({ design: Object.keys(next).length ? next : undefined });
+  };
+  const own = firms[0]?.inst ? coverThemeOf(firms[0].inst) : null;
+  const shown = t || own;
+  const chip = (on) => ({ cursor: 'pointer', background: 'var(--bg)', fontFamily: 'var(--font)', padding: 4, textAlign: 'center', border: `2px solid ${on ? 'var(--primary, #1d4ed8)' : 'var(--border)'}`, borderRadius: 8 });
 
   return (
     <div style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius)' }}>
@@ -75,6 +87,43 @@ export default function CoverOptions({ value, onChange, firms, tender, assets })
                 <label style={lbl} htmlFor="cv-date">Date shown</label>
                 <input id="cv-date" style={box} value={v.date || ''} placeholder="This month, e.g. April 2026" onChange={e => set({ date: e.target.value })} />
               </div>
+              {shown && (
+                <div>
+                  <span style={lbl}>Design</span>
+                  <div role="group" aria-label="Cover page layout" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+                    <button type="button" style={{ ...chip(!design.layout), width: 70 }} aria-pressed={!design.layout} onClick={() => setDesign({ layout: '' })}>
+                      <div style={{ fontSize: 11, fontWeight: 600, padding: '22px 0 4px' }}>Firm’s own</div>
+                    </button>
+                    {COVER_LAYOUTS.map(l => (
+                      <button key={l.id} type="button" style={{ ...chip(design.layout === l.id), width: 70 }} aria-pressed={design.layout === l.id} aria-label={l.label} title={l.label} onClick={() => setDesign({ layout: l.id })}>
+                        <div style={{ width: 44, height: 62, margin: '0 auto', border: '1px solid var(--border)' }}
+                          dangerouslySetInnerHTML={{ __html: coverSvg({ ...shown, layout: l.id, watermark: false }).replace('<svg ', '<svg width="44" height="62" ') }} />
+                        <div style={{ fontSize: 9.5, marginTop: 3, lineHeight: 1.15 }}>{l.label}</div>
+                      </button>
+                    ))}
+                  </div>
+                  <div role="group" aria-label="Cover page colours" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
+                    <button type="button" style={{ ...chip(!design.palette), padding: '6px 10px', fontSize: 12 }} aria-pressed={!design.palette} onClick={() => setDesign({ palette: '' })}>Firm’s own</button>
+                    {COVER_PALETTES.map(p => (
+                      <button key={p.id} type="button" title={p.label} aria-label={p.label} aria-pressed={design.palette === p.id} style={chip(design.palette === p.id)} onClick={() => setDesign({ palette: p.id })}>
+                        <span style={{ display: 'flex', width: 34, height: 20, borderRadius: 4, overflow: 'hidden' }}><span style={{ flex: 1, background: p.bg }} /><span style={{ flex: 1, background: p.accent2 }} /></span>
+                      </button>
+                    ))}
+                  </div>
+                  <div role="group" aria-label="Cover page typeface" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <button type="button" style={{ ...chip(!design.font), padding: '5px 10px', fontSize: 12 }} aria-pressed={!design.font} onClick={() => setDesign({ font: '' })}>Firm’s own</button>
+                    {COVER_FONTS.map(f => (
+                      <button key={f.id} type="button" style={{ ...chip(design.font === f.id), padding: '5px 10px', fontSize: 13, fontFamily: f.css }} aria-pressed={design.font === f.id} onClick={() => setDesign({ font: f.id })}>{f.label}</button>
+                    ))}
+                  </div>
+                  {onKeepFirm && (
+                    <div style={{ marginTop: 8, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                      <button type="button" className="btn btn-secondary btn-sm" disabled={!v.design} onClick={async () => setKept(await onKeepFirm(design))}>Keep as {firms[0]?.inst?.acronym || firms[0]?.inst?.name || 'the firm'}’s standard design</button>
+                      {kept && <span className="input-hint" role="status">{kept}</span>}
+                    </div>
+                  )}
+                </div>
+              )}
               <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
                 <input type="checkbox" checked={!!notOpen && hasDeadline} disabled={!hasDeadline} onChange={e => set({ doNotOpen: e.target.checked })} />
                 “Do not open before” the submission deadline{hasDeadline ? '' : ' (the tender has no deadline set)'}
@@ -89,7 +138,7 @@ export default function CoverOptions({ value, onChange, firms, tender, assets })
                   style={{ width: 794, height: 1123, border: 0, transform: 'scale(.378)', transformOrigin: '0 0', pointerEvents: 'none' }} />
               </div>
               <div className="input-hint" style={{ marginTop: 6, maxWidth: 300 }}>
-                The look is {model.theme.layout === 'frame' ? 'a solid-colour frame' : `the ${model.theme.layout} layout`} chosen for {firms[0]?.inst?.name || 'the lead firm'}. Change it under the firm’s “Cover page design”.
+                {v.design ? 'The design picked for this bid.' : `The design is ${firms[0]?.inst?.name || 'the lead firm'}’s own.`}
               </div>
             </div>
           )}

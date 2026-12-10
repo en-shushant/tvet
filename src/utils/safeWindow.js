@@ -65,7 +65,7 @@ export function showHtml(win, html) {
 }
 
 /** Print a shown page once it and its pictures have loaded (or after a few seconds), so it never prints blank or hangs. */
-export function printWhenReady(win, maxMs = 8000) {
+export function printWhenReady(win, maxMs = 8000, prepare = null) {
   if (!win) return;
   const started = Date.now();
   const tick = () => {
@@ -73,7 +73,7 @@ export function printWhenReady(win, maxMs = 8000) {
       if (win.closed) return;
       const d = win.document;
       const ready = String(win.location.href).startsWith('blob:') && d.readyState === 'complete' && [...d.images].every(i => i.complete);
-      if (ready || Date.now() - started > maxMs) { win.focus?.(); win.print(); return; }
+      if (ready || Date.now() - started > maxMs) { try { prepare?.(d); } catch { /* print it as it is */ } win.focus?.(); win.print(); return; }
     } catch { /* not readable yet */ }
     setTimeout(tick, 200);
   };

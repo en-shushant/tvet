@@ -26,7 +26,7 @@ describe('printable letters', () => {
   const letter = { kind: 'poa', ...draftLetter('poa', tender, firms) };
   it('puts the letterhead behind every page and honours the signature and stamp switches', () => {
     const on = letterPrintHTML({ letter, tender, firms, date: '2026-12-08' });
-    expect(on).toContain('class="lh"'); expect(on).toContain('class="sg"'); expect(on).toContain('class="st"');
+    expect(on).toContain('repeat-y'); expect(on).toContain('class="sg"'); expect(on).toContain('class="st"');
     const off = letterPrintHTML({ letter, tender, firms, date: '2026-12-08', sign: false, stamp: false });
     expect(off).not.toContain('class="sg"'); expect(off).not.toContain('class="st"');
     expect(printDocument([on, off])).toContain('@page{size:A4;margin:0}');

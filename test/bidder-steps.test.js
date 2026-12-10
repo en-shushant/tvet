@@ -80,3 +80,35 @@ describe('one PDF from several print documents', () => {
     expect(out.indexOf('CV')).toBeLessThan(out.indexOf('Letter'));
   });
 });
+
+import { coverModel } from '../src/reports/coverPage.js';
+describe('the cover design picked for a bid', () => {
+  const firm = { inst: { id: 4, name: 'WLTTI' } };
+  it('lays the bid\'s choices over the firm\'s own look', () => {
+    const own = coverModel([firm], { tender: {} }).theme;
+    const picked = coverModel([firm], { tender: {}, cover: { design: { layout: 'plain', palette: 'navy', font: 'sans' } } }).theme;
+    expect([picked.layout, picked.palette, picked.font.id]).toEqual(['plain', 'navy', 'sans']);
+    expect(coverModel([firm], { tender: {}, cover: {} }).theme.layout).toBe(own.layout);
+  });
+  it('keeps the firm\'s own for anything not picked', () => {
+    const own = coverModel([firm], { tender: {} }).theme;
+    const t = coverModel([firm], { tender: {}, cover: { design: { palette: 'maroon' } } }).theme;
+    expect([t.layout, t.font.id]).toEqual([own.layout, own.font.id]);
+  });
+});
+
+import { fitSections, letterPrintHTML } from '../src/utils/eoiLettersPrint.js';
+describe('a letter fitting its letterhead', () => {
+  const firms = [{ id: 1, name: 'WLTTI', letterhead: 'data:image/png;base64,AAAA', letterTopMargin: 45, letterBottomPadding: 30 }];
+  const html = (body) => letterPrintHTML({ letter: { kind: 'conduct', subject: 'S', body }, tender: { title: 'T' }, firms, date: '2026-12-10' });
+  it('puts the letterhead behind the page, not as one picture on the first page only', () => {
+    const h = html('Hello');
+    expect(h).toContain('repeat-y');
+    expect(h).not.toContain('class="lh"');
+    expect(h).toContain('data-fit');
+  });
+  it('counts one page when nothing needs fitting', () => {
+    document.body.innerHTML = html('Short');
+    expect(fitSections(document)).toBe(1);
+  });
+});

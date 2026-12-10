@@ -360,7 +360,7 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
         );
       })}
 
-      {advanced && <details className="tw-more" style={{ marginTop: 10 }}>
+      {advanced && (!view || view === 'cvs') && <details className="tw-more" style={{ marginTop: 10 }}>
         <summary>CV wording library{library.length ? ` (${library.length})` : ''}</summary>
         <p className="tw-hint" style={{ marginTop: 0 }}>
           Each firm&apos;s own wording for the CV&apos;s &ldquo;Tasks assigned&rdquo;, &ldquo;Key

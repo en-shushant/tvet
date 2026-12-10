@@ -26,21 +26,21 @@ export function letterPrintHTML({ letter, tender, firms, date, dateBS = false, s
   const specimen = sp ? `<div class="sp"><p class="u"><b>Specimen signature of the attorney</b></p>
       <div class="marks">${sign && sp.sign ? `<img class="sg" src="${esc(sp.sign)}" alt="Specimen signature">` : '<div style="height:12mm"></div>'}</div>
       <p>------------------------</p><p>${esc(sp.name)}</p><p><b>${esc(sp.designation)}</b></p></div>` : '';
-  return `<section class="lt" style="font-family:'${fontOf(lead)}',${/^(Times|Cambria|Georgia|Book|Palatino|Garamond)/.test(fontOf(lead)) ? 'serif' : 'sans-serif'};font-size:${sizeOfFirm(lead)}pt">
-    ${head ? `<img class="lh" src="${esc(lead.letterhead)}" alt="">` : ''}
+  // The letterhead is the page's background, repeated down the page-high tile, so a letter that runs on to a
+  // second page has it there too. fitSections() shrinks a letter to one page, or counts its pages if it cannot.
+  return `<section class="lt" data-fit data-top="${top}" data-bottom="${bottom}" style="font-family:'${fontOf(lead)}',${/^(Times|Cambria|Georgia|Book|Palatino|Garamond)/.test(fontOf(lead)) ? 'serif' : 'sans-serif'};font-size:${sizeOfFirm(lead)}pt${head ? `;background:url('${esc(lead.letterhead)}') 0 0/210mm 297mm repeat-y` : ''}">
     <table class="frame"><thead><tr><td style="height:${top}mm"></td></tr></thead><tfoot><tr><td style="height:${bottom}mm"></td></tr></tfoot>
-    <tbody><tr><td style="padding:0 ${lr}mm">
+    <tbody><tr><td style="padding:0 ${lr}mm"><div class="fb"><div class="fi">
       ${when ? `<p class="r"><b>Date: ${esc(when)}</b></p>` : ''}
       <p class="t">${fmt.toComma ? 'To,' : 'To'}</p>${to.map(l => `<p class="t">${esc(l)}</p>`).join('')}
       <p class="sub" style="color:#${fmt.subjectColor}">Subject: ${esc(letter.subject)}</p>
       <p>Dear Sir/Madam,</p>${body}${specimen}
       <table class="sig"><tr>${cols}</tr></table>
-    </td></tr></tbody></table></section>`;
+    </div></div></td></tr></tbody></table></section>`;
 }
 
 const CSS = `@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .lt{position:relative;width:210mm;break-after:page}.lt:last-child{break-after:auto}
-.lh{position:absolute;left:0;top:0;width:210mm;height:297mm;z-index:-1}
 .frame{width:210mm;border-collapse:collapse}.frame td{padding:0}
 p{margin:0 0 7pt;line-height:1.4}.j{text-align:justify}.r{text-align:right}.t{margin:0;font-style:inherit}
 .sub{text-align:center;font-weight:bold;text-decoration:underline;margin:14pt 0 12pt}.h{font-weight:bold;margin:9pt 0 4pt}
@@ -51,4 +51,46 @@ ul{margin:0 0 7pt;padding-left:22pt}li{margin-bottom:4pt;text-align:justify;line
 /** A whole printable document of one or more letters. */
 export function printDocument(sections, title = 'Letters') {
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${CSS}</style></head><body>${sections.join('')}</body></html>`;
+}
+
+const PX = 96 / 25.4;
+const SMALLEST = 0.8;     // the writing is never shrunk below this; a longer letter takes a second page
+
+/**
+ * Make each letter in a printed document fit its letterhead. A letter that is too tall for the page is
+ * scaled down, to at most 80%; one that is still too long keeps its size and runs on to further pages, each
+ * with the letterhead behind it (the top and bottom margins repeat on every page). Works on a loaded
+ * document, so the opener calls it on the preview and on the print window before printing.
+ * Returns the number of pages the document needs.
+ */
+export function fitSections(doc) {
+  let pages = 0;
+  for (const sec of doc.querySelectorAll('.lt[data-fit]')) {
+    const top = Number(sec.dataset.top) || 0, bottom = Number(sec.dataset.bottom) || 0;
+    const avail = (297 - top - bottom) * PX;
+    const inner = sec.querySelector('.fi'), box = sec.querySelector('.fb');
+    if (!inner || !box) { pages += 1; continue; }
+    const at = (k) => {
+      inner.style.transformOrigin = 'top left';
+      inner.style.transform = k < 1 ? `scale(${k})` : '';
+      inner.style.width = k < 1 ? `${100 / k}%` : '';
+      const h = inner.offsetHeight * k;
+      box.style.height = k < 1 ? `${h}px` : '';
+      return h;
+    };
+    sec.style.minHeight = '';
+    if (at(1) <= avail) { pages += 1; continue; }
+    if (at(SMALLEST) > avail) {
+      at(1);
+      const n = Math.max(1, Math.ceil(inner.offsetHeight / avail));
+      sec.style.minHeight = `${n * 297}mm`;       // whole pages, so the last one has its letterhead too
+      pages += n;
+      continue;
+    }
+    let lo = SMALLEST, hi = 1;
+    for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if (at(mid) <= avail) lo = mid; else hi = mid; }
+    at(lo);
+    pages += 1;
+  }
+  return pages;
 }

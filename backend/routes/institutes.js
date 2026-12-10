@@ -245,6 +245,14 @@ async function plugin(fastify, opts) {
     return rows[0];
   });
 
+  /** The look of this firm's cover pages (layout, colours, typeface), kept as its standard. */
+  fastify.put('/:id/cover-style', { preHandler: requireWriter }, async (request, reply) => {
+    if (!(await canWriteInstitutes(request.user, [request.params.id]))) return reply.code(403).send({ error: 'You are not assigned to this firm.' });
+    const { rows } = await pool.query('UPDATE institutes SET cover_style=$1 WHERE id=$2 RETURNING id, cover_style', [cleanCoverStyle(request.body?.style), request.params.id]);
+    if (!rows.length) return reply.code(404).send({ error: 'Not found' });
+    return rows[0];
+  });
+
   /** This firm's own experience-letter text (blank = the standard wording). */
   fastify.put('/:id/exp-letter-template', { preHandler: requireWriter }, async (request, reply) => {
     const t = String(request.body?.template ?? '').slice(0, 8000).trim();

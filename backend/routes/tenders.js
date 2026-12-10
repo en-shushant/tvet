@@ -2,6 +2,7 @@
 const { pool } = require('../db/pool');
 const filex = require('../lib/filex');
 const { authenticate, requireTenderAccess, requireWriter, requireSuperAdmin } = require('../middleware/auth');
+const { cleanCoverStyle } = require('../lib/coverStyle');
 
 /**
  * A tender is a bid being put together: which firm is bidding, what the notice
@@ -588,6 +589,9 @@ async function plugin(fastify, opts) {
         kind: text(c.kind, 60), copy: text(c.copy, 20), date: text(c.date, 60),
         lines: String(c.lines ?? '').slice(0, 1500), clientLines: String(c.clientLines ?? '').slice(0, 1500),
       };
+      // The cover design for this bid (layout, colours, typeface), when it differs from the firm's own.
+      const design = cleanCoverStyle(c.design);
+      if (design) clean.cover.design = JSON.parse(design);
     }
     // The settings form omits `cover` and the cover picker omits everything else.
     if (b.coverOnly) for (const k of ['signatory', 'designation', 'bidDate', 'letterDate', 'refNo', 'remarks']) delete clean[k];

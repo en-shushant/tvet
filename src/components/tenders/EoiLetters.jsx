@@ -9,7 +9,7 @@ import { buildLetterDocx } from '../../utils/eoiLettersDocx.js';
 import LetterEditor from './LetterEditor.jsx';
 import { adToBS, bsToAD, BS_MONTHS_EN, BS_DATA, BS_YEARS } from '../../constants/nepali.js';
 import { buildPackZip } from './packZip.js';
-import { letterPrintHTML, printDocument } from '../../utils/eoiLettersPrint.js';
+import { letterPrintHTML, printDocument, fitSections } from '../../utils/eoiLettersPrint.js';
 import { openPendingWindow, showHtml, printWhenReady } from '../../utils/safeWindow.js';
 import { toast } from '../ui/Feedback.jsx';
 
@@ -27,6 +27,7 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
   const [withStamp, setWithStamp] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [pageCount, setPageCount] = useState({});          // pages each letter needs once fitted to its letterhead
   const [, bump] = useState(0);                            // the approved wording lives on the bidder object
 
   const ids = useMemo(() => [...new Set(bidders.flatMap(b => (b.firms || []).map(f => f.institute_id)))], [bidders]);
@@ -108,7 +109,7 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
   const make = (b, kind) => buildLetterDocx({ letter: { kind, ...textOf(b, kind) }, tender, firms: firmsOf(b), date, dateBS, sign: withSign, stamp: withStamp });
   const section = (b, kind) => letterPrintHTML({ letter: { kind, ...textOf(b, kind) }, tender, firms: firmsOf(b), date, dateBS, sign: withSign, stamp: withStamp });
   // PDF: the browser's own print, which saves as PDF; the tab opens in the click so it is not blocked.
-  const pdf = (b, kinds, title) => { const w = openPendingWindow(); if (!w) { setErr('Allow pop-ups to get the PDF.'); return; } showHtml(w, printDocument(kinds.map(k => section(b, k)), title)); printWhenReady(w); };
+  const pdf = (b, kinds, title) => { const w = openPendingWindow(); if (!w) { setErr('Allow pop-ups to get the PDF.'); return; } showHtml(w, printDocument(kinds.map(k => section(b, k)), title)); printWhenReady(w, 8000, fitSections); };
   const one = async (b, kind) => { setBusy(true); setErr(''); try { saveAs(await make(b, kind), fileName(b, kind)); } catch (e) { setErr(e.message || 'Could not build that letter.'); } finally { setBusy(false); } };
   const all = async (b) => {
     setBusy(true); setErr('');
@@ -186,9 +187,11 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
                           {canWrite && (saved || edited) && <Btn variant="text" disabled={busy} onClick={() => unapprove(b, kind)}>{saved ? 'Back to the draft wording' : 'Discard changes'}</Btn>}
                         </div>
                       </div>
-                      <div className="lt-page">
+                      <div className="lt-page" style={{ height: 790 * (pageCount[`${b.id}:${kind}`] || 1) }}>
                         <iframe title={`Preview of ${LETTER_KINDS[kind].name}`} srcDoc={printDocument([section(b, kind)], LETTER_KINDS[kind].name)}
-                          style={{ width: 794, height: 1123, border: 0, transform: 'scale(.705)', transformOrigin: 'top left', background: '#fff' }} />
+                          onLoad={e => { const d = e.target.contentDocument; if (!d) return; const n = fitSections(d); setPageCount(p => (p[`${b.id}:${kind}`] === n ? p : { ...p, [`${b.id}:${kind}`]: n })); }}
+                          style={{ width: 794, height: 1123 * (pageCount[`${b.id}:${kind}`] || 1), border: 0, transform: 'scale(.705)', transformOrigin: 'top left', background: '#fff' }} />
+                        {(pageCount[`${b.id}:${kind}`] || 1) > 1 && <span className="lt-chip is-warn" style={{ position: 'absolute' }}>{pageCount[`${b.id}:${kind}`]} pages</span>}
                       </div>
                     </div>
                   </details>
