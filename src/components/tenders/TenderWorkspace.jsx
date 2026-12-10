@@ -20,6 +20,7 @@ import FormsPack from './FormsPack.jsx';
 import EoiLetters from './EoiLetters.jsx';
 import TenderHistory from './TenderHistory.jsx';
 import { bidderParts, partsDone, PART_KEYS } from './bidderFlow.js';
+import { stepSlug, bidderSlugs, bidderFromKey, partFromSlug, PART_URL } from './addresses.js';
 import { buildPackZip } from './packZip.js';
 import { submitProblems, packNote } from './pack.js';
 import { saveAs } from 'file-saver';
@@ -37,16 +38,18 @@ import { openPendingWindow, showHtml, printWhenReady } from '../../utils/safeWin
  * a detour. The rail says which step is in hand and what each still needs; the
  * panel shows only that step.
  */
-export default function TenderWorkspace({ tenderId, startAt, bidderId = null, bidderTab = 'team', onOpenBidder, clients, institutes, defaultFirmId = '', occupations, pool, canAccessPool = true, token,
+export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, bidderTab = 'team', onOpenBidder, clients, institutes, defaultFirmId = '', occupations, pool, canAccessPool = true, token,
                                           onBack, onOpen, onListChanged, onAddClient, onPrepareReport }) {
   const [tender, setTender] = useState(tenderId ? null : { ...BLANK_TENDER });
   const [variants, setVariants] = useState([]);
+  // Which bidder's page the address names (a name, or an older numeric id), once the tender is loaded.
+  const bidderId = bidderKey && tender ? (bidderFromKey(tender.bidders || [], String(bidderKey))?.id ?? null) : null;
   // Simple by default: the choices a first-time user can leave alone are tucked away.
   const [advanced, setAdvancedState] = useState(() => { try { return localStorage.getItem('tvettrack_advanced') === '1'; } catch { return false; } });
   const setAdvanced = (v) => { setAdvancedState(v); try { localStorage.setItem('tvettrack_advanced', v ? '1' : '0'); } catch { /* ignore */ } };
   const [step, setStep] = useState(1);
   // On a bidder's own page: team or documents (the address ends /docs or one of the document parts).
-  const [bTab, setBTab] = useState(() => { const seg = window.location.pathname.split('/')[5]; return seg === 'docs' || PART_KEYS.includes(seg) ? 'docs' : 'team'; });
+  const [bTab, setBTab] = useState(() => { const seg = window.location.pathname.split('/')[5]; return seg === 'documents' || seg === 'docs' || partFromSlug(seg) ? 'docs' : 'team'; });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [activeBidder, setActiveBidder] = useState(null);
@@ -163,15 +166,18 @@ export default function TenderWorkspace({ tenderId, startAt, bidderId = null, bi
     setTender(null); setErr('');
     // Normally where the work stands; a fresh copy opens on its notice instead,
     // since its reference number and deadline are the first thing it lacks.
-    load(tenderId, { chooseStep: !startAt && !bidderId })
+    load(tenderId, { chooseStep: !startAt && !bidderKey })
       .then((t) => {
         if (startAt) setStep(startAt);
         // /tenders/<id>/<step>/<bidder>: which bidder's flow the address points at.
-        const fromAddress = Number(window.location.pathname.split('/')[4]);
-        if (fromAddress && (t?.bidders || []).some(b => b.id === fromAddress)) setActiveBidder(fromAddress);
-        if (bidderId && (t?.bidders || []).some(b => b.id === bidderId)) setActiveBidder(bidderId);
-        const partFromAddress = window.location.pathname.split('/')[5];
-        if (PART_KEYS.includes(partFromAddress)) setPart(partFromAddress);
+        const inAddress = bidderFromKey(t?.bidders || [], bidderKey ? String(bidderKey) : '');
+        if (inAddress) setActiveBidder(inAddress.id);
+        const partFromAddress = partFromSlug(window.location.pathname.split('/')[6]);
+        if (partFromAddress && PART_KEYS.includes(partFromAddress)) setPart(partFromAddress);
+        // The numbered Team and Submit steps (an old link, a report's back button): a bidder's page now.
+        if (!bidderKey && (startAt === 4 || startAt === 5) && (t?.bidders || []).length && onOpenBidder) {
+          onOpenBidder(t.id, bidderSlugs(t.bidders).get(t.bidders[0].id), startAt === 5 ? 'docs' : 'team');
+        }
       })
       .catch(e => setErr(e.message || 'Could not open the tender.'));
   }, [tenderId, startAt, load]);
@@ -185,15 +191,15 @@ export default function TenderWorkspace({ tenderId, startAt, bidderId = null, bi
   useEffect(() => {
     if (!tender?.id || !window.location.pathname.startsWith('/tenders')) return;
     if (bidderId) {
-      const u = `/tenders/${tender.id}/bidder/${bidderId}${bTab === 'docs' ? `/${part || 'docs'}` : ''}`;
+      const slug = bidderSlugs(tender.bidders || []).get(bidderId);
+      const u = `/tenders/${tender.id}/bidders/${slug}${bTab === 'docs' ? `/documents${part ? `/${PART_URL[part]}` : ''}` : ''}`;
       if (u !== window.location.pathname) window.history.replaceState(window.history.state, '', u);
       return;
     }
-    const perBidder = (step === 4 || step === 5) && (tender.bidders || []).length > 1 && activeBidder;
-    const onParts = step === 5 && activeBidder && part;
-    const url = step >= 1 ? `/tenders/${tender.id}/${step}${perBidder || onParts ? `/${activeBidder}` : ''}${onParts ? `/${part}` : ''}` : `/tenders/${tender.id}`;
+    const url = step >= 1 ? `/tenders/${tender.id}/${stepSlug(step)}` : `/tenders/${tender.id}`;
     if (url !== window.location.pathname) window.history.replaceState(window.history.state, '', url);
   }, [tender?.id, step, activeBidder, part, tender?.bidders, bidderId, bTab]);
+
 
   if (!tender) {
     return (
@@ -385,14 +391,14 @@ export default function TenderWorkspace({ tenderId, startAt, bidderId = null, bi
   const go = (n) => {
     // Team and Documents live on each bidder's own page.
     if ((n === 4 || n === 5) && !bidderId && saved && bidders.length && onOpenBidder && steps[n - 1] && !steps[n - 1].locked) {
-      onOpenBidder(tender.id, activeBidder && bidders.some(b => b.id === activeBidder) ? activeBidder : bidders[0].id, n === 5 ? 'docs' : 'team');
+      onOpenBidder(tender.id, bidderSlugs(bidders).get(activeBidder && bidders.some(b => b.id === activeBidder) ? activeBidder : bidders[0].id), n === 5 ? 'docs' : 'team');
       return;
     }
     if (n === 0 || (steps[n - 1] && !steps[n - 1].locked)) { setStep(n); window.scrollTo?.({ top: 0 }); }
   };
   /** Open a step, and with it whose flow: Team and Documents belong to one bidder each. */
   const goTo = (n, bidder) => {
-    if (bidder && (n === 4 || n === 5) && !bidderId && onOpenBidder) { onOpenBidder(tender.id, bidder.id, n === 5 ? 'docs' : 'team'); return; }
+    if (bidder && (n === 4 || n === 5) && !bidderId && onOpenBidder) { onOpenBidder(tender.id, bidderSlugs(bidders).get(bidder.id), n === 5 ? 'docs' : 'team'); return; }
     if (bidder) setActiveBidder(bidder.id);
     setPart(null); go(n);
   };
@@ -460,7 +466,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderId = null, bi
           <div className="tw-head-actions">
             {bidders.length > 1 && (
               <Select className="tw-in" style={{ width: 'auto' }} aria-label="Another bidder of this tender" value={bidderId}
-                onChange={e => onOpenBidder(tender.id, Number(e.target.value), bTab)}>
+                onChange={e => onOpenBidder(tender.id, bidderSlugs(bidders).get(Number(e.target.value)), bTab)}>
                 {bidders.map(b => <option key={b.id} value={b.id}>{b.display_name}</option>)}
               </Select>
             )}
@@ -567,7 +573,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderId = null, bi
           )}
           {step === 3 && saved && (
             <BiddersStep tender={tender} institutes={institutes} busy={busy}
-              onAddBidder={addBidder} onRemoveBidder={removeBidder} onOpenBidder={onOpenBidder ? (b) => onOpenBidder(tender.id, b.id, 'team') : null} footer={footer} />
+              onAddBidder={addBidder} onRemoveBidder={removeBidder} onOpenBidder={onOpenBidder ? (b) => onOpenBidder(tender.id, bidderSlugs(bidders).get(b.id), 'team') : null} footer={footer} />
           )}
           {step === 4 && saved && (
             <TeamStep tender={tender} pool={pool} canAccessPool={canAccessPool} variants={variants} token={token} busy={busy}

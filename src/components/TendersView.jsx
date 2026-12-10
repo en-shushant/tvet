@@ -13,6 +13,7 @@ import { defaultFamilyFor } from '../reports/catalog.js';
 import { putTenderContext } from '../utils/tenderContext.js';
 import { STATUSES, STAGES, STATUS_TONE } from './tenders/common.js';
 import TenderWorkspace from './tenders/TenderWorkspace.jsx';
+import { stepFromSlug, stepSlug, tabFromSlug } from './tenders/addresses.js';
 import CopyTender from './tenders/CopyTender.jsx';
 import Select from './ui/Select.jsx';
 
@@ -40,20 +41,26 @@ function groupBids(tenders) {
       });
 }
 
-/** What the address says about the open tender: /tenders/12, /tenders/12/3, /tenders/new (and the older /tenders/open-12-3). */
+/** What the address says about the open tender: /tenders/12, /tenders/12/notice, /tenders/12/bidders/wltti/documents, /tenders/new (and the older numbered and open-12-3 forms). */
 function tenderRoute() {
   const [screen, a = '', b, c, d] = currentPath().split('/');
-  if (screen !== 'tenders') return { screen: false, open: null, step: null, bidder: null };
-  if (a === 'new') return { screen: true, open: 'new', step: null, bidder: null };
-  // /tenders/12/bidder/34 (and /docs or a part after it): one bidder's own page.
-  if (/^\d+$/.test(a) && b === 'bidder' && /^\d+$/.test(c || '')) return { screen: true, open: Number(a), step: null, bidder: Number(c), tab: d ? 'docs' : 'team' };
+  const none = { screen: true, open: null, step: null, bidder: null, tab: 'team' };
+  if (screen !== 'tenders') return { ...none, screen: false };
+  if (a === 'new') return { ...none, open: 'new' };
   const legacy = a.match(/^open-(\d+)(?:-(\d))?$/);
-  if (legacy) return { screen: true, open: Number(legacy[1]), step: legacy[2] ? Number(legacy[2]) : null };
-  if (/^\d+$/.test(a)) return { screen: true, open: Number(a), step: /^\d$/.test(b || '') ? Number(b) : null };
-  return { screen: true, open: null, step: null };
+  if (legacy) return { ...none, open: Number(legacy[1]), step: legacy[2] ? Number(legacy[2]) : null };
+  if (!/^\d+$/.test(a)) return none;
+  const open = Number(a);
+  // A bidder's own page: /bidders/<name>[/documents[/<part>]]; the first numbered version, /bidder/<id>, still opens.
+  if ((b === 'bidders' || b === 'bidder') && c) return { ...none, open, bidder: c, tab: tabFromSlug(d) };
+  const step = stepFromSlug(b);
+  // The older /<step>/<bidder id>: Team and Documents are a bidder's page now.
+  if ((step === 4 || step === 5) && /^\d+$/.test(c || '')) return { ...none, open, bidder: c, tab: step === 5 ? 'docs' : 'team' };
+  return { ...none, open, step };
 }
 const tenderUrl = (id, step, bidder = null, tab = 'team') => id == null ? '/tenders' : id === 'new' ? '/tenders/new'
-  : bidder ? `/tenders/${id}/bidder/${bidder}${tab === 'docs' ? '/docs' : ''}` : `/tenders/${id}${step ? `/${step}` : ''}`;
+  : bidder ? `/tenders/${id}/bidders/${bidder}${tab === 'docs' ? '/documents' : ''}`
+  : `/tenders/${id}${step ? `/${stepSlug(step)}` : ''}`;
 
 function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPool = true }) {
   const token = getSession()?.token;
@@ -217,8 +224,8 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
 
   if (open) {
     return (
-      <TenderWorkspace key={open} tenderId={open === 'new' ? null : open} startAt={startAt} bidderId={bidderId} bidderTab={bidderTab}
-        onOpenBidder={(tid, bid, tab) => openAt(tid, null, bid, tab)}
+      <TenderWorkspace key={open} tenderId={open === 'new' ? null : open} startAt={startAt} bidderKey={bidderId} bidderTab={bidderTab}
+        onOpenBidder={(tid, key, tab) => openAt(tid, null, key, tab)}
         clients={clientList} institutes={institutes} defaultFirmId={firmFilter} occupations={occupations} pool={pool} canAccessPool={canAccessPool} token={token}
         onBack={() => { closeTender(); load(); }} onOpen={openAt} onListChanged={load}
         onAddClient={addClient} onPrepareReport={prepareReport} />
