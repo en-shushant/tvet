@@ -28,6 +28,8 @@ import { exportSummaryToMD, exportSummaryToPDF, exportSummaryToCSV } from '../ut
 import { fmt, fyToAD, getClient, getOccupation, pct } from '../utils/format.js';
 import { toast } from './ui/Feedback.jsx';
 import Select from './ui/Select.jsx';
+import FyRangeSelect from './ui/FyRangeSelect.jsx';
+import { useFyRange, filterByFy } from '../utils/fyRange.js';
 import { openFileUrl, openFileViewer, safeWebHref } from '../utils/safeWindow.js';
 
 
@@ -36,6 +38,15 @@ import { openFileUrl, openFileViewer, safeWebHref } from '../utils/safeWindow.js
 
 function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate, onRefresh, onDelete, token, isAdmin, isEditor, isSuperAdmin, isShortlistOnly, jumpToTab, onAddNSTB}) {
   const logoSrc = useCachedLogo(institute.logo);
+
+  /* "Last N fiscal years": what this page shows. Reports, EOI generation and
+     the gap checks keep reading `institute.*` so a shortened view can never
+     silently shorten a document. */
+  const { floor: fyFloorValue } = useFyRange();
+  const expShown  = useMemo(() => filterByFy(institute.experience,   e => e.fy, fyFloorValue), [institute.experience, fyFloorValue]);
+  const nstbShown = useMemo(() => filterByFy(institute.nstb,         r => r.fy, fyFloorValue), [institute.nstb, fyFloorValue]);
+  const taxShown  = useMemo(() => filterByFy(institute.taxClearance, t => t.fy, fyFloorValue), [institute.taxClearance, fyFloorValue]);
+  const hiddenByRange = (institute.experience || []).length - expShown.length;
   const VALID_TABS = ['profile','experience','clients','nstb','tax','affiliation','infrastructure','documents'];
   const tabKey = `inst_tab_${institute.id}`;
   const savedTab = sessionStorage.getItem(tabKey);
@@ -86,8 +97,8 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
    * the aggregates are the only numbers available.
    */
   const kpis = useMemo(() => {
-    const exps = institute.experience || [];
-    if (exps.length === 0) {
+    const exps = expShown;
+    if ((institute.experience || []).length === 0) {
       return {
         trainees: institute.totalTrainees || 0,
         stAppeared: institute.totalStAppeared || 0,
@@ -107,7 +118,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
       programs: (institute.affiliation || []).reduce((n, a) => n + (a.programs || []).length, 0)
         || institute.totalAffPrograms || 0,
     };
-  }, [institute]);
+  }, [institute, expShown]);
 
   /**
    * Where this firm has actually delivered training, consolidated.
@@ -128,7 +139,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
    */
   const districtCoverage = useMemo(() => {
     const byDistrict = new Map();
-    for (const exp of (institute.experience || [])) {
+    for (const exp of (expShown)) {
       for (const occ of (exp.occupations || [])) {
         const trainees = parseInt(occ.trainees) || 0;
         for (const loc of (occ.locations || [])) {
@@ -149,17 +160,17 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
     return [...byDistrict.values()]
       .map(d => ({ ...d, assignments: d.assignments.size }))
       .sort((a, b) => a.district.localeCompare(b.district));
-  }, [institute]);
+  }, [expShown]);
 
   // How many assignments would print with a gap — shown on the chip so the
   // number is visible without having to filter first.
   const bolpatraGapCount = useMemo(
-    () => (institute.experience || []).filter(e => missingBolpatraFields(e, institute).length > 0).length,
-    [institute]);
+    () => expShown.filter(e => missingBolpatraFields(e, institute).length > 0).length,
+    [expShown, institute]);
 
   const instituteClients = useMemo(() => {
     const seen = new Map();
-    for (const exp of institute.experience) {
+    for (const exp of expShown) {
       const id = exp.clientId || ('manual:' + exp.clientName);
       if (!seen.has(id)) {
         const c = exp.clientId ? clients.find(c => c.id === exp.clientId) : null;
@@ -174,15 +185,15 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
       seen.get(id).assignmentCount++;
     }
     return [...seen.values()].sort((a,b)=>a.name.localeCompare(b.name));
-  }, [institute.experience, clients]);
+  }, [expShown, clients]);
 
   /* Compliance folds four record types behind one top-level tab, so the strip
      stops being eight items wide. The panels themselves are untouched — `tab`
      still holds the specific sub-tab id, which also keeps the dashboard's
      deep links (jumpToTab: 'tax', 'nstb', 'affiliation') working unchanged. */
   const COMPLIANCE_TABS = [
-    {id:'nstb',           label:'NSTB',              count:institute.nstb.length},
-    {id:'tax',            label:'Tax clearance',     count:institute.taxClearance.length},
+    {id:'nstb',           label:'NSTB',              count:nstbShown.length},
+    {id:'tax',            label:'Tax clearance',     count:taxShown.length},
     {id:'affiliation',    label:'CTEVT affiliation', count:institute.affiliation.length},
     {id:'infrastructure', label:'Infrastructure',    count:(institute.infrastructure||[]).length},
   ];
@@ -192,7 +203,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
 
   const tabs = [
     {id:'profile',    label:'Overview', shortlistHidden: true},
-    {id:'experience', label:'Assignments', count:institute.experience.length, shortlistHidden: true},
+    {id:'experience', label:'Assignments', count:expShown.length, shortlistHidden: true},
     {id:'clients',    label:'Clients', count:instituteClients.length, shortlistHidden: true},
     {id:'__compliance', label:'Compliance', count:complianceCount, shortlistHidden: true},
     {id:'documents',  label:'Documents'},
@@ -413,11 +424,21 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
           they cannot disagree. The list aggregates are still used as a fallback
           for the first paint, before the detail fetch lands. */}
       {!isShortlistOnly && (
+        <div style={{display:'flex', alignItems:'center', gap:12, flexWrap:'wrap', marginBottom:10}}>
+          <FyRangeSelect label="Figures for"/>
+          {hiddenByRange > 0 && (
+            <span style={{fontSize:12, color:'var(--text3)'}}>
+              {hiddenByRange} older assignment{hiddenByRange===1?'':'s'} hidden · reports still use all records
+            </span>
+          )}
+        </div>
+      )}
+      {!isShortlistOnly && (
         <div style={{display:'grid', gap:12, marginBottom:18,
           gridTemplateColumns:'repeat(auto-fit, minmax(140px, 1fr))'}}>
           {[
             ['Trainees',    fmt(kpis.trainees),    'periwinkle'],
-            ['Assignments', institute.experience.length,    'blue'],
+            ['Assignments', expShown.length,    'blue'],
             ['Clients',     instituteClients.length,        'mint'],
             ['ST appeared', fmt(kpis.stAppeared),  'lilac'],
             ['Districts',   kpis.districts,        'pink'],
@@ -671,10 +692,10 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
             );
           })()}
 
-          {institute.experience.length === 0
+          {expShown.length === 0
             ? <div className="empty-state"><div className="empty-state-icon"><span className="material-icons-round" style={{fontSize:44,opacity:0.3}}>assignment</span></div><div className="empty-state-title">No assignments yet</div><div className="empty-state-sub">Add the first experience / assignment record</div></div>
             : expViewMode === 'fy'
-              ? groupByFY(institute.experience.filter(e=>(!expClientFilter || String(e.clientId)===String(expClientFilter)) && (!expOccFilter || (expOccFilter==='__missing__' ? (e.occupations||[]).some(o=>!o.ctevtOccupationId) : (e.occupations||[]).some(o=>(getOccupation(o.ctevtOccupationId).name||o.nameInLetter)===expOccFilter))) && matchesMissingFilter(e.occupations) && (!expBolpatraFilter || missingBolpatraFields(e, institute).length > 0))).map(([fy, items]) => (
+              ? groupByFY(expShown.filter(e=>(!expClientFilter || String(e.clientId)===String(expClientFilter)) && (!expOccFilter || (expOccFilter==='__missing__' ? (e.occupations||[]).some(o=>!o.ctevtOccupationId) : (e.occupations||[]).some(o=>(getOccupation(o.ctevtOccupationId).name||o.nameInLetter)===expOccFilter))) && matchesMissingFilter(e.occupations) && (!expBolpatraFilter || missingBolpatraFields(e, institute).length > 0))).map(([fy, items]) => (
                 <div key={fy} className="fy-group">
                   <button className="fy-header" onClick={()=>toggleFY('exp-'+fy)}>
                     <span className="material-icons-round" style={{fontSize:18, verticalAlign:'middle'}}>{expandedFY['exp-'+fy] ? 'expand_more' : 'chevron_right'}</span>
@@ -691,7 +712,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
               : (() => {
                   // Group by client
                   const clientMap = new Map();
-                  institute.experience.filter(exp => (!expClientFilter || String(exp.clientId)===String(expClientFilter)) && (!expOccFilter || (exp.occupations||[]).some(o=>(getOccupation(o.ctevtOccupationId).name||o.nameInLetter)===expOccFilter)) && matchesMissingFilter(exp.occupations) && (!expBolpatraFilter || missingBolpatraFields(exp, institute).length > 0)).forEach(exp => {
+                  expShown.filter(exp => (!expClientFilter || String(exp.clientId)===String(expClientFilter)) && (!expOccFilter || (exp.occupations||[]).some(o=>(getOccupation(o.ctevtOccupationId).name||o.nameInLetter)===expOccFilter)) && matchesMissingFilter(exp.occupations) && (!expBolpatraFilter || missingBolpatraFields(exp, institute).length > 0)).forEach(exp => {
                     const key = exp.clientId || ('manual:' + (exp.clientName||'Unknown'));
                     if (!clientMap.has(key)) clientMap.set(key, []);
                     clientMap.get(key).push(exp);
@@ -731,10 +752,10 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
           {canEdit && <div style={{display:'flex', justifyContent:'flex-end', marginBottom:12}}>
             <Btn className="btn btn-primary btn-sm" onClick={onAddNSTB}><span className="material-icons-round">add</span>Add NSTB records</Btn>
           </div>}
-          {institute.nstb.length > 0 && (() => {
-            const totA = institute.nstb.reduce((s,r)=>s+(parseInt(r.applied)||0),0);
-            const totAp = institute.nstb.reduce((s,r)=>s+(parseInt(r.appeared)||0),0);
-            const totP = institute.nstb.reduce((s,r)=>s+(parseInt(r.pass)||0),0);
+          {nstbShown.length > 0 && (() => {
+            const totA = nstbShown.reduce((s,r)=>s+(parseInt(r.applied)||0),0);
+            const totAp = nstbShown.reduce((s,r)=>s+(parseInt(r.appeared)||0),0);
+            const totP = nstbShown.reduce((s,r)=>s+(parseInt(r.pass)||0),0);
             const passRate = totAp > 0 ? ((totP/totAp)*100).toFixed(1)+'%' : '—';
             const numStyle = {fontWeight:700, fontSize:20, fontFamily:'var(--font-mono)', color:'var(--accent)'};
             const lblStyle = {fontSize:12, color:'var(--text3)', textTransform:'uppercase', letterSpacing:'0.5px', marginTop:2};
@@ -752,9 +773,9 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
               </div>
             );
           })()}
-          {institute.nstb.length === 0
+          {nstbShown.length === 0
             ? <div className="empty-state"><div className="empty-state-icon"><span className="material-icons-round" style={{fontSize:42, color:'var(--text3)', opacity:.4}}>description</span></div><div className="empty-state-title">No NSTB records yet</div></div>
-            : groupByFY(institute.nstb).map(([fy, items]) => (
+            : groupByFY(nstbShown).map(([fy, items]) => (
               <div key={fy} className="fy-group">
                 <button className="fy-header" onClick={()=>toggleFY('nstb-'+fy)}>
                   <span><span className="material-icons-round" style={{fontSize:16, verticalAlign:'middle'}}>{expandedFY['nstb-'+fy] ? 'expand_more' : 'chevron_right'}</span></span>
@@ -804,7 +825,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
           <div style={{display:'flex', justifyContent:'flex-end', marginBottom:12}}>
             {canEdit && <Btn className="btn btn-primary btn-sm" onClick={()=>setModal({type:'addTax'})}><span className="material-icons-round">add</span>Add tax clearance</Btn>}
           </div>
-          {institute.taxClearance.length === 0
+          {taxShown.length === 0
             ? <div className="empty-state"><div className="empty-state-icon"><span className="material-icons-round" style={{fontSize:42, color:'var(--text3)', opacity:.4}}>receipt_long</span></div><div className="empty-state-title">No tax clearance records</div></div>
             : (
               <div className="card" style={{padding:0, overflow:'hidden'}}>
@@ -814,7 +835,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
                     <th scope="col">Tax paid (NPR)</th><th scope="col">Certificate date</th><th scope="col">Kar Chukta No.</th><th scope="col"></th>
                   </tr></thead>
                   <tbody>
-                    {institute.taxClearance.slice().sort((a,b)=>b.fy.localeCompare(a.fy)).map(t=>(
+                    {taxShown.slice().sort((a,b)=>b.fy.localeCompare(a.fy)).map(t=>(
                       <tr key={t.id}>
                         <td><strong>{t.fy}</strong>{fyToAD(t.fy) && <span style={{color:'var(--text3)',fontWeight:400,fontSize:'0.85em'}}> ({fyToAD(t.fy)})</span>}</td>
                         <td className="mono">{fmt(t.turnover)}</td>

@@ -64,7 +64,7 @@ describe('every read of the assignments table', () => {
     // list totals CTE, /compliance, three detail aggregates, detail assignments
     'backend/routes/institutes.js': 6,
     'backend/routes/summary.js': 1,
-    'backend/routes/dashboard.js': 5,
+    'backend/routes/dashboard.js': 6,
   };
 
   for (const [file, expected] of Object.entries(routes)) {

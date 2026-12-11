@@ -1,0 +1,83 @@
+import { useState, useEffect, useCallback } from 'react';
+import { FISCAL_YEARS, getCurrentFY } from '../constants/data.js';
+
+/**
+ * "Last N fiscal years" window, shared by the dashboard and institute pages.
+ *
+ * The registry holds a decade or more of assignments; the question people ask
+ * is almost always "how has this firm done recently". The choice is stored once
+ * and read by every screen, so the dashboard and an institute never disagree
+ * about what "last 5 years" means.
+ */
+export const FY_RANGE_OPTIONS = [
+  { value: 'all', label: 'All time' },
+  { value: '3',   label: 'Last 3 FYs' },
+  { value: '5',   label: 'Last 5 FYs' },
+  { value: '7',   label: 'Last 7 FYs' },
+  { value: '10',  label: 'Last 10 FYs' },
+];
+
+const KEY = 'tvettrack_fy_range';
+const EVENT = 'tvettrack-fy-range';
+
+export function normaliseRange(v) {
+  return FY_RANGE_OPTIONS.some(o => o.value === v) ? v : 'all';
+}
+
+/** Start year of "2081/82" → 2081, or null when the text is not a fiscal year. */
+function startYear(fy) {
+  const m = /^(\d{4})\/\d{2}$/.exec(String(fy || '').trim());
+  return m ? parseInt(m[1], 10) : null;
+}
+
+/** The newest fiscal year the window counts back from. */
+export function anchorFy() {
+  const current = getCurrentFY();
+  if (startYear(current) != null) return current;
+  const known = (FISCAL_YEARS || []).filter(f => startYear(f) != null).sort();
+  return known.length ? known[known.length - 1] : '';
+}
+
+/**
+ * Oldest fiscal year inside the window, as "YYYY/YY" — or '' for all time.
+ * "Last 5" from 2082/83 runs 2078/79 … 2082/83, so the current year counts as one.
+ */
+export function fyFloor(range, anchor = anchorFy()) {
+  const n = parseInt(range, 10);
+  const y = startYear(anchor);
+  if (!n || y == null) return '';
+  const from = y - (n - 1);
+  return `${from}/${String((from + 1) % 100).padStart(2, '0')}`;
+}
+
+/** True when `fy` falls inside the window. Rows without a usable FY stay visible. */
+export function inFyRange(fy, floor) {
+  if (!floor) return true;
+  if (startYear(fy) == null) return true;
+  return String(fy).trim() >= floor;
+}
+
+export function filterByFy(rows, getFy, floor) {
+  return floor ? (rows || []).filter(r => inFyRange(getFy(r), floor)) : (rows || []);
+}
+
+function readStored() {
+  try { return normaliseRange(localStorage.getItem(KEY)); } catch { return 'all'; }
+}
+
+export function useFyRange() {
+  const [range, setRangeState] = useState(readStored);
+  useEffect(() => {
+    const sync = () => setRangeState(readStored());
+    window.addEventListener(EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => { window.removeEventListener(EVENT, sync); window.removeEventListener('storage', sync); };
+  }, []);
+  const setRange = useCallback((v) => {
+    try { localStorage.setItem(KEY, normaliseRange(v)); } catch { /* private mode: keep in memory only */ }
+    setRangeState(normaliseRange(v));
+    window.dispatchEvent(new Event(EVENT));
+  }, []);
+  const floor = fyFloor(range);
+  return { range, setRange, floor };
+}

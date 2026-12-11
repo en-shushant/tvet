@@ -32,31 +32,51 @@ async function plugin(fastify, opts) {
    * dashboard would have to invent them. Counted here instead.
    */
   fastify.get('/totals', async (request, reply) => {
-    const [assignments, clients, districts, byFy] = await Promise.all([
-      pool.query(`SELECT COUNT(*)::int AS n FROM assignments a WHERE 1=1${assignmentScope(request.user, 'a')}`),
+    // Optional "last N fiscal years" window: only assignments from this FY on.
+    // Validated to the BS "YYYY/YY" shape and bound as a parameter.
+    const from = String((request.query || {}).from || '').trim();
+    if (from && !/^\d{4}\/\d{2}$/.test(from)) {
+      return reply.code(400).send({ error: 'from must look like 2078/79' });
+    }
+    const fy = from ? ' AND a.fiscal_year >= $1' : '';
+    const args = from ? [from] : [];
+    const [assignments, clients, districts, byFy, sums] = await Promise.all([
+      pool.query(`SELECT COUNT(*)::int AS n FROM assignments a WHERE 1=1${fy}${assignmentScope(request.user, 'a')}`, args),
       // Distinct clients actually engaged, not rows in the clients table.
-      pool.query(`SELECT COUNT(DISTINCT a.client_id)::int AS n FROM assignments a WHERE a.client_id IS NOT NULL${assignmentScope(request.user, 'a')}`),
+      pool.query(`SELECT COUNT(DISTINCT a.client_id)::int AS n FROM assignments a WHERE a.client_id IS NOT NULL${fy}${assignmentScope(request.user, 'a')}`, args),
       // Districts live in the per-occupation locations JSONB.
       pool.query(`
         SELECT COUNT(DISTINCT loc->>'district')::int AS n
         FROM assignment_occupations ao
         JOIN assignments a ON a.id = ao.assignment_id
         CROSS JOIN LATERAL jsonb_array_elements(COALESCE(ao.locations, '[]'::jsonb)) AS loc
-        WHERE COALESCE(loc->>'district', '') <> ''${assignmentScope(request.user, 'a')}`),
+        WHERE COALESCE(loc->>'district', '') <> ''${fy}${assignmentScope(request.user, 'a')}`, args),
       pool.query(`
         SELECT a.fiscal_year AS fy,
                COUNT(DISTINCT a.id)::int AS assignments,
                COALESCE(SUM(ao.trainees), 0)::int AS trainees
         FROM assignments a
         LEFT JOIN assignment_occupations ao ON ao.assignment_id = a.id
-        WHERE COALESCE(a.fiscal_year, '') <> ''${assignmentScope(request.user, 'a')}
+        WHERE COALESCE(a.fiscal_year, '') <> ''${fy}${assignmentScope(request.user, 'a')}
         GROUP BY a.fiscal_year
-        ORDER BY a.fiscal_year`),
+        ORDER BY a.fiscal_year`, args),
+      // Trainee and skill-test sums for the window; firms kept only for
+      // shortlisting never count towards registry figures.
+      pool.query(`
+        SELECT COALESCE(SUM(ao.trainees), 0)::int AS trainees,
+               COALESCE(SUM(ao.skill_test_appeared), 0)::int AS st_appeared
+        FROM assignments a
+        JOIN institutes i ON i.id = a.institute_id
+        JOIN assignment_occupations ao ON ao.assignment_id = a.id
+        WHERE COALESCE(i.is_shortlisting_only, false) = false${fy}${assignmentScope(request.user, 'a')}`, args),
     ]);
     return {
+      from,
       assignments: assignments.rows[0].n,
       clients: clients.rows[0].n,
       districts: districts.rows[0].n,
+      trainees: sums.rows[0].trainees,
+      stAppeared: sums.rows[0].st_appeared,
       byFy: byFy.rows,
     };
   });

@@ -7,6 +7,8 @@ import { fmt } from '../utils/format.js';
 import { Btn } from '../md.jsx';
 import FirmGapsPanel from './FirmGapsPanel.jsx';
 import DashboardWork from './DashboardWork.jsx';
+import FyRangeSelect from './ui/FyRangeSelect.jsx';
+import { useFyRange } from '../utils/fyRange.js';
 import {
   PageHeader, KpiCard, InkCard, StatusBadge, EmptyState, Skeleton,
 } from './ui/primitives.jsx';
@@ -142,11 +144,19 @@ function Dashboard({ institutes, isEditor, onNavigate }) {
   const [alertsExpanded, setAlertsExpanded] = useState(false);
   const alertsRef = useRef(null);
 
+  const { floor } = useFyRange();
+
   useEffect(() => {
-    const token = session?.token;
-    api('GET', '/dashboard/activity', null, token).then(setActivity).catch(() => {});
-    api('GET', '/dashboard/totals', null, token).then(setTotals).catch(() => setTotalsFailed(true));
+    api('GET', '/dashboard/activity', null, session?.token).then(setActivity).catch(() => {});
   }, []);
+
+  // Refetched when the fiscal-year window changes; the old figures stay on
+  // screen until the new ones arrive rather than flashing back to skeletons.
+  useEffect(() => {
+    const q = floor ? `?from=${encodeURIComponent(floor)}` : '';
+    setTotalsFailed(false);
+    api('GET', `/dashboard/totals${q}`, null, session?.token).then(setTotals).catch(() => setTotalsFailed(true));
+  }, [floor]);
 
   const focusAlerts = useCallback((filter) => {
     setAlertFilter(prev => prev === filter ? null : filter);
@@ -179,15 +189,16 @@ function Dashboard({ institutes, isEditor, onNavigate }) {
       />
 
       {/* ── Registry figures ── */}
+      <div style={{marginBottom:12}}><FyRangeSelect label="Figures for"/></div>
       <div style={{display:'grid', gap:14, marginBottom:14,
         gridTemplateColumns:'repeat(auto-fit, minmax(150px, 1fr))'}}>
         <KpiCard label="Institutes" value={alertable.length} icon="account_balance" tone="periwinkle"
           footer={`${s.active} active · ${s.pending} pending · ${s.expired} expired`}
           onClick={() => onNavigate('institutes')}/>
-        <KpiCard label="Trainees" value={fmt(s.trainees)} icon="groups" tone="mint"
-          footer="Across all institutes and fiscal years"/>
-        <KpiCard label="Skill tests" value={fmt(s.stAppeared)} icon="workspace_premium" tone="blue"
-          footer="Total candidates appeared"/>
+        <KpiCard label="Trainees" value={fmt(floor && totals?.from === floor ? totals.trainees : s.trainees)} icon="groups" tone="mint"
+          footer={floor ? `FY ${floor} onwards` : 'Across all institutes and fiscal years'}/>
+        <KpiCard label="Skill tests" value={fmt(floor && totals?.from === floor ? totals.stAppeared : s.stAppeared)} icon="workspace_premium" tone="blue"
+          footer={floor ? `FY ${floor} onwards` : 'Total candidates appeared'}/>
         {/* Only rendered once real totals arrive — never a placeholder zero. */}
         {totals ? (
           <>
