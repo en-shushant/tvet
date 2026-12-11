@@ -253,7 +253,7 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
             footer={kpi.withoutDeadline > 0 ? `${kpi.withoutDeadline} with no deadline yet` : 'All have a deadline'}
             onClick={() => pick('Preparing')}/>
           <KpiCard label="Due in 14 days" value={kpi.soon} icon="schedule" tone={kpi.overdue > 0 ? 'error' : 'cream'}
-            footer={kpi.overdue > 0 ? `${kpi.overdue} overdue`
+            footer={kpi.overdue > 0 ? `${kpi.overdue} expired`
               : kpi.next ? `Next: ${kpi.next.title.length > 26 ? kpi.next.title.slice(0, 25) + '…' : kpi.next.title} · ${kpi.next.days === 0 ? 'today' : `${kpi.next.days} day${kpi.next.days === 1 ? '' : 's'}`}`
               : 'Nothing due soon'}/>
           <KpiCard label="Waiting for a result" value={kpi.awaiting} icon="hourglass_top" tone="lilac"

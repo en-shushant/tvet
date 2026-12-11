@@ -3,7 +3,7 @@ import { getSession } from '../utils/auth.js';
 import { api } from '../utils/api.js';
 import { getCurrentFY } from '../constants/data.js';
 import { fmt } from '../utils/format.js';
-import { tenderKpis, todayUtcDay, parseDeadline, daysUntil } from './tenders/kpis.js';
+import { tenderKpis, todayUtcDay, parseDeadline, daysUntil, deadlineExpired } from './tenders/kpis.js';
 import { groupBids } from './TendersView.jsx';
 import { StatusBadge, EmptyState } from './ui/primitives.jsx';
 import { STATUS_TONE } from './tenders/common.js';
@@ -30,11 +30,11 @@ export default function DashboardWork({ canTenders, canShortlist, onNavigate }) 
   const today = todayUtcDay();
   const live = useMemo(() => rows
     .filter(r => !['Awarded', 'Lost', 'Dropped'].includes(r.latest.status))
-    .map(r => { const at = parseDeadline(r.latest.submission_date); return { r, days: at == null ? null : daysUntil(at, today) }; })
+    .map(r => { const at = parseDeadline(r.latest.submission_date); const days = at == null ? null : daysUntil(at, today); return { r, days, expired: deadlineExpired(days, r.latest.submission_time) }; })
     .sort((a, b) => (a.days ?? 9999) - (b.days ?? 9999)), [rows, today]);
   const active = useMemo(() => live.slice(0, 5), [live]);
   // Open: still running and not past its deadline (a tender with no deadline set counts as open).
-  const openCount = live.filter(x => x.days == null || x.days >= 0).length;
+  const openCount = live.filter(x => !x.expired).length;
 
   const fyLists = useMemo(() => (lists || []).filter(s => !fy || s.fy === fy), [lists, fy]);
   const firms = new Set(fyLists.map(s => s.institute_id)).size;
@@ -65,13 +65,13 @@ export default function DashboardWork({ canTenders, canShortlist, onNavigate }) 
                     </div>
                   ))}
                 </div>
-                {kpi.overdue > 0 && <div style={{ fontSize: 12.5, color: 'var(--error)', marginBottom: 8 }}>{kpi.overdue} past deadline and still preparing</div>}
+                {kpi.overdue > 0 && <div style={{ fontSize: 12.5, color: 'var(--error)', marginBottom: 8 }}>{kpi.overdue} expired and still preparing</div>}
                 <div style={{ borderTop: '1px solid var(--border)' }}>
-                  {active.map(({ r, days }) => (
+                  {active.map(({ r, days, expired }) => (
                     <div key={r.root.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
                       <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 500 }}>{r.root.title}</div>
-                      <span style={{ fontSize: 12, color: days != null && days < 0 ? 'var(--error)' : 'var(--text3)', whiteSpace: 'nowrap' }}>
-                        {days == null ? 'No deadline' : days < 0 ? `${-days}d overdue` : days === 0 ? 'Today' : `${days}d left`}
+                      <span style={{ fontSize: 12, color: days != null && (days < 0 || expired) ? 'var(--error)' : 'var(--text3)', whiteSpace: 'nowrap' }}>
+                        {days == null ? 'No deadline' : expired ? 'Expired' : days === 0 ? 'Today' : `${days}d left`}
                       </span>
                       <StatusBadge tone={STATUS_TONE[r.latest.status] || 'neutral'}>{r.latest.status}</StatusBadge>
                     </div>

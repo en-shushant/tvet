@@ -33,16 +33,43 @@ export function parseDeadline(text) {
 /** Whole days from `today` (a UTC day) to the deadline; negative once it has passed. */
 export const daysUntil = (deadline, today) => Math.round((deadline - today) / DAY);
 
-export function tenderKpis(rows, todayMs, soonDays = 14) {
+/** "13:00", "1:30 PM", "5 pm" as minutes after midnight, or null when there is no readable time. */
+export function parseTimeOfDay(text) {
+  const m = String(text || '').trim().match(/^(\d{1,2})(?:[:.](\d{2}))?\s*([ap]\.?m\.?)?/i);
+  if (!m) return null;
+  let h = Number(m[1]); const min = Number(m[2] || 0);
+  if (m[3]) { const pm = /^p/i.test(m[3]); if (h === 12) h = pm ? 12 : 0; else if (pm) h += 12; }
+  return h > 23 || min > 59 ? null : h * 60 + min;
+}
+
+/** Minutes since midnight now, in Nepal. */
+export const nowMinutesKtm = () => {
+  const [h, m] = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Kathmandu', hour12: false }).split(':').map(Number);
+  return h * 60 + m;
+};
+
+/**
+ * A tender has expired once its last date has gone, or — on the last day itself — once the closing
+ * time has passed. With no time given, the whole last day counts as open.
+ */
+export function deadlineExpired(days, time, nowMin = nowMinutesKtm()) {
+  if (days == null) return false;
+  if (days < 0) return true;
+  const at = parseTimeOfDay(time);
+  return days === 0 && at != null && nowMin >= at;
+}
+
+export function tenderKpis(rows, todayMs, soonDays = 14, nowMin = nowMinutesKtm()) {
   const latest = rows.map(r => r.latest || r.root).filter(Boolean);
   const count = (...statuses) => latest.filter(t => statuses.includes(t.status || 'Preparing')).length;
   const preparing = latest.filter(t => (t.status || 'Preparing') === 'Preparing');
   const dated = preparing
     .map(t => ({ t, at: parseDeadline(t.submission_date) }))
     .filter(x => x.at != null)
-    .map(x => ({ ...x, days: daysUntil(x.at, todayMs) }));
-  const overdue = dated.filter(x => x.days < 0);
-  const soon = dated.filter(x => x.days >= 0 && x.days <= soonDays).sort((a, b) => a.days - b.days);
+    .map(x => ({ ...x, days: daysUntil(x.at, todayMs) }))
+    .map(x => ({ ...x, expired: deadlineExpired(x.days, x.t.submission_time, nowMin) }));
+  const overdue = dated.filter(x => x.expired);
+  const soon = dated.filter(x => !x.expired && x.days >= 0 && x.days <= soonDays).sort((a, b) => a.days - b.days);
   const awarded = count('Awarded');
   const decided = awarded + count('Lost');
   return {

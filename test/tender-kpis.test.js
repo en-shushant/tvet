@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseDeadline, daysUntil, tenderKpis } from '../src/components/tenders/kpis.js';
+import { parseDeadline, daysUntil, tenderKpis, parseTimeOfDay, deadlineExpired } from '../src/components/tenders/kpis.js';
 
 const day = (y, m, d) => Date.UTC(y, m - 1, d);
 const bid = (status, submission_date, title = 'T') => ({ latest: { status, submission_date, title } });
@@ -40,6 +40,16 @@ describe('the Tenders page figures', () => {
     expect(k.next).toEqual({ title: 'Due in a week', days: 7 });
     expect(k.withoutDeadline).toBe(1);
     expect(daysUntil(day(2026, 10, 29), today)).toBe(0);
+  });
+  it('reads closing times and expires a last-day tender after its time', () => {
+    expect(parseTimeOfDay('13:00')).toBe(780);
+    expect(parseTimeOfDay('1:30 PM')).toBe(810);
+    expect(parseTimeOfDay('12 am')).toBe(0);
+    expect(parseTimeOfDay('soon')).toBeNull();
+    expect(deadlineExpired(0, '13:00', 779)).toBe(false);
+    expect(deadlineExpired(0, '13:00', 780)).toBe(true);
+    expect(deadlineExpired(0, '', 1400)).toBe(false);
+    expect(deadlineExpired(-1, '', 0)).toBe(true);
   });
   it('treats a bid with no status as preparing, and copes with no bids', () => {
     expect(tenderKpis([{ latest: { title: 'x' } }], today).preparing).toBe(1);

@@ -13,7 +13,13 @@ describe('the deadline on the tender summary', () => {
   });
   it('says so plainly when it is today or has passed', () => {
     expect(deadlineState({ submission_date: '2026-10-29' }, today)).toMatchObject({ text: 'Today', tone: 'bad' });
-    expect(deadlineState({ submission_date: '2026-10-26' }, today)).toMatchObject({ text: '3 days overdue', tone: 'bad' });
+    expect(deadlineState({ submission_date: '2026-10-26' }, today)).toMatchObject({ text: 'Expired', tone: 'bad' });
+  });
+  it('expires on the last day only once the closing time has passed', () => {
+    const t = { submission_date: '2026-10-29', submission_time: '13:00' };
+    expect(deadlineState(t, today, 12 * 60 + 59)).toMatchObject({ text: 'Today' });
+    expect(deadlineState(t, today, 13 * 60)).toMatchObject({ text: 'Expired', tone: 'bad' });
+    expect(deadlineState({ submission_date: '2026-10-29' }, today, 23 * 60)).toMatchObject({ text: 'Today' });
   });
   it('does not guess at a deadline it cannot read, or one not yet set', () => {
     expect(deadlineState({ submission_date: 'next Friday' }, today)).toMatchObject({ text: 'next Friday', tone: 'muted' });

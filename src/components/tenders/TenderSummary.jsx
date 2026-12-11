@@ -11,7 +11,7 @@ import { useState } from 'react';
 import { totalNeeded, teamProgress } from './common.js';
 import { packFigures } from './pack.js';
 import { bidderParts, partsDone } from './bidderFlow.js';
-import { parseDeadline, daysUntil, todayUtcDay } from './kpis.js';
+import { parseDeadline, daysUntil, todayUtcDay, deadlineExpired, nowMinutesKtm } from './kpis.js';
 
 const FOLD_KEY = 'tvettrack_tender_summary';
 const SHORT_PART = { forms: 'Forms', cvs: 'CVs', doc: 'EOI / RFP', pack: 'Result' };
@@ -27,14 +27,14 @@ export function scoringLine(t) {
   return parts.join(' · ');
 }
 
-/** "in 5 days", "today", "3 days overdue" — and a tone for it. */
-export function deadlineState(t, todayMs = todayUtcDay()) {
+/** "in 5 days", "today", "expired" — and a tone for it. */
+export function deadlineState(t, todayMs = todayUtcDay(), nowMin = nowMinutesKtm()) {
   const at = parseDeadline(t.submission_date);
   if (!t.submission_date) return { text: 'Not set', sub: 'Add it on the Notice step', tone: 'muted' };
   if (at == null) return { text: t.submission_date, sub: 'Could not read the date', tone: 'muted' };
   const d = daysUntil(at, todayMs);
   const when = `${t.submission_date}${t.submission_time ? ` at ${t.submission_time}` : ''}`;
-  if (d < 0) return { text: `${-d} day${d === -1 ? '' : 's'} overdue`, sub: when, tone: 'bad' };
+  if (deadlineExpired(d, t.submission_time, nowMin)) return { text: 'Expired', sub: when, tone: 'bad' };
   if (d === 0) return { text: 'Today', sub: when, tone: 'bad' };
   return { text: `${d} day${d === 1 ? '' : 's'} left`, sub: when, tone: d <= 7 ? 'warn' : 'ok' };
 }
