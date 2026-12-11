@@ -75,7 +75,18 @@ function cleanExperience(r) {
       const a = int(o.skill_test_appeared), p = int(o.skill_test_pass);
       if (a != null && p != null && p > a) return { error: `occupations[${i}]: skill_test_pass cannot exceed skill_test_appeared` };
       const emp = o.employment_actual_pct != null && Number.isFinite(Number(o.employment_actual_pct)) ? Math.min(100, Math.max(0, Number(o.employment_actual_pct))) : null;
-      occupations.push({ name_in_letter: name, trainees: int(o.trainees), duration_hours: int(o.duration_hours ?? o.duration), level: o.level != null ? String(o.level).slice(0, 20) : null,
+      let locations = [];
+      if (o.locations != null) {
+        if (!Array.isArray(o.locations) || o.locations.length > 80) return { error: `occupations[${i}].locations must be a list of at most 80` };
+        for (const [k, l] of o.locations.entries()) {
+          const district = String(l?.district ?? '').trim().slice(0, 80);
+          if (!district) return { error: `occupations[${i}].locations[${k}] needs a district` };
+          const levels = Array.isArray(l.local_levels) ? l.local_levels : [];
+          locations.push({ province: String(l.province ?? '').trim().slice(0, 80), district,
+            localLevels: levels.slice(0, 60).map(x => (typeof x === 'string' ? { name: x, type: '' } : { name: String(x?.name ?? ''), type: String(x?.type ?? '') })).filter(x => x.name.trim()).map(x => ({ name: x.name.trim().slice(0, 120), type: x.type.trim().slice(0, 60) })) });
+        }
+      }
+      occupations.push({ locations, name_in_letter: name, trainees: int(o.trainees), duration_hours: int(o.duration_hours ?? o.duration), level: o.level != null ? String(o.level).slice(0, 20) : null,
         skill_test_provisioned: o.skill_test_provisioned === true || a != null, skill_test_appeared: a, skill_test_pass: p,
         employment_provisioned: o.employment_provisioned === true || emp != null, employment_actual_pct: emp });
     }
@@ -111,7 +122,7 @@ async function plugin(fastify) {
     auth: 'X-API-Key: tvk_…',
     endpoints: {
       'GET /api/agent/institutes?q=': 'needs institutes:read. Find an institute id by name.',
-      'POST /api/agent/experience': 'needs experience:write. Body: { institute, dry_run?, records: [{ assignment_name, fiscal_year: "2078/79", client?: name, training_type?, contract_value?, start_date?, end_date?, start_fy?, end_fy?, is_jv?, jv_role?, jv_partners?, jv_partner_names?, country?, description_of_work?, duration_months?, total_person_months?, own_service_value?, narrative_description?, actual_services_description?, num_groups?, duration_days?, staff_count?, remarks?, is_ongoing?, is_gesi?, is_residential?, occupations?: [{ name_in_letter, trainees?, duration_hours?, level?, skill_test_appeared?, skill_test_pass?, employment_actual_pct? }] }] } — up to 200 a call. Matched by year + assignment name: an update changes only the fields sent (occupations only if sent). Restricted records cannot be changed by an agent. All or nothing.',
+      'POST /api/agent/experience': 'needs experience:write. Body: { institute, dry_run?, records: [{ assignment_name, fiscal_year: "2078/79", client?: name, training_type?, contract_value?, start_date?, end_date?, start_fy?, end_fy?, is_jv?, jv_role?, jv_partners?, jv_partner_names?, country?, description_of_work?, duration_months?, total_person_months?, own_service_value?, narrative_description?, actual_services_description?, num_groups?, duration_days?, staff_count?, remarks?, is_ongoing?, is_gesi?, is_residential?, occupations?: [{ name_in_letter, trainees?, duration_hours?, level?, skill_test_appeared?, skill_test_pass?, employment_actual_pct?, locations?: [{ district, province?, local_levels?: [name] }] }] }] } — up to 200 a call. Matched by year + assignment name: an update changes only the fields sent (occupations only if sent). Restricted records cannot be changed by an agent. All or nothing.',
       'POST /api/agent/nstb': 'needs nstb:write. Body: { institute: <id or exact name>, dry_run?: boolean, records: [{ fiscal_year: "2076/77", occupation, level: 1|2|3|"Level 1"|"Professional", applied, appeared, pass, letter_no?, letter_date?, letter_type?: "Annual"|"Consolidated", remarks? }] } — up to 500 records. A record with the same year, trade and level is updated; otherwise it is added. dry_run reports what would happen and changes nothing.',
     },
   }));
@@ -217,7 +228,7 @@ async function plugin(fastify) {
           await db.query('DELETE FROM assignment_occupations WHERE assignment_id = $1', [id]);
           for (const [j, o] of c.occupations.entries()) {
             await db.query(`INSERT INTO assignment_occupations (assignment_id,name_in_letter,trainees,duration_hours,level,skill_test_provisioned,skill_test_appeared,skill_test_pass,employment_provisioned,employment_actual_pct,locations,sort_order)
-              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'[]',$11)`, [id, o.name_in_letter, o.trainees, o.duration_hours, o.level, o.skill_test_provisioned, o.skill_test_appeared, o.skill_test_pass, o.employment_provisioned, o.employment_actual_pct, j]);
+              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, [id, o.name_in_letter, o.trainees, o.duration_hours, o.level, o.skill_test_provisioned, o.skill_test_appeared, o.skill_test_pass, o.employment_provisioned, o.employment_actual_pct, JSON.stringify(o.locations || []), j]);
           }
         }
         results.push({ index: i, status: ex ? 'updated' : 'added', id });

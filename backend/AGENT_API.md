@@ -14,7 +14,7 @@ The key (`tvk_…`) is shown once; only its hash is stored. List: `GET /api/agen
   All or nothing: if any record is rejected (bad year, level, or pass > appeared > applied), nothing is written and the reply says which.
   `dry_run:true` reports what would happen and writes nothing.
 
-- `POST /api/agent/experience` (scope `experience:write`) — a firm's past assignments: `{ institute, dry_run?, records:[{ assignment_name, fiscal_year, client?, training_type?, contract_value?, start_date?, end_date?, is_jv?, jv_partner_names?, duration_months?, total_person_months?, description_of_work?, narrative_description?, …, occupations?:[{ name_in_letter, trainees?, duration_hours?, level?, skill_test_appeared?, skill_test_pass?, employment_actual_pct? }] }] }`, up to 200 a call.
+- `POST /api/agent/experience` (scope `experience:write`) — a firm's past assignments: `{ institute, dry_run?, records:[{ assignment_name, fiscal_year, client?, training_type?, contract_value?, start_date?, end_date?, is_jv?, jv_partner_names?, duration_months?, total_person_months?, description_of_work?, narrative_description?, …, occupations?:[{ name_in_letter, trainees?, duration_hours?, level?, skill_test_appeared?, skill_test_pass?, employment_actual_pct?, locations?:[{ district, province?, local_levels?:[name] }] }] }] }`, up to 200 a call.
   Matched by year + assignment name; an update changes only the fields sent (occupations only if sent) and never renames. `client` links an existing client by name, else is kept as typed.
   An agent cannot mark a record restricted, change one that is, attach files, or delete. All or nothing. `GET /api/agent/docs` lists every field.
 
