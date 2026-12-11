@@ -128,9 +128,9 @@ CREATE TABLE tax_clearances (
   id                      SERIAL PRIMARY KEY,
   institute_id            INTEGER NOT NULL REFERENCES institutes(id) ON DELETE CASCADE,
   fiscal_year             TEXT NOT NULL,
-  turnover                BIGINT NOT NULL,     -- NPR
-  taxable_income          BIGINT NOT NULL,     -- NPR
-  tax_paid                BIGINT NOT NULL,     -- NPR
+  turnover                NUMERIC(18,2) NOT NULL, -- NPR
+  taxable_income          NUMERIC(18,2) NOT NULL, -- NPR
+  tax_paid                NUMERIC(18,2) NOT NULL, -- NPR
   cert_date               TEXT,
   kar_chuta_no            TEXT,
   patra_no                TEXT,

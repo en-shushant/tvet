@@ -860,6 +860,10 @@ async function runMigrations() {
     `CREATE INDEX IF NOT EXISTS idx_assignments_institute ON assignments(institute_id)`,
     `CREATE INDEX IF NOT EXISTS idx_assignment_occ_assignment ON assignment_occupations(assignment_id)`,
     `CREATE INDEX IF NOT EXISTS idx_tax_clearances_institute ON tax_clearances(institute_id)`,
+    // Certificates carry paisa; the columns were whole-rupee BIGINT.
+    `ALTER TABLE tax_clearances ALTER COLUMN turnover TYPE NUMERIC(18,2)`,
+    `ALTER TABLE tax_clearances ALTER COLUMN taxable_income TYPE NUMERIC(18,2)`,
+    `ALTER TABLE tax_clearances ALTER COLUMN tax_paid TYPE NUMERIC(18,2)`,
     `CREATE INDEX IF NOT EXISTS idx_nstb_records_institute ON nstb_records(institute_id)`,
     `CREATE INDEX IF NOT EXISTS idx_affiliations_institute ON affiliations(institute_id)`,
     `CREATE INDEX IF NOT EXISTS idx_affiliation_programs_affiliation ON affiliation_programs(affiliation_id)`,

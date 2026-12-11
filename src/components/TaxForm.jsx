@@ -38,16 +38,16 @@ function TaxForm({record, onSave, onClose}) {
       </div>
       <div className="form-row form-row-3">
         <div className="form-group">
-          <MdTextField type="number" label="Total turnover / Karobar (NPR) *"
-            value={form.turnover} onChange={e=>set('turnover',parseInt(e.target.value)||'')}/>
+          <MdTextField type="number" step="0.01" label="Total turnover / Karobar (NPR) *"
+            value={form.turnover} onChange={e=>set('turnover',parseFloat(e.target.value)||'')}/>
         </div>
         <div className="form-group">
-          <MdTextField type="number" label="Taxable income / Kar Yogya Aay (NPR) *"
-            value={form.taxableIncome} onChange={e=>set('taxableIncome',parseInt(e.target.value)||'')}/>
+          <MdTextField type="number" step="0.01" label="Taxable income / Kar Yogya Aay (NPR) *"
+            value={form.taxableIncome} onChange={e=>set('taxableIncome',parseFloat(e.target.value)||'')}/>
         </div>
         <div className="form-group">
-          <MdTextField type="number" label="Tax paid / Dakhila Gareko Kar (NPR) *"
-            value={form.taxPaid} onChange={e=>set('taxPaid',parseInt(e.target.value)||'')}/>
+          <MdTextField type="number" step="0.01" label="Tax paid / Dakhila Gareko Kar (NPR) *"
+            value={form.taxPaid} onChange={e=>set('taxPaid',parseFloat(e.target.value)||'')}/>
         </div>
       </div>
       <div className="form-row form-row-3">
