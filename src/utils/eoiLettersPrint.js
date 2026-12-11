@@ -14,6 +14,8 @@ export function letterPrintHTML({ letter, tender, firms, date, dateBS = false, s
   const fmt = FIRM_FORMATS[lead.letterFormat] || FIRM_FORMATS[DEFAULT_FORMAT];
   const head = fmt !== FIRM_FORMATS.plain && lead.letterhead;
   const top = head ? mmOf(lead.letterTopMargin, 45) : 25, bottom = head ? mmOf(lead.letterBottomPadding, 30) : 22, lr = head ? mmOf(lead.letterLrPadding, 20) : 22;
+  // From the second sheet on, the writing starts three lines lower than on the first.
+  const extra = +(3 * 1.4 * sizeOfFirm(lead) * 25.4 / 72).toFixed(1);
   const when = letterDate(letter.date || date, fmt.dateStyle, dateBS);
   const to = addressee(tender, letter.to);
   const body = toHtml(blocksOf(letter.body));
@@ -28,9 +30,9 @@ export function letterPrintHTML({ letter, tender, firms, date, dateBS = false, s
       <p>------------------------</p><p>${esc(sp.name)}</p><p><b>${esc(sp.designation)}</b></p></div>` : '';
   // The letterhead is the page's background, repeated down the page-high tile, so a letter that runs on to a
   // second page has it there too. fitSections() shrinks a letter to one page, or counts its pages if it cannot.
-  return `<section class="lt" data-fit data-top="${top}" data-bottom="${bottom}" style="font-family:'${fontOf(lead)}',${/^(Times|Cambria|Georgia|Book|Palatino|Garamond)/.test(fontOf(lead)) ? 'serif' : 'sans-serif'};font-size:${sizeOfFirm(lead)}pt${head && showHead ? `;background:url('${esc(lead.letterhead)}') 0 0/210mm 297mm repeat-y` : ''}">
-    <table class="frame"><thead><tr><td style="height:${top}mm"></td></tr></thead><tfoot><tr><td style="height:${bottom}mm"></td></tr></tfoot>
-    <tbody><tr><td style="padding:0 ${lr}mm"><div class="fb"><div class="fi">
+  return `<section class="lt" data-fit data-top="${top}" data-bottom="${bottom}" data-extra="${extra}" style="font-family:'${fontOf(lead)}',${/^(Times|Cambria|Georgia|Book|Palatino|Garamond)/.test(fontOf(lead)) ? 'serif' : 'sans-serif'};font-size:${sizeOfFirm(lead)}pt${head && showHead ? `;background:url('${esc(lead.letterhead)}') 0 0/210mm 297mm repeat-y` : ''}">
+    <table class="frame"><thead><tr><td style="height:${+(top + extra).toFixed(1)}mm"></td></tr></thead><tfoot><tr><td style="height:${bottom}mm"></td></tr></tfoot>
+    <tbody><tr><td style="padding:0 ${lr}mm"><div class="fb" style="margin-top:-${extra}mm"><div class="fi">
       ${when ? `<p class="r"><b>Date: ${esc(when)}</b></p>` : ''}
       <p class="t">${fmt.toComma ? 'To,' : 'To'}</p><div data-f="to">${to.map(l => `<p class="t">${esc(l)}</p>`).join('')}</div>
       <p class="sub" style="color:#${/^[0-9a-f]{6}$/i.test(letter.subjectColor || '') ? letter.subjectColor : fmt.subjectColor};text-align:${['left', 'center', 'right'].includes(letter.subjectAlign) ? letter.subjectAlign : (fmt.subjectCenter ? 'center' : 'left')}" data-sub>Subject: <span data-f="subject">${esc(letter.subject)}</span></p>
@@ -67,6 +69,7 @@ export function fitSections(doc) {
   let pages = 0;
   for (const sec of doc.querySelectorAll('.lt[data-fit]')) {
     const top = Number(sec.dataset.top) || 0, bottom = Number(sec.dataset.bottom) || 0;
+    const extra = (Number(sec.dataset.extra) || 0) * PX;
     const avail = (297 - top - bottom) * PX;
     const inner = sec.querySelector('.fi'), box = sec.querySelector('.fb');
     if (!inner || !box) { pages += 1; continue; }
@@ -82,7 +85,7 @@ export function fitSections(doc) {
     if (at(1) <= avail) { pages += 1; continue; }
     if (at(SMALLEST) > avail) {
       at(1);
-      const n = Math.max(1, Math.ceil(inner.offsetHeight / avail));
+      const n = 1 + Math.max(1, Math.ceil((inner.offsetHeight - avail) / (avail - extra)));
       sec.style.minHeight = `${n * 297}mm`;       // whole pages, so the last one has its letterhead too
       pages += n;
       continue;
@@ -107,7 +110,7 @@ export function paginatePreview(doc) {
   for (const sec of doc.querySelectorAll('.lt[data-fit]')) {
     const inner = sec.querySelector('.fi');
     if (!inner || !sec.style.minHeight) { pages += 1; continue; }        // fitted to one sheet: nothing to move
-    const top = (Number(sec.dataset.top) || 0) * PX, bottom = (Number(sec.dataset.bottom) || 0) * PX;
+    const top = (Number(sec.dataset.top) || 0) * PX, bottom = (Number(sec.dataset.bottom) || 0) * PX, extra = (Number(sec.dataset.extra) || 0) * PX;
     const items = [];
     for (const el of inner.children) {
       if (el.matches('[data-f=body]')) { for (const c of el.children) { if (c.tagName === 'UL') items.push(...c.children); else items.push(c); } }
@@ -117,11 +120,14 @@ export function paginatePreview(doc) {
     for (const el of items) {
       const s = sec.getBoundingClientRect().top, r = el.getBoundingClientRect();
       const y = r.top - s, h = r.height;
-      if (h >= page - top - bottom) continue;                              // taller than a sheet: leave it
+      if (h >= page - top - extra - bottom) continue;                              // taller than a sheet: leave it
       const k = Math.floor(y / page);
       if (y + h > (k + 1) * page - bottom) {
-        const push = (k + 1) * page + top - y;
-        el.style.marginTop = `${(parseFloat(doc.defaultView.getComputedStyle(el).marginTop) || 0) + push}px`;
+        const target = (k + 1) * page + top + extra;
+        el.style.marginTop = `${(parseFloat(doc.defaultView.getComputedStyle(el).marginTop) || 0) + target - y}px`;
+        // margins between blocks collapse, so the push can land short by the gap above: close what is left
+        const miss = target - (el.getBoundingClientRect().top - sec.getBoundingClientRect().top);
+        if (Math.abs(miss) > 0.5) el.style.marginTop = `${parseFloat(el.style.marginTop) + miss}px`;
       }
     }
     const n = Math.max(1, Math.ceil(sec.getBoundingClientRect().height / page - 0.02));

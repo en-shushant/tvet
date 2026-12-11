@@ -27,7 +27,7 @@ async function imageOf(dataUrl) {
  * Returns a Blob.
  */
 export async function buildLetterDocx({ letter, tender, firms, date, dateBS = false, sign = true, stamp = true, showHead = true }) {
-  const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, AlignmentType, WidthType, BorderStyle, LevelFormat, Header, HorizontalPositionRelativeFrom, VerticalPositionRelativeFrom, TextWrappingType } = await import('docx');
+  const { Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, AlignmentType, WidthType, BorderStyle, LevelFormat, Header, LineRuleType, HorizontalPositionRelativeFrom, VerticalPositionRelativeFrom, TextWrappingType } = await import('docx');
   const lead = firms[0] || {};
   const fmt = FIRM_FORMATS[lead.letterFormat] || FIRM_FORMATS[DEFAULT_FORMAT];
   const font = fontOf(lead), size = Math.round(sizeOfFirm(lead) * 2);
@@ -46,16 +46,25 @@ export async function buildLetterDocx({ letter, tender, firms, date, dateBS = fa
   // margins (set on the firm) keep the text between its top banner and its footer.
   const lh = fmt === FIRM_FORMATS.plain ? null : await imageOf(lead.letterhead);
   // Hidden letterhead: the picture is left out but the margins stay, so the text sits where it would have.
-  const header = lh && showHead ? new Header({ children: [new Paragraph({ children: [new ImageRun({
+  const mm = (v, d) => Math.round((Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : d) * 56.7);
+  const margins = lh
+    ? { top: mm(lead.letterTopMargin, 45), bottom: mm(lead.letterBottomPadding, 30), left: mm(lead.letterLrPadding, 20), right: mm(lead.letterLrPadding, 20), header: 0 }
+    : { top: 1440, bottom: 1300, left: 1300, right: 1300, header: 0 };
+  // From the second page on, the writing starts three lines lower than on the first. Word has one top margin for
+  // the whole section, so the later pages get a taller header (the letterhead plus a blank block as high as the
+  // margin and the three lines) and the first page gets its own, which is only the letterhead.
+  const extra = Math.round(3 * (size / 2) * 1.2 * 20);
+  const letterheadRuns = lh && showHead ? [new ImageRun({
     type: lh.type, data: lh.data, transformation: { width: 794, height: 1123 },
     altText: { title: 'Letterhead', description: 'Firm letterhead', name: 'letterhead' },
     floating: { horizontalPosition: { relative: HorizontalPositionRelativeFrom.PAGE, offset: 0 },
                 verticalPosition: { relative: VerticalPositionRelativeFrom.PAGE, offset: 0 },
-                behindDocument: true, wrap: { type: TextWrappingType.NONE } } })] })] }) : undefined;
-  const mm = (v, d) => Math.round((Number.isFinite(Number(v)) && v !== null && v !== '' ? Number(v) : d) * 56.7);
-  const margins = lh
-    ? { top: mm(lead.letterTopMargin, 45), bottom: mm(lead.letterBottomPadding, 30), left: mm(lead.letterLrPadding, 20), right: mm(lead.letterLrPadding, 20), header: 0 }
-    : { top: 1440, bottom: 1300, left: 1300, right: 1300 };
+                behindDocument: true, wrap: { type: TextWrappingType.NONE } } })] : [];
+  const headerFirst = new Header({ children: [new Paragraph({ spacing: { before: 0, after: 0 }, children: letterheadRuns })] });
+  const headerLater = new Header({ children: [
+    new Paragraph({ spacing: { before: 0, after: 0 }, children: letterheadRuns }),
+    new Paragraph({ spacing: { before: 0, after: 0, line: margins.top + extra, lineRule: LineRuleType.EXACT }, children: [] }),
+  ] });
 
   const out = [];
   const when = letterDate(letter.date || date, fmt.dateStyle, dateBS);
@@ -112,7 +121,7 @@ export async function buildLetterDocx({ letter, tender, firms, date, dateBS = fa
 
   const doc = new Document({
     numbering: { config: [{ reference: 'bul', levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 } } } }] }] },
-    sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: margins } }, headers: header ? { default: header } : undefined, children: out }],
+    sections: [{ properties: { titlePage: true, page: { size: { width: 11906, height: 16838 }, margin: margins } }, headers: { first: headerFirst, default: headerLater }, children: out }],
   });
   return Packer.toBlob(doc);
 }
