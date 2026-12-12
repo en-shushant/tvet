@@ -110,7 +110,8 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
       total + (e.occupations || []).reduce((n, o) => n + (parseInt(o[key]) || 0), 0), 0);
     return {
       trainees: sumOcc('trainees'),
-      stAppeared: sumOcc('skillTestAppeared'),
+      // Skill-test appeared comes from the NSTB records, not from assignments.
+      stAppeared: nstbShown.reduce((n, r) => n + (parseInt(r.appeared) || 0), 0),
       districts: new Set(exps.flatMap(e =>
         (e.occupations || []).flatMap(o => (o.locations || []).map(l => l.district).filter(Boolean)))).size,
       // Affiliations are fetched with their programs; count them rather than
@@ -118,7 +119,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
       programs: (institute.affiliation || []).reduce((n, a) => n + (a.programs || []).length, 0)
         || institute.totalAffPrograms || 0,
     };
-  }, [institute, expShown]);
+  }, [institute, expShown, nstbShown]);
 
   /**
    * Where this firm has actually delivered training, consolidated.
