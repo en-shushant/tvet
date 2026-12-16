@@ -4,6 +4,8 @@ import Select from '../ui/Select.jsx';
 import AttachPicker from './AttachPicker.jsx';
 import { FileViewer } from '../ui/FileViewer.jsx';
 import { fileStatus, endsBeforeDeadline, expiryText } from '../../utils/fileStatus.js';
+import { StatusChip } from '../ui/kit.jsx';
+import { lineStatus } from './checklistStatus.js';
 
 /** A warning for an attached document that has ended, or ends before the notice's deadline. */
 const expiryWarning = (d, deadline) => {
@@ -98,6 +100,7 @@ export default function RequirementsChecklist({ reqs, canWrite, onAdd, onUpdate,
               </div>
             )}
             </div>
+            {(() => { const st = lineStatus(r, docs, deadline); return st ? <StatusChip status={st} /> : null; })()}
             <Select className="tw-in" style={{ width: 'auto', minWidth: 120 }} aria-label={`Answered by for ${r.label}`}
               value={r.answered_by || ''} disabled={!canWrite}
               onChange={e => onUpdate(r.id, { answered_by: e.target.value || null })}>

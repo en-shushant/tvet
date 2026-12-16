@@ -7,7 +7,7 @@
  *
  * The older numbered forms (/tenders/6/3, /tenders/6/5/8) still open.
  */
-export const STEP_SLUGS = ['notice', 'requirements', 'bidders', 'team', 'submit'];
+export const STEP_SLUGS = ['notice', 'requirements', 'bidders', 'team', 'submit', 'documents'];   // 6 is the documents checklist, shown after Bidders
 export const PART_URL = { forms: 'forms', cvs: 'cvs', doc: 'eoi-rfp', pack: 'pack' };
 
 export const stepSlug = (n) => STEP_SLUGS[n - 1] || '';

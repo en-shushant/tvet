@@ -28,7 +28,8 @@ import { stepSlug, bidderSlugs, bidderFromKey, partFromSlug, PART_URL, tenderPat
 import { buildPackZip } from './packZip.js';
 import { submitProblems, packNote } from './pack.js';
 import { saveAs } from 'file-saver';
-import RequirementsChecklist from './RequirementsChecklist.jsx';
+import DocumentsStep from './DocumentsStep.jsx';
+import { DOCS_STEP, checklistFigures } from './checklistStatus.js';
 import BidderStepBar from './BidderStepBar.jsx';
 import FirmDataCheck, { tenderGapCount, bidderFirms } from './FirmDataCheck.jsx';
 import { useFirmFacts } from '../../utils/useFirmFacts.js';
@@ -451,7 +452,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
       onOpenBidder(tender.id, bidderSlugs(bidders).get(activeBidder && bidders.some(b => b.id === activeBidder) ? activeBidder : bidders[0].id), n === 5 ? 'docs' : 'team');
       return;
     }
-    if (n === 0 || (steps[n - 1] && !steps[n - 1].locked)) { setStep(n); window.scrollTo?.({ top: 0 }); }
+    if (n === 0 || (n === DOCS_STEP && saved) || (steps[n - 1] && !steps[n - 1].locked)) { setStep(n); window.scrollTo?.({ top: 0 }); }
   };
   /** Open a step, and with it whose flow: Team and Documents belong to one bidder each. */
   const goTo = (n, bidder) => {
@@ -478,7 +479,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
     </div>
   ) : (
     <div className="tw-foot">
-      {(step > 1 || (step === 1 && saved)) && <Btn className="btn btn-ghost" onClick={() => go(step - 1)}>{step === 1 ? '← Overview' : '← Back'}</Btn>}
+      {(step > 1 || (step === 1 && saved)) && <Btn className="btn btn-ghost" onClick={() => go(step === DOCS_STEP ? 3 : step - 1)}>{step === 1 ? '← Overview' : '← Back'}</Btn>}
       <span className="tw-foot-note">{note}</span>
       {primary || (step < steps.length
         ? <Btn className="btn btn-primary" disabled={primaryDisabled} onClick={() => go(step + 1)}>
@@ -601,6 +602,20 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
               </li>
             );
           })}
+          {saved && (() => {
+            const f = checklistFigures(reqs, reqDocs, tender.submission_date);
+            const current = step === DOCS_STEP;
+            return (
+              <li>
+                <button type="button" onClick={() => go(DOCS_STEP)} className={`tw-step${current ? ' is-current' : ''}${f.total && !f.missing && !current ? ' is-done' : ''}`}
+                  aria-current={current ? 'step' : undefined} aria-label={`Documents: ${f.text}`} title={`Documents: ${f.text}`}>
+                  <span className="tw-step-n">{f.total && !f.missing && !current ? <span className="material-icons-round" style={{ fontSize: 15 }}>check</span> : railItems.filter(x => x.n !== 4 && x.n !== 5).length + 1}</span>
+                  <span className="tw-step-label">Documents</span>
+                  <span className="tw-step-sum">{f.text}</span>
+                </button>
+              </li>
+            );
+          })()}
         </ol>}
 
 
@@ -631,12 +646,16 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
               </section>)}
           {step === 2 && saved && (
             <RequirementsStep key={tender.id} tender={tender} occupations={occupations} variants={variants} advanced={advanced}
-              onSave={saveRequirements} onSaveProgress={saveRequirementsProgress} footer={footer}
-              checklist={<RequirementsChecklist reqs={reqs} canWrite={canWrite} onAdd={addReqs} onUpdate={updateReq} onRemove={removeReq} templates={templates} onSaveTemplate={saveTemplate} onApplyTemplate={applyTemplate} tenderId={tender.id} token={token} docs={reqDocs} deadline={tender.submission_date} onAttach={attachDocs} onRemoveDoc={detachDoc} />} />
+              onSave={saveRequirements} onSaveProgress={saveRequirementsProgress} footer={footer} />
           )}
           {step === 3 && saved && (
             <BiddersStep tender={tender} institutes={institutes} busy={busy}
               onAddBidder={addBidder} onRemoveBidder={removeBidder} onOpenBidder={onOpenBidder ? (b, tab = 'team') => onOpenBidder(tender.id, bidderSlugs(bidders).get(b.id), tab) : null} footer={footer} />
+          )}
+          {step === DOCS_STEP && saved && !bidderMode && (
+            <DocumentsStep reqs={reqs} canWrite={canWrite} onAdd={addReqs} onUpdate={updateReq} onRemove={removeReq} templates={templates} onSaveTemplate={saveTemplate} onApplyTemplate={applyTemplate}
+              tenderId={tender.id} token={token} docs={reqDocs} deadline={tender.submission_date} onAttach={attachDocs} onRemoveDoc={detachDoc}
+              footer={footer({ primary: <Btn className="btn btn-primary" disabled={!bidders.length} onClick={() => go(4)}>Continue to team →</Btn>, note: !bidders.length ? 'Add a bidder to go on to the team.' : null })} />
           )}
           {bidderMode && thisBidder && bTab === 'details' && (
             <BidderSettings key={thisBidder.id} tender={tender} bidder={thisBidder} token={token} canWrite={canWrite} footer={footer} />

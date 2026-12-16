@@ -248,8 +248,6 @@ export default function RequirementsStep({ tender, occupations, variants = [], a
         ))}
       </section>
 
-      {checklist}
-
       {footer({
         primary: (
           <Btn className="btn btn-primary" disabled={saving} onClick={save}>

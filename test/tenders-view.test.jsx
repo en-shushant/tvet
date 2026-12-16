@@ -111,7 +111,7 @@ describe('opening a tender', () => {
     expect(container.textContent).toContain('Skill training, Budhanilkantha');
     expect(container.querySelector('.tw-rail')).not.toBeNull();
     expect([...container.querySelectorAll('.tw-rail .tw-step-label')].map(e => e.textContent))
-      .toEqual(['Overview', 'Notice', 'Requirements', 'Bidders']);
+      .toEqual(['Overview', 'Notice', 'Requirements', 'Bidders', 'Documents']);
     assertNoConsoleErrors();
   });
 
