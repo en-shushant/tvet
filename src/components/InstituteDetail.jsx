@@ -52,14 +52,16 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
   const taxShown  = useMemo(() => filterByFy(institute.taxClearance, t => t.fy, fyFloorValue), [institute.taxClearance, fyFloorValue]);
   const hiddenByRange = (institute.experience || []).length - expShown.length;
   const VALID_TABS = ['profile','experience','clients','nstb','tax','affiliation','infrastructure','documents','files'];
+  // Clients is a section of Overview now; an old link to the Clients tab lands there.
+  const normTab = (t) => (t === 'clients' ? 'profile' : t);
   const tabKey = `inst_tab_${institute.id}`;
   const savedTab = sessionStorage.getItem(tabKey);
   // The address names the tab (/detail/19/nstb); an address without one is the overview.
   const pathTab = () => {
     const [screenName, id, t] = currentPath().split('/');
-    return screenName === 'detail' && id === String(institute.id) ? (VALID_TABS.includes(t) ? t : 'profile') : null;
+    return screenName === 'detail' && id === String(institute.id) ? (VALID_TABS.includes(t) ? normTab(t) : 'profile') : null;
   };
-  const defaultTab = isShortlistOnly ? 'documents' : (jumpToTab || pathTab() || (VALID_TABS.includes(savedTab) ? savedTab : 'profile'));
+  const defaultTab = isShortlistOnly ? 'documents' : (normTab(jumpToTab) || pathTab() || (VALID_TABS.includes(savedTab) ? normTab(savedTab) : 'profile'));
   const [tab, setTab] = useState(defaultTab);
   // Sent here from a "firm data check" item: open the edit form at that field.
   const [formFocus] = useState(() => {
@@ -98,7 +100,8 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
 
   const [lastCompliance, setLastCompliance] = useState(
     ['nstb','tax','affiliation','infrastructure'].includes(defaultTab) ? defaultTab : 'nstb');
-  const switchTab = (t) => {
+  const switchTab = (t0) => {
+    const t = normTab(t0);
     setTab(t);
     sessionStorage.setItem(tabKey, t);
     if (pathTab() !== null && pathTab() !== t) go(t === 'profile' ? `detail/${institute.id}` : `detail/${institute.id}/${t}`);
@@ -231,7 +234,6 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
   const tabs = [
     {id:'profile',    label:'Overview', shortlistHidden: true},
     {id:'experience', label:'Assignments', count:expShown.length, shortlistHidden: true},
-    {id:'clients',    label:'Clients', count:instituteClients.length, shortlistHidden: true},
     {id:'__compliance', label:'Compliance', count:complianceCount, shortlistHidden: true},
     {id:'documents',  label:'Documents'},
     {id:'files',      label:'Files'},
@@ -616,6 +618,16 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
             </div>
           </div>
         )}
+
+        <section aria-label="Clients" style={{marginTop:24}}>
+          <div className="section-title" style={{marginBottom:10}}>Clients <span style={{fontWeight:400, color:'var(--text3)', fontSize:13}}>{instituteClients.length}</span></div>
+          {instituteClients.length === 0
+            ? <div className="empty-state"><div className="empty-state-icon"><span className="material-icons-round" style={{fontSize:42, color:'var(--text3)', opacity:.4}}>handshake</span></div><div className="empty-state-title">No clients yet</div><div className="empty-state-sub">Clients appear here once experience assignments are added.</div></div>
+            : instituteClients.map(client => (
+              <ClientDocuments key={client.id||client.name} client={client} instituteId={institute.id} token={token} canEdit={canEdit} isAdmin={isAdmin}/>
+            ))
+          }
+        </section>
 
         </>
       )}
@@ -1193,16 +1205,6 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
         </Modal>
       )}
 
-      {tab==='clients' && (
-        <div>
-          {instituteClients.length === 0
-            ? <div className="empty-state"><div className="empty-state-icon"><span className="material-icons-round" style={{fontSize:42, color:'var(--text3)', opacity:.4}}>handshake</span></div><div className="empty-state-title">No clients yet</div><div className="empty-state-sub">Clients appear here once experience assignments are added.</div></div>
-            : instituteClients.map(client => (
-              <ClientDocuments key={client.id||client.name} client={client} instituteId={institute.id} token={token} canEdit={canEdit} isAdmin={isAdmin}/>
-            ))
-          }
-        </div>
-      )}
     </div>
   );
 }

@@ -52,7 +52,7 @@ export default function InsightsHub({
 
   return (
     <>
-      <PageHeader title="Compliance & Reports" sub={current.sub}/>
+      <PageHeader title="Reports" sub={current.sub}/>
       {/* Underlined, so the page's sections read above each tab's own filter pills. */}
       <div role="tablist" aria-label="Compliance and analytics views" className="hub-tabs">
         {tabs.map(t => (

@@ -25,7 +25,7 @@ describe('Compliance & Reports', () => {
   });
 
   it('is one sidebar entry instead of four', () => {
-    expect(app).toMatch(/\{id:'renewals', icon:'insights', label:'Compliance & Reports'/);
+    expect(app).toMatch(/\{id:'renewals', icon:'insights', label:'Reports'/);
     expect(app).not.toMatch(/label:'Renewals & Compliance', group/);
     expect(app).not.toMatch(/label:'Data Quality', group/);
     expect(app).not.toMatch(/label:'Project Compliance', group/);

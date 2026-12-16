@@ -32,7 +32,7 @@ describe('the shell', () => {
     expect(Object.keys(Object.fromEntries([...shell.matchAll(/^\s+(\w+):/gm)].map(m => [m[1], 1]))))
       .toEqual(['users']);
     // Compliance & Reports prints its own header above its tabs.
-    expect(read('src/components/InsightsHub.jsx')).toMatch(/<PageHeader title="Compliance & Reports"/);
+    expect(read('src/components/InsightsHub.jsx')).toMatch(/<PageHeader title="Reports"/);
   });
 
   it('offers Add institute in the top bar only where the page has none', () => {
@@ -100,7 +100,7 @@ describe('search (Cmd K) reaches the actions as well as the screens', () => {
       expect(palette, id).toContain(`id:'${id}'`);
     }
   });
-  it('names Compliance & Reports the way the sidebar does', () => {
+  it('names Reports the way the sidebar does', () => {
     expect(palette).not.toMatch(/Compliance & Analytics/);
   });
   it('spends a one-shot address once its screen has acted on it, so the action works again', () => {

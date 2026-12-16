@@ -715,12 +715,13 @@ function MasterData({institutes = [], clients, onUpdateClients, token, isAdmin, 
           { id:'tools',          label:'Tools / consumables' },
           { id:'office',         label:'Office setup' },
           { id:'training_types', label:'Training types',     badge:trainingTypes.length },
+          ...(isAdmin ? [{ id:'users', label:'Users' }] : []),
           ...(isSuperAdmin ? [
             { id:'fiscal_years', label:'Fiscal years',       badge:fiscalYears.length },
             { id:'locations',    label:'Locations' },
           ] : []),
         ]}
-        value={tab} onChange={(t) => { setTab(t); onTabChange?.(t); }} ariaLabel="Master data sections"/>
+        value={tab} onChange={(t) => { if (t !== 'users') setTab(t); onTabChange?.(t); }} ariaLabel="Settings sections"/>
 
       {tab==='clients' && (
         <>

@@ -385,6 +385,7 @@ describe('command palette opens institutes on a named tab', () => {
     ['wltti experience',  'experience'],
     ['wltti clients',     'clients'],
     ['wltti compliance',  'nstb'],       // Compliance is a group; nstb is its default pane
+    ['wltti files',       'files'],
     ['wltti documents',   'documents'],
     ['wltti doc',         'documents'],  // partial suffix still resolves
   ];

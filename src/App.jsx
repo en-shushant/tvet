@@ -479,26 +479,20 @@ function App() {
   // Grouped so the rail reads in clusters rather than one long list. Ids, icons
   // and role gating are unchanged — only presentation and order.
   const navItems = [
-    {id:'dashboard', icon:'dashboard', label:'Dashboard', group:'Main'},
+    {id:'dashboard', icon:'dashboard', label:'Home', group:'Main'},
     {id:'institutes', icon:'account_balance', label:'Institutes', group:'Main'},
-    {id:'clients', icon:'apartment', label:'Clients', group:'Main', shortlistHidden: true},
     // The work: bids, the people who go in them, and the lists that feed them.
     {id:'tenders', icon:'gavel', label:'Tenders', group:'Work', tendersOnly: true},
     {id:'hr', icon:'co_present', label:'Human Resources', group:'Work', hrOnly: true},
     {id:'shortlisting', icon:'playlist_add_check', label:'Shortlisting', group:'Work'},
-    // Only the shortlisting role sees this on its own; everyone else finds
-    // Documents as a tab of Compliance & Reports.
+    // Only the shortlisting role sees this on its own; everyone else finds Documents inside Reports.
     {id:'documents', icon:'folder_shared', label:'Documents', group:'Work', shortlistOnly: true},
-    // One entry for Renewals, Documents, Data quality, Reports, Summary,
-    // Comparison and Project match. The screen id stays whichever tab is open,
-    // so each keeps its hash and role rules; see InsightsHub.
-    {id:'renewals', icon:'insights', label:'Compliance & Reports', group:'Work', shortlistHidden: true},
-    // Master data holds the lists everything else picks from: clients,
-    // trades, tools, office setup, training types, years, locations.
-    {id:'master', icon:'category', label:'Master Data', group:'System', adminOnly: false, editorHidden: false, shortlistHidden: true},
-    {id:'master/tools', icon:'construction', label:'Tools', group:'System', shortlistHidden: true},
-    {id:'master/office', icon:'business', label:'Office Setup', group:'System', shortlistHidden: true},
-    {id:'users', icon:'manage_accounts', label:'User Management', group:'System', adminOnly: true, shortlistHidden: true},
+    // One entry for Renewals, Documents, Data quality, Reports, Summary, Comparison and Project match.
+    // The screen id stays whichever tab is open, so each keeps its hash and role rules; see InsightsHub.
+    {id:'renewals', icon:'insights', label:'Reports', group:'Work', shortlistHidden: true},
+    // Settings: the lists everything else picks from (clients, trades, tools, office setup, training types,
+    // years, locations) and, for admins, who can sign in. Clients and Users keep their own screens and addresses.
+    {id:'master', icon:'settings', label:'Settings', group:'System', shortlistHidden: true},
   ];
   const NAV_GROUPS = ['Main', 'Work', 'System'];
   // Section labels in the reference's style: what the group is for.
@@ -506,8 +500,9 @@ function App() {
   // The breadcrumb's first step is shorter, as in the reference's "Overview / Dashboard".
   const CRUMB_GROUP = { Main: 'Overview', Work: 'Work', Insights: 'Insights', System: 'Setup' };
   const HUB_SCREENS = ['renewals', 'quality', 'summary', 'comparison', 'compliance', 'documents', 'reports'];
-  const navActive = (id) => id.startsWith('master/') ? (screen === 'master' && subRoute === id.slice(7))
-    : (id === 'master' && screen === 'master' && ['tools', 'office'].includes(subRoute)) ? false : screen === id || (screen === 'detail' && id === 'institutes')
+  const SETTINGS_SCREENS = ['master', 'clients', 'users'];
+  const navActive = (id) => id === 'master' ? SETTINGS_SCREENS.includes(screen)
+    : screen === id || (screen === 'detail' && id === 'institutes')
     || (id === 'renewals' && HUB_SCREENS.includes(screen) && !isShortlistOnly) || (screen === 'nstbAdd' && id === 'institutes');
   const currentNav = navItems.find(i => navActive(i.id));
   // Screens that do not print their own title get one from the shell, with
@@ -581,7 +576,7 @@ function App() {
   const handleUpdateClients = (updated) => { setClients(updated); invalidateCache(); };
 
   const pageTitles = {
-    dashboard: 'Dashboard',
+    dashboard: 'Home',
     institutes: 'Institutes',
     detail: selectedInstitute?.name,
     nstbAdd: 'Add NSTB Records',
@@ -593,7 +588,7 @@ function App() {
     clients: 'Clients',
     quality: 'Compliance & Analytics',
     reports: 'Reports',
-    master: 'Master data',
+    master: 'Settings',
     users: 'User management',
     compliance: 'Compliance & Analytics',
     tenders: 'Tenders',
@@ -801,12 +796,13 @@ function App() {
               token={token}
               onOpenInstitute={(inst, t) => handleSelectInstitute(inst).then(() => { if (t) setJumpToTab(t); })}/>
           )}
+          {(screen === 'clients' || screen === 'users') && !isShortlistOnly && <button type="button" className="btn btn-ghost btn-sm" style={{marginBottom:8}} onClick={() => handleNavigate('master')}><span className="material-icons-round">arrow_back</span>Settings</button>}
           {screen === 'clients' && (
             <ClientsView clients={clients} token={token}
               onGoToMasterData={() => handleNavigate('master')}/>
           )}
           {screen === 'shortlisting' && <Suspense fallback={<div style={{padding:40,textAlign:'center',color:'var(--text3)'}}>Loading…</div>}><Shortlisting institutes={institutes} clients={clients} isAdmin={isAdmin} isEditor={isEditor} isShortlistOnly={isShortlistOnly} isSuperAdmin={isSuperAdmin} token={token} tab={subRoute === 'contracts' ? 'contracts' : 'lists'} onTab={(t) => handleNavigate(t === 'contracts' ? 'shortlisting/contracts' : 'shortlisting')}/></Suspense>}
-          {screen === 'master' && (isAdmin || isEditor) && <MasterData institutes={institutes} initialTab={subRoute} onViewHandled={viewHandled} onTabChange={(t)=>handleNavigate(t==='clients'?'master':'master/'+t)} onGoToClients={()=>handleNavigate('clients')} clients={clients} onUpdateClients={handleUpdateClients} token={token} isAdmin={isAdmin} isEditor={isEditor} isSuperAdmin={isSuperAdmin}/>}
+          {screen === 'master' && (isAdmin || isEditor) && <MasterData institutes={institutes} initialTab={subRoute} onViewHandled={viewHandled} onTabChange={(t)=>handleNavigate(t==='clients'?'master':t==='users'?'users':'master/'+t)} onGoToClients={()=>handleNavigate('clients')} clients={clients} onUpdateClients={handleUpdateClients} token={token} isAdmin={isAdmin} isEditor={isEditor} isSuperAdmin={isSuperAdmin}/>}
           {screen === 'master' && !isAdmin && !isEditor && (
             <div style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',height:'60%',gap:12,color:'var(--text3)'}}>
               <span className="material-icons-round" style={{fontSize:40, color:'var(--text3)', opacity:.5}}>lock</span>
@@ -902,7 +898,7 @@ function App() {
             group:'Create', keywords:'new person trainer staff support cv hr pool add register enter',
             run:()=>handleNavigate('hr/new') }] : []),
 
-          { id:'a-dash',  label:'Dashboard',  icon:'dashboard',       group:'Go to',
+          { id:'a-dash',  label:'Home',  icon:'dashboard',       group:'Go to',
             keywords:'home overview start', run:()=>handleNavigate('dashboard') },
           { id:'a-insts', label:'Institutes', icon:'account_balance', group:'Go to',
             keywords:'firms companies training centers providers', run:()=>handleNavigate('institutes') },
@@ -912,16 +908,16 @@ function App() {
               run:()=>handleNavigate('clients') },
           ] : []),
           ...(!isEditor && !isShortlistOnly ? [
-            { id:'a-summary', label:'Compliance & Reports — Summary', icon:'insights', group:'Go to',
+            { id:'a-summary', label:'Reports — Summary', icon:'insights', group:'Go to',
               keywords:'statistics totals figures trainees', run:()=>handleNavigate('summary') },
-            { id:'a-compare', label:'Compliance & Reports — Comparison', icon:'compare_arrows', group:'Go to',
+            { id:'a-compare', label:'Reports — Comparison', icon:'compare_arrows', group:'Go to',
               keywords:'compare side by side jv joint venture', run:()=>handleNavigate('comparison') },
           ] : []),
           ...(!isShortlistOnly ? [
             { id:'a-reports', label:'Reports', icon:'description', group:'Go to',
               keywords:'eoi bolpatra docx export generate helvetas enssure tools consumables',
               run:()=>handleNavigate('reports') },
-            { id:'a-renewals', label:'Compliance & Reports — Renewals', icon:'insights', group:'Go to',
+            { id:'a-renewals', label:'Reports — Renewals', icon:'insights', group:'Go to',
               keywords:'renewal expiry overdue tax clearance nstb affiliation lapsed',
               run:()=>handleNavigate('renewals') },
           ] : []),
@@ -929,7 +925,7 @@ function App() {
             keywords:'ocr vat ctevt registration paperwork files uploads',
             run:()=>handleNavigate('documents') },
           ...(!isEditor && !isShortlistOnly ? [
-            { id:'a-projcomp', label:'Compliance & Reports — Project match', icon:'fact_check', group:'Go to',
+            { id:'a-projcomp', label:'Reports — Project match', icon:'fact_check', group:'Go to',
               keywords:'project compliance match firms criteria eligibility bid shortlist jv',
               run:()=>handleNavigate('compliance') },
           ] : []),
@@ -937,7 +933,7 @@ function App() {
             keywords:'standing list nea letters roster', run:()=>handleNavigate('shortlisting') },
           { id:'a-quotes', label:'Contracts & quotations', icon:'request_quote', group:'Go to',
             keywords:'quote quotations bid price contract award', run:()=>handleNavigate('shortlisting/contracts') },
-          ...(!isShortlistOnly ? [{ id:'a-quality', label:'Compliance & Reports — Data quality', icon:'rule', group:'Go to',
+          ...(!isShortlistOnly ? [{ id:'a-quality', label:'Reports — Data quality', icon:'rule', group:'Go to',
             keywords:'missing gaps incomplete blank problems', run:()=>handleNavigate('quality') }] : []),
           ...(canAccessTenders ? [
             { id:'a-tenders', label:'Tenders', icon:'gavel', group:'Go to',
@@ -953,7 +949,7 @@ function App() {
               keywords:'verify review trainees trainers staff pending waiting approve confirm check sign off queue',
               run:()=>handleNavigate('hr/review') }] : []),
           ] : []),
-          ...((isAdmin || isEditor) ? [{ id:'a-master', label:'Master data', icon:'category', group:'Go to',
+          ...((isAdmin || isEditor) ? [{ id:'a-master', label:'Settings', icon:'settings', group:'Go to',
             keywords:'lists settings setup', run:()=>handleNavigate('master') }] : []),
           ...((isAdmin || isEditor) ? [{ id:'m-office', label:'Office setup', icon:'business', group:'Master data',
             keywords:'premises equipment infrastructure 4b furniture', run:()=>handleNavigate('master/office') }] : []),

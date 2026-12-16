@@ -25,9 +25,11 @@ const MAX_PER_GROUP = 6;
 const TAB_WORDS = [
   { tab: 'profile',    label: 'Overview',    words: ['overview', 'profile', 'details', 'info'] },
   { tab: 'experience', label: 'Assignments', words: ['experience', 'assignments', 'assignment', 'work', 'projects', 'eoi'] },
+  // Clients is a section of Overview now; the firm page sends this tab there.
   { tab: 'clients',    label: 'Clients',     words: ['clients', 'client'] },
   { tab: 'nstb',       label: 'Compliance',  words: ['compliance', 'nstb', 'tax', 'affiliation', 'infrastructure', 'renewal'] },
-  { tab: 'documents',  label: 'Documents',   words: ['documents', 'document', 'docs', 'files', 'papers'] },
+  { tab: 'files',      label: 'Files',       words: ['files', 'file', 'certificates', 'letters', 'attachments'] },
+  { tab: 'documents',  label: 'Documents',   words: ['documents', 'document', 'docs', 'papers', 'letterhead', 'stamp'] },
 ];
 
 /**
