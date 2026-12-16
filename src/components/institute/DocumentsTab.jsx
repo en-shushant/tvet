@@ -94,13 +94,14 @@ async function uploadToR2(file, token, kind = 'document') {
 
 const THUMB_SIZE = 80;
 
-function FileThumb({ src, onRemove, onReplace, busy }) {
+function FileThumb({ src, onRemove, onReplace, onOpen, busy }) {
   const [confirming, setConfirming] = useState(false);
   const isPdf = /\.pdf($|\?)/i.test(src);
   const act = { background:'none', border:'none', padding:'2px 4px', cursor:'pointer', display:'inline-flex', color:'var(--text2)', borderRadius:6 };
   return (
     <div style={{flexShrink:0, width:THUMB_SIZE + 12, textAlign:'left'}}>
       <a href={safeHref(src)} target="_blank" rel="noreferrer" title="Open in a new tab"
+        onClick={onOpen && !isPdf ? (e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); onOpen(); }) : undefined}
         style={{display:'flex', margin:0, width:THUMB_SIZE, height:THUMB_SIZE, borderRadius:10, overflow:'hidden',
           // white (not var(--bg)) so transparent signatures/stamps stay legible in dark mode
           border:'1.5px solid var(--border)', background:'#fff', alignItems:'center', justifyContent:'center',
@@ -139,7 +140,7 @@ function FileThumb({ src, onRemove, onReplace, busy }) {
   );
 }
 
-function DocMultiUpload({ label, hint, value, onChange, disabled, token, processFile, kind }) {
+function DocMultiUpload({ label, hint, value, onChange, disabled, token, processFile, kind, onView }) {
   const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState('');
   const files = parseFiles(value);
@@ -172,7 +173,7 @@ function DocMultiUpload({ label, hint, value, onChange, disabled, token, process
       {label && <label style={{fontSize:13, fontWeight:600, color:'var(--text2)', display:'block', marginBottom:8}}>{label}</label>}
       <div style={{display:'flex', alignItems:'center', gap:8, flexWrap:'wrap'}}>
         {files.map((src, i) => (
-          <FileThumb key={i} src={src} busy={uploading} onRemove={!disabled ? () => remove(i) : null}
+          <FileThumb key={i} src={src} busy={uploading} onOpen={onView ? () => onView(files, i) : null} onRemove={!disabled ? () => remove(i) : null}
             onReplace={!disabled ? (f) => replace(i, f) : null}/>
         ))}
         {!disabled && (
@@ -208,6 +209,46 @@ function DocMultiUpload({ label, hint, value, onChange, disabled, token, process
       </div>
       {err && <div style={{fontSize:12, color:'#c0391e', marginTop:4}}>{err}</div>}
       {hint && <div style={{fontSize:12, color:'var(--text3)', marginTop:8}}>{hint}</div>}
+    </div>
+  );
+}
+
+/** Full-size view of one document's pages, with arrow keys and Esc. */
+function DocViewer({ title, files, start, onClose }) {
+  const [i, setI] = useState(start);
+  const n = files.length;
+  useEffect(() => {
+    const k = e => {
+      if (e.key === 'Escape') onClose();
+      else if (e.key === 'ArrowRight') setI(x => Math.min(n - 1, x + 1));
+      else if (e.key === 'ArrowLeft') setI(x => Math.max(0, x - 1));
+    };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [n, onClose]);
+  const src = files[i];
+  const nav = { background:'rgba(255,255,255,.14)', color:'#fff', border:'none', borderRadius:'50%', width:44, height:44, cursor:'pointer', display:'inline-flex', alignItems:'center', justifyContent:'center' };
+  return (
+    <div role="dialog" aria-modal="true" aria-label={title} onClick={onClose}
+      style={{position:'fixed', inset:0, background:'rgba(10,14,20,.86)', zIndex:1000, display:'flex', flexDirection:'column'}}>
+      <div onClick={e => e.stopPropagation()} style={{display:'flex', alignItems:'center', gap:12, padding:'12px 20px', color:'#fff'}}>
+        <div style={{fontWeight:700, fontSize:15, flex:1}}>{title}
+          <span style={{fontWeight:400, opacity:.7, marginLeft:10, fontSize:13}}>Page {i + 1} of {n}</span></div>
+        <a href={safeHref(src)} target="_blank" rel="noreferrer" style={{color:'#fff', fontSize:13}}>Open in new tab</a>
+        <button type="button" aria-label="Close" onClick={onClose} style={{...nav, width:36, height:36}}>
+          <span className="material-icons-round" style={{fontSize:20}}>close</span></button>
+      </div>
+      <div style={{flex:1, minHeight:0, display:'flex', alignItems:'center', justifyContent:'center', gap:16, padding:'0 16px 16px'}}>
+        <button type="button" aria-label="Previous page" disabled={i === 0} onClick={e => { e.stopPropagation(); setI(i - 1); }} style={{...nav, opacity: i === 0 ? .3 : 1}}>
+          <span className="material-icons-round">chevron_left</span></button>
+        <div onClick={e => e.stopPropagation()} style={{flex:1, height:'100%', display:'flex', alignItems:'center', justifyContent:'center', minWidth:0}}>
+          {/\.pdf($|\?)/i.test(src)
+            ? <iframe title={title} src={safeHref(src)} style={{width:'100%', height:'100%', border:0, background:'#fff', borderRadius:8}}/>
+            : <img src={src} alt={`${title}, page ${i + 1}`} style={{maxWidth:'100%', maxHeight:'100%', objectFit:'contain', background:'#fff', borderRadius:6}}/>}
+        </div>
+        <button type="button" aria-label="Next page" disabled={i === n - 1} onClick={e => { e.stopPropagation(); setI(i + 1); }} style={{...nav, opacity: i === n - 1 ? .3 : 1}}>
+          <span className="material-icons-round">chevron_right</span></button>
+      </div>
     </div>
   );
 }
@@ -305,17 +346,23 @@ export function DocumentsTab({ institute, token, canEdit, onUpdate, isShortlistO
     <div style={{fontWeight:700, fontSize:13, color:'var(--text2)', marginBottom:12, marginTop:20, paddingTop:16, borderTop:'1px solid var(--border)'}}>{children}</div>
   );
 
-  const DOC_ROWS = [
-    { label: 'OCR दर्ता', sub: 'Registration', key: 'ocrRegistration' },
-    { label: 'OCR नवीकरण', sub: 'Renewal', key: 'ocrRenewal' },
-    { label: 'स्थानीय तह दर्ता', sub: 'Local Level Reg.', key: 'localLevelRegistration' },
-    { label: 'स्थानीय तह नवीकरण', sub: 'Local Level Renewal', key: 'localLevelRenewal' },
-    { label: 'भ्याट दर्ता', sub: 'VAT Registration', key: 'vatRegistration' },
-    { label: 'कर चुक्ता', sub: 'Tax Clearance', key: 'taxClearanceDoc' },
-    { label: 'भ्याट म्याद थप', sub: 'VAT Date Extension', key: 'vatExtension' },
-    { label: 'CTEVT सम्बन्धन', sub: 'Affiliation', key: 'ctevtAffiliation' },
-    { label: 'CTEVT नवीकरण', sub: 'Renewal', key: 'ctevtRenewal' },
+  const DOC_GROUPS = [
+    { title: 'Company registration', docs: [
+      { label: 'OCR दर्ता', sub: 'Registration', key: 'ocrRegistration' },
+      { label: 'OCR नवीकरण', sub: 'Renewal', key: 'ocrRenewal' },
+      { label: 'स्थानीय तह दर्ता', sub: 'Local Level Reg.', key: 'localLevelRegistration' },
+      { label: 'स्थानीय तह नवीकरण', sub: 'Local Level Renewal', key: 'localLevelRenewal' } ] },
+    { title: 'Tax and VAT', docs: [
+      { label: 'भ्याट दर्ता', sub: 'VAT Registration', key: 'vatRegistration' },
+      { label: 'कर चुक्ता', sub: 'Tax Clearance', key: 'taxClearanceDoc' },
+      { label: 'भ्याट म्याद थप', sub: 'VAT Date Extension', key: 'vatExtension' } ] },
+    { title: 'CTEVT', docs: [
+      { label: 'CTEVT सम्बन्धन', sub: 'Affiliation', key: 'ctevtAffiliation' },
+      { label: 'CTEVT नवीकरण', sub: 'Renewal', key: 'ctevtRenewal' } ] },
   ];
+  const DOC_ROWS = DOC_GROUPS.flatMap(g => g.docs);
+  const [view, setView] = useState(null);       // { title, files, start }
+  const [docFilter, setDocFilter] = useState('all');
 
   return (
     <div style={{display:'flex', flexDirection:'column', gap:16}}>
@@ -409,60 +456,71 @@ export function DocumentsTab({ institute, token, canEdit, onUpdate, isShortlistO
       </>}
 
       {/* ── Supporting Documents ── */}
-      <div className="card" style={{padding:0, overflow:'hidden'}}>
-        {/* Header */}
-        <div style={{padding:'18px 24px', borderBottom:'1px solid var(--border)', display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:12}}>
-          <div>
-            <div style={{fontWeight:700, fontSize:14, color:'var(--text)'}}>Supporting Documents</div>
-            <div style={{fontSize:12, color:'var(--text3)', marginTop:2}}>
-              Upload scanned images of certificates{!isShortlistOnly && ' — attach to generated letters'}.
-            </div>
-          </div>
-          <div style={{display:'flex', gap:6, alignItems:'center'}}>
-            {(() => {
-              const filled = DOC_ROWS.filter(d => {
-                const v = fields[d.key];
-                if (!v) return false;
-                try { const p = JSON.parse(v); return Array.isArray(p) ? p.length > 0 : !!v; } catch { return !!v; }
-              }).length;
-              return (
-                <span style={{fontSize:12, fontWeight:600, padding:'4px 12px', borderRadius:100,
-                  background: filled === DOC_ROWS.length ? 'var(--success-light)' : 'var(--primary-light)',
-                  color: filled === DOC_ROWS.length ? '#0b9b85' : 'var(--primary-dark)'}}>
-                  {filled} / {DOC_ROWS.length} uploaded
-                </span>
-              );
-            })()}
-          </div>
-        </div>
-
-        {/* Doc rows */}
-        {DOC_ROWS.map((doc, i) => {
-          const v = fields[doc.key];
-          const hasFile = (() => { if (!v) return false; try { const p = JSON.parse(v); return Array.isArray(p) ? p.length > 0 : !!v; } catch { return !!v; } })();
-          return (
-            <div key={doc.key} style={{
-              display:'flex', alignItems:'center', gap:16, padding:'14px 24px',
-              borderBottom: i < DOC_ROWS.length - 1 ? '1px solid var(--border)' : 'none',
-              background: i % 2 === 1 ? 'var(--bg)' : 'var(--surface)',
-            }}>
-              {/* Status dot */}
-              <div style={{
-                width:8, height:8, borderRadius:'50%', flexShrink:0,
-                background: hasFile ? 'var(--success)' : 'var(--border2)',
-              }}/>
-              {/* Label */}
-              <div style={{flex:'0 0 260px', minWidth:0}}>
-                <div style={{fontWeight:600, fontSize:14, color:'var(--text)'}}>{doc.label}</div>
-                <div style={{fontSize:12, color:'var(--text3)', marginTop:1}}>{doc.sub}</div>
-              </div>
-              {/* Upload widget */}
-              <div style={{flex:1, minWidth:0}}>
-                <DocMultiUpload label="" value={fields[doc.key]} onChange={v=>set(doc.key,v)} disabled={!canEdit} token={token}/>
-              </div>
-            </div>
+      <div className="card" style={{padding:0, overflow:'hidden', order: isShortlistOnly ? 0 : -1}}>
+        {(() => {
+          const count = k => parseFiles(fields[k]).length;
+          const filled = DOC_ROWS.filter(d => count(d.key) > 0).length;
+          const pct = Math.round(filled / DOC_ROWS.length * 100);
+          const chip = (id, label) => (
+            <button key={id} type="button" onClick={() => setDocFilter(id)} aria-pressed={docFilter === id}
+              style={{padding:'5px 12px', borderRadius:100, fontSize:12, fontWeight:600, cursor:'pointer',
+                border:'1px solid ' + (docFilter === id ? 'var(--primary)' : 'var(--border)'),
+                background: docFilter === id ? 'var(--primary-light)' : 'transparent',
+                color: docFilter === id ? 'var(--primary-dark)' : 'var(--text2)'}}>{label}</button>
           );
-        })}
+          return (
+            <>
+              <div style={{padding:'18px 24px', borderBottom:'1px solid var(--border)'}}>
+                <div style={{display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:12}}>
+                  <div>
+                    <div style={{fontWeight:700, fontSize:15, color:'var(--text)'}}>Documents</div>
+                    <div style={{fontSize:12, color:'var(--text3)', marginTop:2}}>
+                      Scanned certificates{!isShortlistOnly && ', attached to generated letters'}. Click a page to view it full size.
+                    </div>
+                  </div>
+                  <div style={{display:'flex', gap:6}}>
+                    {chip('all', `All ${DOC_ROWS.length}`)}
+                    {chip('have', `Uploaded ${filled}`)}
+                    {chip('missing', `Missing ${DOC_ROWS.length - filled}`)}
+                  </div>
+                </div>
+                <div role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Documents uploaded"
+                  style={{height:6, borderRadius:3, background:'var(--border)', marginTop:14, overflow:'hidden'}}>
+                  <div style={{width:`${pct}%`, height:'100%', background: pct === 100 ? 'var(--success)' : 'var(--primary)'}}/>
+                </div>
+              </div>
+              {DOC_GROUPS.map(g => {
+                const shown = g.docs.filter(d => docFilter === 'all' || (docFilter === 'have') === (count(d.key) > 0));
+                if (!shown.length) return null;
+                return (
+                  <div key={g.title}>
+                    <div style={{padding:'10px 24px', fontSize:11, fontWeight:700, letterSpacing:'.06em', textTransform:'uppercase', color:'var(--text3)', background:'var(--bg)', borderBottom:'1px solid var(--border)'}}>
+                      {g.title}</div>
+                    {shown.map(doc => {
+                      const n = count(doc.key);
+                      return (
+                        <div key={doc.key} style={{display:'flex', alignItems:'flex-start', gap:16, padding:'14px 24px', borderBottom:'1px solid var(--border)'}}>
+                          <div style={{flex:'0 0 240px', minWidth:0}}>
+                            <div style={{fontWeight:600, fontSize:14, color:'var(--text)'}}>{doc.label}</div>
+                            <div style={{fontSize:12, color:'var(--text3)', marginTop:1}}>{doc.sub}</div>
+                            <span style={{display:'inline-block', marginTop:8, fontSize:11, fontWeight:700, padding:'2px 10px', borderRadius:100,
+                              background: n ? 'var(--success-light)' : 'var(--bg)', color: n ? '#0b9b85' : 'var(--text3)', border: n ? 'none' : '1px solid var(--border)'}}>
+                              {n ? `${n} page${n > 1 ? 's' : ''}` : 'Missing'}</span>
+                          </div>
+                          <div style={{flex:1, minWidth:0}}>
+                            <DocMultiUpload label="" value={fields[doc.key]} onChange={v=>set(doc.key,v)} disabled={!canEdit} token={token}
+                              onView={(files, start) => setView({ title: `${doc.label} · ${doc.sub}`, files, start })}/>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </>
+          );
+        })()}
+        {view && <DocViewer title={view.title} files={view.files} start={view.start} onClose={() => setView(null)}/>}
 
         {/* Save footer */}
         {canEdit && (
