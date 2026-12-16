@@ -311,11 +311,11 @@ function DocViewer({ title, files, start, onClose }) {
   );
 }
 
-function DocImgUpload({ label, hint, value, onChange, disabled, token, processFile, kind }) {
+function DocImgUpload({ label, hint, value, onChange, disabled, token, processFile, kind, nameBase }) {
   return (
     <DocMultiUpload
       label={label} hint={hint} token={token} disabled={disabled}
-      processFile={processFile} kind={kind}
+      processFile={processFile} kind={kind} nameBase={nameBase}
       value={value ? JSON.stringify([value]) : null}
       onChange={v => {
         const arr = parseFiles(v);
@@ -459,10 +459,10 @@ export function DocumentsTab({ institute, token, canEdit, onUpdate, isShortlistO
         <div className="card">
           <div className="section-title" style={{marginBottom:4}}>Letter Images</div>
           <div style={{fontSize:12, color:'var(--text3)', marginBottom:16}}>Signature and stamp are shown individually — toggle each in the Generate Letter dialog.</div>
-          <DocImgUpload label="Letterhead" hint="Stretched full-bleed to A4 behind generated letters." value={fields.letterhead} onChange={v=>set('letterhead',v)} disabled={!canEdit} token={token} kind="letterhead"/>
+          <DocImgUpload label="Letterhead" nameBase={`${institute.acronym || institute.name} letterhead`} hint="Stretched full-bleed to A4 behind generated letters." value={fields.letterhead} onChange={v=>set('letterhead',v)} disabled={!canEdit} token={token} kind="letterhead"/>
           <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:'0 20px'}}>
-            <DocImgUpload label="Authorized Signature" value={fields.sign} onChange={v=>set('sign',v)} disabled={!canEdit} token={token} processFile={removeImageBackground} kind="asset"/>
-            <DocImgUpload label="Stamp / Seal" value={fields.stamp} onChange={v=>set('stamp',v)} disabled={!canEdit} token={token} processFile={removeImageBackground} kind="asset"/>
+            <DocImgUpload label="Authorized Signature" nameBase={`${institute.acronym || institute.name} signature`} value={fields.sign} onChange={v=>set('sign',v)} disabled={!canEdit} token={token} processFile={removeImageBackground} kind="asset"/>
+            <DocImgUpload label="Stamp / Seal" nameBase={`${institute.acronym || institute.name} stamp`} value={fields.stamp} onChange={v=>set('stamp',v)} disabled={!canEdit} token={token} processFile={removeImageBackground} kind="asset"/>
           </div>
         </div>
 
