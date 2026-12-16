@@ -29,7 +29,7 @@ const TAB_WORDS = [
   { tab: 'clients',    label: 'Clients',     words: ['clients', 'client'] },
   { tab: 'nstb',       label: 'Compliance',  words: ['compliance', 'nstb', 'tax', 'affiliation', 'infrastructure', 'renewal'] },
   { tab: 'files',      label: 'Files',       words: ['files', 'file', 'certificates', 'letters', 'attachments'] },
-  { tab: 'documents',  label: 'Documents',   words: ['documents', 'document', 'docs', 'papers', 'letterhead', 'stamp'] },
+  { tab: 'documents',  label: 'Letter setup', words: ['documents', 'document', 'docs', 'papers', 'letterhead', 'stamp'] },
 ];
 
 /**

@@ -244,7 +244,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
     {id:'profile',    label:'Overview', shortlistHidden: true},
     {id:'experience', label:'Assignments', count:expShown.length, shortlistHidden: true},
     {id:'__compliance', label:'Compliance', count:complianceCount, shortlistHidden: true},
-    {id:'documents',  label:'Documents'},
+    {id:'documents',  label:'Letter setup'},
     {id:'files',      label:'Files'},
   ].filter(t => !isShortlistOnly || !t.shortlistHidden);
 
