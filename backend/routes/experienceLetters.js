@@ -146,3 +146,4 @@ async function plugin(fastify) {
 }
 
 module.exports = plugin;
+module.exports.canOpenInstitute = canOpenInstitute;

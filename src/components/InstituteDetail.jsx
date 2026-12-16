@@ -6,6 +6,7 @@ import { missingBolpatraFields } from '../utils/bolpatraGaps.js';
 import BolpatraGapsModal from './institute/BolpatraGapsModal.jsx';
 import { InfrastructureTab } from './institute/InfrastructureTab.jsx';
 import { DocumentsTab } from './institute/DocumentsTab.jsx';
+import FilesTab from './institute/FilesTab.jsx';
 import ExperienceLetters, { letterUrl, saveLetter } from './institute/ExperienceLetters.jsx';
 import { FileViewer } from './ui/FileViewer.jsx';
 import ReactDOM from 'react-dom';
@@ -49,7 +50,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
   const nstbShown = useMemo(() => filterByFy(institute.nstb,         r => r.fy, fyFloorValue), [institute.nstb, fyFloorValue]);
   const taxShown  = useMemo(() => filterByFy(institute.taxClearance, t => t.fy, fyFloorValue), [institute.taxClearance, fyFloorValue]);
   const hiddenByRange = (institute.experience || []).length - expShown.length;
-  const VALID_TABS = ['profile','experience','clients','nstb','tax','affiliation','infrastructure','documents'];
+  const VALID_TABS = ['profile','experience','clients','nstb','tax','affiliation','infrastructure','documents','files'];
   const tabKey = `inst_tab_${institute.id}`;
   const savedTab = sessionStorage.getItem(tabKey);
   // The address names the tab (/detail/19/nstb); an address without one is the overview.
@@ -232,6 +233,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
     {id:'clients',    label:'Clients', count:instituteClients.length, shortlistHidden: true},
     {id:'__compliance', label:'Compliance', count:complianceCount, shortlistHidden: true},
     {id:'documents',  label:'Documents'},
+    {id:'files',      label:'Files'},
   ].filter(t => !isShortlistOnly || !t.shortlistHidden);
 
   const [saveErr, setSaveErr] = useState('');
@@ -952,6 +954,8 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
       {tab==='documents' && (
         <DocumentsTab institute={institute} token={token} canEdit={canEdit} onUpdate={onUpdate} isShortlistOnly={isShortlistOnly} />
       )}
+
+      {tab==='files' && <FilesTab institute={institute} token={token} canEdit={canEdit} />}
 
       {/* Modals */}
       {modal?.type === 'editInstitute' && <InstituteForm institute={institute} focus={formFocus} onSave={saveProfile} onClose={()=>setModal(null)} isSuperAdmin={isAdmin || isSuperAdmin}/>}

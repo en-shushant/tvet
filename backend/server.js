@@ -553,6 +553,36 @@ async function runMigrations() {
        PRIMARY KEY (letter_id, assignment_id)
      )`,
     `CREATE INDEX IF NOT EXISTS idx_assignment_letters_assignment ON assignment_letters(assignment_id)`,
+    // The one store for a firm's documents (phase 1 of docs/system-plan.md). Older tables are copied into it, never changed.
+    `CREATE TABLE IF NOT EXISTS files (
+       id SERIAL PRIMARY KEY,
+       institute_id INTEGER REFERENCES institutes(id) ON DELETE CASCADE,
+       tender_id INTEGER REFERENCES tenders(id) ON DELETE CASCADE,
+       type TEXT NOT NULL,
+       file_name TEXT NOT NULL,
+       content_type TEXT,
+       file_size INTEGER,
+       storage TEXT NOT NULL DEFAULT 'filex',
+       storage_path TEXT NOT NULL,
+       fiscal_years TEXT[] NOT NULL DEFAULT '{}',
+       issue_date TEXT,
+       expiry_date TEXT,
+       note TEXT,
+       created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+       created_at TIMESTAMPTZ DEFAULT NOW(),
+       legacy_source TEXT,
+       legacy_id TEXT
+     )`,
+    `CREATE INDEX IF NOT EXISTS idx_files_institute ON files(institute_id)`,
+    `CREATE INDEX IF NOT EXISTS idx_files_tender ON files(tender_id)`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_files_legacy ON files(legacy_source, legacy_id) WHERE legacy_source IS NOT NULL`,
+    `CREATE TABLE IF NOT EXISTS file_links (
+       file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+       target TEXT NOT NULL,
+       target_id INTEGER NOT NULL,
+       PRIMARY KEY (file_id, target, target_id)
+     )`,
+    `CREATE INDEX IF NOT EXISTS idx_file_links_target ON file_links(target, target_id)`,
     // The forms a notice asks for, and where each stands: one row per form that has been touched.
     // A form with no row is on and not started.
     `CREATE TABLE IF NOT EXISTS tender_forms (
@@ -1083,6 +1113,9 @@ async function runMigrations() {
     try { await pool.query(sql); }
     catch(e) { console.warn('Migration skipped:', e.message); }
   }
+  // Copy documents into the files store (copy only; safe to repeat).
+  try { await require('./lib/filesSync').syncFiles(pool); }
+  catch(e) { console.warn('Files copy skipped:', e.message); }
   try {
     const bcrypt = require('bcrypt');
     const existing = await pool.query(`SELECT id FROM users WHERE email='admin@tvettrack.local'`);
@@ -1140,6 +1173,7 @@ fastify.register(require('./routes/users'),           { prefix: '/api/users' });
 fastify.register(require('./routes/institutes'),      { prefix: '/api/institutes' });
 fastify.register(require('./routes/assignments'),     { prefix: '/api/assignments' });
 fastify.register(require('./routes/experienceLetters'), { prefix: '/api/experience-letters' });
+fastify.register(require('./routes/files'), { prefix: '/api/files' });
 fastify.register(require('./routes/nstb'),            { prefix: '/api/nstb' });
 fastify.register(require('./routes/agent'),           { prefix: '/api/agent' });
 fastify.register(require('./routes/tax'),             { prefix: '/api/tax' });
