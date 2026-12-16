@@ -6,6 +6,7 @@
  * single image or a JSON array of them.
  */
 import { useState, useEffect } from 'react';
+import { saveAs } from 'file-saver';
 import { Btn, MdTextField } from '../../md.jsx';
 import { api, instToAPI } from '../../utils/api.js';
 import { safeHref } from '../../utils/safeWindow.js';
@@ -94,15 +95,38 @@ async function uploadToR2(file, token, kind = 'document') {
 
 const THUMB_SIZE = 80;
 
-function FileThumb({ src, onRemove, onReplace, onOpen, busy }) {
+const extOf = (u) => (String(u).split('?')[0].match(/\.([a-z0-9]{2,5})$/i) || [, 'jpg'])[1].toLowerCase();
+const fileName = (base, i, total, u) => `${base}${total > 1 ? ` - page ${i + 1}` : ''}.${extOf(u)}`.replace(/[\\/:*?"<>|]/g, '-');
+/** Save one file under a readable name; when the host blocks reading it, open it so the browser can save it. */
+async function downloadFile(url, name) {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('fetch');
+    saveAs(await r.blob(), name);
+  } catch { window.open(safeHref(url), '_blank', 'noopener'); }
+}
+/** Several files as one zip, named after their document. */
+async function downloadZip(entries, zipName) {
+  const { default: JSZip } = await import('jszip');
+  const zip = new JSZip();
+  let got = 0;
+  await Promise.all(entries.map(async ({ url, name }) => {
+    try { const r = await fetch(url); if (!r.ok) return; zip.file(name, await r.blob()); got++; } catch { /* skipped */ }
+  }));
+  if (!got) { entries.slice(0, 1).forEach(e => window.open(safeHref(e.url), '_blank', 'noopener')); return false; }
+  saveAs(await zip.generateAsync({ type: 'blob' }), zipName);
+  return true;
+}
+
+function FileThumb({ src, onRemove, onReplace, onOpen, onDownload, busy, size = THUMB_SIZE, caption }) {
   const [confirming, setConfirming] = useState(false);
   const isPdf = /\.pdf($|\?)/i.test(src);
   const act = { background:'none', border:'none', padding:'2px 4px', cursor:'pointer', display:'inline-flex', color:'var(--text2)', borderRadius:6 };
   return (
-    <div style={{flexShrink:0, width:THUMB_SIZE + 12, textAlign:'left'}}>
+    <div style={{flexShrink:0, width:size + 12, textAlign:'left'}}>
       <a href={safeHref(src)} target="_blank" rel="noreferrer" title="Open in a new tab"
         onClick={onOpen && !isPdf ? (e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); onOpen(); }) : undefined}
-        style={{display:'flex', margin:0, width:THUMB_SIZE, height:THUMB_SIZE, borderRadius:10, overflow:'hidden',
+        style={{display:'flex', margin:0, width:size, height: size === THUMB_SIZE ? size : Math.round(size * .75), borderRadius:10, overflow:'hidden',
           // white (not var(--bg)) so transparent signatures/stamps stay legible in dark mode
           border:'1.5px solid var(--border)', background:'#fff', alignItems:'center', justifyContent:'center',
           flexDirection:'column', textDecoration:'none', opacity: busy ? .4 : 1}}>
@@ -111,6 +135,7 @@ function FileThumb({ src, onRemove, onReplace, onOpen, busy }) {
               <span style={{fontSize:12, fontWeight:700, color:'var(--text2)'}}>PDF</span></>
           : <img src={src} alt="" style={{width:'100%', height:'100%', objectFit:'contain', display:'block'}}/>}
       </a>
+      {caption && <div title={caption} style={{fontSize:12, fontWeight:600, color:'var(--text2)', marginTop:6, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap'}}>{caption}</div>}
       <div style={{display:'flex', justifyContent:'flex-start', gap:2, marginTop:4, minHeight:24}}>
         {confirming ? (
           <>
@@ -122,6 +147,10 @@ function FileThumb({ src, onRemove, onReplace, onOpen, busy }) {
           <>
             <a href={safeHref(src)} target="_blank" rel="noreferrer" title="View" aria-label="View" style={act}>
               <span className="material-icons-round" style={{fontSize:16}}>visibility</span></a>
+            {onDownload && (
+              <button type="button" title="Download" aria-label="Download" style={act} onClick={onDownload}>
+                <span className="material-icons-round" style={{fontSize:16}}>download</span></button>
+            )}
             {onReplace && (
               <label title="Replace with another file" aria-label="Replace" style={act}>
                 <input type="file" accept={ACCEPT} style={{display:'none'}} disabled={busy}
@@ -140,7 +169,7 @@ function FileThumb({ src, onRemove, onReplace, onOpen, busy }) {
   );
 }
 
-function DocMultiUpload({ label, hint, value, onChange, disabled, token, processFile, kind, onView }) {
+function DocMultiUpload({ label, hint, value, onChange, disabled, token, processFile, kind, onView, nameBase, size, list }) {
   const [uploading, setUploading] = useState(false);
   const [err, setErr] = useState('');
   const files = parseFiles(value);
@@ -172,15 +201,29 @@ function DocMultiUpload({ label, hint, value, onChange, disabled, token, process
     <div style={{marginBottom:20}}>
       {label && <label style={{fontSize:13, fontWeight:600, color:'var(--text2)', display:'block', marginBottom:8}}>{label}</label>}
       <div style={{display:'flex', alignItems:'center', gap:8, flexWrap:'wrap'}}>
-        {files.map((src, i) => (
-          <FileThumb key={i} src={src} busy={uploading} onOpen={onView ? () => onView(files, i) : null} onRemove={!disabled ? () => remove(i) : null}
+        {list ? files.map((src, i) => (
+          <div key={i} style={{flexBasis:'100%', display:'flex', alignItems:'center', gap:12, padding:'6px 8px', border:'1px solid var(--border)', borderRadius:8}}>
+            <span className="material-icons-round" style={{fontSize:22, color: /\.pdf($|\?)/i.test(src) ? 'var(--error)' : 'var(--primary)'}}>{/\.pdf($|\?)/i.test(src) ? 'picture_as_pdf' : 'image'}</span>
+            <button type="button" onClick={() => onView ? onView(files, i) : window.open(safeHref(src), '_blank', 'noopener')}
+              style={{flex:1, textAlign:'left', background:'none', border:'none', cursor:'pointer', fontSize:13, fontWeight:600, color:'var(--text)', padding:0}}>
+              {fileName(nameBase || 'Document', i, files.length, src)}</button>
+            <span style={{fontSize:11, color:'var(--text3)', textTransform:'uppercase'}}>{extOf(src)}</span>
+            <button type="button" title="Download" aria-label="Download" onClick={() => downloadFile(src, fileName(nameBase || 'Document', i, files.length, src))}
+              style={{background:'none', border:'none', cursor:'pointer', color:'var(--text2)', display:'inline-flex'}}><span className="material-icons-round" style={{fontSize:18}}>download</span></button>
+            {!disabled && <button type="button" title="Remove" aria-label="Remove" onClick={() => remove(i)}
+              style={{background:'none', border:'none', cursor:'pointer', color:'var(--text2)', display:'inline-flex'}}><span className="material-icons-round" style={{fontSize:18}}>delete_outline</span></button>}
+          </div>
+        )) : files.map((src, i) => (
+          <FileThumb key={i} src={src} busy={uploading} size={size} caption={nameBase ? `${nameBase}${files.length > 1 ? ` · p${i + 1}` : ''}` : undefined}
+            onDownload={nameBase ? () => downloadFile(src, fileName(nameBase, i, files.length, src)) : null}
+            onOpen={onView ? () => onView(files, i) : null} onRemove={!disabled ? () => remove(i) : null}
             onReplace={!disabled ? (f) => replace(i, f) : null}/>
         ))}
         {!disabled && (
           <label style={{cursor: uploading ? 'wait' : 'pointer', flexShrink:0}}>
             <input type="file" accept={ACCEPT} multiple style={{display:'none'}} onChange={addFiles} disabled={uploading}/>
             <div style={{
-              width: THUMB_SIZE, height: THUMB_SIZE,
+              width: size || THUMB_SIZE, height: size ? Math.round(size * .75) : THUMB_SIZE,
               border:'1.5px dashed color-mix(in srgb,var(--primary) 55%,var(--border))', borderRadius:10,
               display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:4,
               color:'var(--primary)', background:'color-mix(in srgb,var(--primary) 5%,transparent)',
@@ -234,6 +277,9 @@ function DocViewer({ title, files, start, onClose }) {
       <div onClick={e => e.stopPropagation()} style={{display:'flex', alignItems:'center', gap:12, padding:'12px 20px', color:'#fff'}}>
         <div style={{fontWeight:700, fontSize:15, flex:1}}>{title}
           <span style={{fontWeight:400, opacity:.7, marginLeft:10, fontSize:13}}>Page {i + 1} of {n}</span></div>
+        <button type="button" onClick={() => downloadFile(src, fileName(title.split(' · ')[0], i, n, src))}
+          style={{background:'rgba(255,255,255,.16)', color:'#fff', border:'none', borderRadius:8, padding:'7px 14px', fontSize:13, fontWeight:600, cursor:'pointer', display:'inline-flex', alignItems:'center', gap:6}}>
+          <span className="material-icons-round" style={{fontSize:18}}>download</span>Download</button>
         <a href={safeHref(src)} target="_blank" rel="noreferrer" style={{color:'#fff', fontSize:13}}>Open in new tab</a>
         <button type="button" aria-label="Close" onClick={onClose} style={{...nav, width:36, height:36}}>
           <span className="material-icons-round" style={{fontSize:20}}>close</span></button>
@@ -249,6 +295,18 @@ function DocViewer({ title, files, start, onClose }) {
         <button type="button" aria-label="Next page" disabled={i === n - 1} onClick={e => { e.stopPropagation(); setI(i + 1); }} style={{...nav, opacity: i === n - 1 ? .3 : 1}}>
           <span className="material-icons-round">chevron_right</span></button>
       </div>
+      {n > 1 && (
+        <div onClick={e => e.stopPropagation()} style={{display:'flex', gap:8, justifyContent:'center', padding:'0 16px 14px', overflowX:'auto'}}>
+          {files.map((f, j) => (
+            <button key={j} type="button" aria-label={`Page ${j + 1}`} onClick={() => setI(j)}
+              style={{flex:'0 0 auto', width:64, height:48, padding:0, borderRadius:6, overflow:'hidden', background:'#fff', cursor:'pointer',
+                border: j === i ? '2px solid #fff' : '2px solid transparent', opacity: j === i ? 1 : .55}}>
+              {/\.pdf($|\?)/i.test(f) ? <span className="material-icons-round" style={{color:'var(--error)'}}>picture_as_pdf</span>
+                : <img src={f} alt="" style={{width:'100%', height:'100%', objectFit:'cover'}}/>}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -363,6 +421,13 @@ export function DocumentsTab({ institute, token, canEdit, onUpdate, isShortlistO
   const DOC_ROWS = DOC_GROUPS.flatMap(g => g.docs);
   const [view, setView] = useState(null);       // { title, files, start }
   const [docFilter, setDocFilter] = useState('all');
+  const [layout, setLayout] = useState('grid');   // 'grid' | 'list'
+  const [zipping, setZipping] = useState('');
+  const zipDocs = async (docs, zipName) => {
+    const entries = docs.flatMap(d => { const fs = parseFiles(fields[d.key]); return fs.map((url, i) => ({ url, name: `${d.sub === 'Registration' || d.sub === 'Renewal' ? d.label : d.sub}/${fileName(d.sub, i, fs.length, url)}`.replace(/\/+/g, '/') })); });
+    if (!entries.length) return;
+    setZipping(zipName); try { await downloadZip(entries, zipName); } finally { setZipping(''); }
+  };
 
   return (
     <div style={{display:'flex', flexDirection:'column', gap:16}}>
@@ -478,7 +543,16 @@ export function DocumentsTab({ institute, token, canEdit, onUpdate, isShortlistO
                       Scanned certificates{!isShortlistOnly && ', attached to generated letters'}. Click a page to view it full size.
                     </div>
                   </div>
-                  <div style={{display:'flex', gap:6}}>
+                  <div style={{display:'flex', gap:6, flexWrap:'wrap', alignItems:'center'}}>
+                    <div role="group" aria-label="Layout" style={{display:'inline-flex', border:'1px solid var(--border)', borderRadius:8, overflow:'hidden'}}>
+                      {[['grid','grid_view','Grid'],['list','view_list','List']].map(([id, ic, lb]) => (
+                        <button key={id} type="button" title={lb} aria-label={lb} aria-pressed={layout === id} onClick={() => setLayout(id)}
+                          style={{border:'none', padding:'4px 8px', cursor:'pointer', display:'inline-flex', background: layout === id ? 'var(--primary-light)' : 'transparent', color: layout === id ? 'var(--primary-dark)' : 'var(--text2)'}}>
+                          <span className="material-icons-round" style={{fontSize:18}}>{ic}</span></button>))}
+                    </div>
+                    <button type="button" disabled={!filled || !!zipping} onClick={() => zipDocs(DOC_ROWS, `${institute.acronym || institute.name} - documents.zip`)}
+                      style={{padding:'5px 12px', borderRadius:100, fontSize:12, fontWeight:600, cursor: filled ? 'pointer' : 'default', border:'1px solid var(--border)', background:'transparent', color:'var(--text2)', display:'inline-flex', alignItems:'center', gap:4}}>
+                      <span className="material-icons-round" style={{fontSize:15}}>folder_zip</span>{zipping.includes('documents.zip') ? 'Preparing…' : 'Download all'}</button>
                     {chip('all', `All ${DOC_ROWS.length}`)}
                     {chip('have', `Uploaded ${filled}`)}
                     {chip('missing', `Missing ${DOC_ROWS.length - filled}`)}
@@ -494,8 +568,13 @@ export function DocumentsTab({ institute, token, canEdit, onUpdate, isShortlistO
                 if (!shown.length) return null;
                 return (
                   <div key={g.title}>
-                    <div style={{padding:'10px 24px', fontSize:11, fontWeight:700, letterSpacing:'.06em', textTransform:'uppercase', color:'var(--text3)', background:'var(--bg)', borderBottom:'1px solid var(--border)'}}>
-                      {g.title}</div>
+                    <div style={{padding:'10px 24px', fontSize:11, fontWeight:700, letterSpacing:'.06em', textTransform:'uppercase', color:'var(--text3)', background:'var(--bg)', borderBottom:'1px solid var(--border)', display:'flex', alignItems:'center', justifyContent:'space-between'}}>
+                      <span>{g.title}</span>
+                      {g.docs.some(d => count(d.key)) && (
+                        <button type="button" disabled={!!zipping} onClick={() => zipDocs(g.docs, `${g.title}.zip`)}
+                          style={{background:'none', border:'none', cursor:'pointer', color:'var(--primary)', fontSize:11, fontWeight:700, textTransform:'none', letterSpacing:0, display:'inline-flex', alignItems:'center', gap:4}}>
+                          <span className="material-icons-round" style={{fontSize:15}}>download</span>{zipping === `${g.title}.zip` ? 'Preparing…' : 'Download folder'}</button>)}
+                    </div>
                     {shown.map(doc => {
                       const n = count(doc.key);
                       return (
@@ -509,6 +588,8 @@ export function DocumentsTab({ institute, token, canEdit, onUpdate, isShortlistO
                           </div>
                           <div style={{flex:1, minWidth:0}}>
                             <DocMultiUpload label="" value={fields[doc.key]} onChange={v=>set(doc.key,v)} disabled={!canEdit} token={token}
+                              nameBase={doc.sub === 'Registration' || doc.sub === 'Renewal' ? `${doc.label} ${doc.sub}` : doc.sub}
+                              size={layout === 'grid' ? 150 : undefined} list={layout === 'list'}
                               onView={(files, start) => setView({ title: `${doc.label} · ${doc.sub}`, files, start })}/>
                           </div>
                         </div>
