@@ -1,6 +1,9 @@
 // routes/tenders.js — bids, the people proposed on them, and the CV pack
 const { pool } = require('../db/pool');
 const filex = require('../lib/filex');
+const fileTypes = require('../lib/fileTypes');
+const { syncFiles } = require('../lib/filesSync');
+const { readBytes, linksFor } = require('./files');
 const { assignmentScope } = require('../middleware/visibility');
 const { authenticate, requireTenderAccess, requireWriter, requireSuperAdmin } = require('../middleware/auth');
 const { cleanCoverStyle } = require('../lib/coverStyle');
@@ -985,34 +988,31 @@ async function plugin(fastify, opts) {
   const tenderFirmIds = async (tenderId) =>
     (await pool.query('SELECT institute_id FROM tender_firms WHERE tender_id = $1', [tenderId])).rows.map(r => r.institute_id);
 
-  /** What the bidding firms have on file: certificate pages, Filex letters and assignments with their letters. */
+  /** What the bidding firms have on file, from the files store: their files, and their assignments with the files linked to each. */
   fastify.get('/:id/library', async (request) => {
     const ids = await tenderFirmIds(request.params.id);
-    if (!ids.length) return { firms: [], letters: [], assignments: [] };
-    const cols = Object.keys(CERTS).join(', ');
-    const { rows: firms } = await pool.query(`SELECT id, name, acronym, ${cols} FROM institutes WHERE id = ANY($1::int[]) ORDER BY name`, [ids]);
-    const { rows: letters } = await pool.query(
-      `SELECT l.id, l.institute_id, l.kind, l.file_name, l.file_size, l.created_at,
-         CASE WHEN l.kind IN ('tax','audit') THEN COALESCE((SELECT json_agg(json_build_object('id', y, 'fy', y) ORDER BY y) FROM unnest(l.fiscal_years) AS y), '[]')
-              WHEN l.kind = 'nstb' THEN COALESCE((SELECT json_agg(json_build_object('id', n.id, 'name', n.occupation, 'fy', n.fiscal_year)) FROM nstb_letters nl JOIN nstb_records n ON n.id = nl.nstb_id WHERE nl.letter_id = l.id), '[]')
-              ELSE COALESCE((SELECT json_agg(json_build_object('id', a.id, 'name', a.assignment_name, 'fy', a.fiscal_year)) FROM assignment_letters al JOIN assignments a ON a.id = al.assignment_id WHERE al.letter_id = l.id${assignmentScope(request.user, 'a')}), '[]') END AS links
-         FROM experience_letters l WHERE l.institute_id = ANY($1::int[]) ORDER BY l.created_at DESC, l.id DESC`, [ids]);
+    const types = fileTypes.TYPES.map(({ id, label, group }) => ({ id, label, group }));
+    if (!ids.length) return { firms: [], files: [], assignments: [], types };
+    for (const id of ids) { try { await syncFiles(pool, id); } catch (e) { request.log.error(e); } }
+    const { rows: firms } = await pool.query('SELECT id, name, acronym FROM institutes WHERE id = ANY($1::int[]) ORDER BY name', [ids]);
+    const { rows: files } = await pool.query(
+      `SELECT f.id, f.institute_id, f.type, f.file_name, f.file_size, f.fiscal_years, f.issue_date, f.expiry_date, f.created_at, ${linksFor(request.user)} AS links
+         FROM files f WHERE f.institute_id = ANY($1::int[]) ORDER BY f.type, f.created_at DESC, f.id DESC`, [ids]);
     const { rows: assignments } = await pool.query(
       `SELECT a.id, a.institute_id, a.assignment_name AS name, a.fiscal_year AS fy,
               COALESCE(c.short_name, c.full_name, a.client_name_manual, '') AS client,
-              COALESCE((SELECT json_agg(al.letter_id) FROM assignment_letters al WHERE al.letter_id IN (SELECT id FROM experience_letters) AND al.assignment_id = a.id), '[]') AS letter_ids
+              COALESCE((SELECT json_agg(fl.file_id) FROM file_links fl WHERE fl.target = 'assignment' AND fl.target_id = a.id), '[]') AS file_ids
          FROM assignments a LEFT JOIN clients c ON c.id = a.client_id
         WHERE a.institute_id = ANY($1::int[])${assignmentScope(request.user, 'a')} ORDER BY a.fiscal_year DESC, a.id DESC`, [ids]);
-    return {
-      firms: firms.map(f => ({ id: f.id, name: f.name, acronym: f.acronym,
-        certs: Object.keys(CERTS).map(k => ({ field: k, label: CERTS[k], pages: pagesOf(f[k]).length })).filter(c => c.pages) })),
-      letters, assignments,
-    };
+    return { firms, files, assignments, types };
   });
 
   const DOC_SELECT = `SELECT d.id, d.requirement_id, d.source, d.letter_id, d.institute_id, d.field, d.page, d.label,
-      l.file_name, l.file_size, l.kind
-    FROM tender_requirement_docs d LEFT JOIN experience_letters l ON l.id = d.letter_id`;
+      COALESCE(x.id, lf.id) AS file_id, COALESCE(x.file_name, l.file_name) AS file_name, COALESCE(x.file_size, l.file_size) AS file_size, COALESCE(x.type, l.kind) AS kind
+    FROM tender_requirement_docs d
+    LEFT JOIN files x ON x.id = d.file_id
+    LEFT JOIN experience_letters l ON l.id = d.letter_id
+    LEFT JOIN files lf ON lf.legacy_source = 'letter' AND lf.legacy_id = d.letter_id::text`;
 
   /** The attached documents of a tender; certificate pages are given a file name with the right ending. */
   const attachedDocs = async (tenderId) => {
@@ -1040,7 +1040,16 @@ async function plugin(fastify, opts) {
     const { rows: [m] } = await pool.query('SELECT COALESCE(MAX(sort_order),0) AS m FROM tender_requirement_docs WHERE requirement_id = $1', [req.id]);
     let order = m.m, added = 0;
     for (const it of items) {
-      if (it.source === 'letter') {
+      if (it.file_id != null) {
+        const { rows: [f] } = await pool.query('SELECT id, file_name FROM files WHERE id = $1 AND institute_id = ANY($2::int[])', [Number(it.file_id), firmIds]);
+        if (!f) continue;
+        const { rowCount } = await pool.query(`SELECT 1 FROM tender_requirement_docs d LEFT JOIN files lf ON lf.legacy_source = 'letter' AND lf.legacy_id = d.letter_id::text
+           WHERE d.requirement_id = $1 AND (d.file_id = $2 OR lf.id = $2)`, [req.id, f.id]);
+        if (rowCount) continue;
+        await pool.query(`INSERT INTO tender_requirement_docs (tender_id, requirement_id, source, file_id, label, sort_order) VALUES ($1,$2,'file',$3,$4,$5)`,
+          [request.params.id, req.id, f.id, f.file_name, ++order]);
+        added++;
+      } else if (it.source === 'letter') {
         const { rows: [l] } = await pool.query('SELECT id, file_name FROM experience_letters WHERE id = $1 AND institute_id = ANY($2::int[])', [Number(it.letter_id), firmIds]);
         if (!l) continue;
         const { rowCount } = await pool.query('SELECT 1 FROM tender_requirement_docs WHERE requirement_id = $1 AND letter_id = $2', [req.id, l.id]);
@@ -1080,7 +1089,11 @@ async function plugin(fastify, opts) {
     if (!d) return reply.code(404).send({ error: 'Not found' });
     let bytes, type, name;
     try {
-      if (d.source === 'letter') { bytes = await filex.download(d.storage_path); type = d.content_type; name = d.file_name; }
+      if (d.source === 'file') {
+        const { rows: [f] } = await pool.query('SELECT * FROM files WHERE id = $1', [d.file_id]);
+        if (!f) return reply.code(404).send({ error: 'Not found' });
+        bytes = await readBytes(f); type = f.content_type; name = f.file_name;
+      } else if (d.source === 'letter') { bytes = await filex.download(d.storage_path); type = d.content_type; name = d.file_name; }
       else {
         const { rows: [f] } = await pool.query(`SELECT ${CERTS[d.field] ? d.field : 'id'} AS v FROM institutes WHERE id = $1`, [d.institute_id]);
         const url = pagesOf(f?.v)[d.page];

@@ -621,6 +621,8 @@ async function runMigrations() {
       created_at     TIMESTAMPTZ DEFAULT NOW()
     )`,
     `CREATE INDEX IF NOT EXISTS idx_tender_req_docs_req ON tender_requirement_docs(requirement_id)`,
+    // Documents attached from the files store (source 'file'); older rows keep pointing at letters and certificate pages.
+    `ALTER TABLE tender_requirement_docs ADD COLUMN IF NOT EXISTS file_id INTEGER REFERENCES files(id) ON DELETE CASCADE`,
     // A short history of what was done on a tender: forms approved, documents saved, results recorded.
     // Small settings kept as JSON, one row each: maintenance mode lives here.
     `CREATE TABLE IF NOT EXISTS app_settings (

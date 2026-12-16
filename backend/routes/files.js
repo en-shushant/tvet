@@ -28,6 +28,16 @@ async function readBytes(f) {
   throw new Error('This file cannot be read from here');
 }
 
+const linksFor = (user) => `COALESCE((
+    SELECT json_agg(x ORDER BY x->>'fy', x->>'name') FROM (
+      SELECT json_build_object('target','assignment','id',a.id,'name',a.assignment_name,'fy',a.fiscal_year) AS x
+        FROM file_links fl JOIN assignments a ON a.id = fl.target_id
+       WHERE fl.file_id = f.id AND fl.target = 'assignment'${assignmentScope(user, 'a')}
+      UNION ALL
+      SELECT json_build_object('target','nstb','id',n.id,'name',n.occupation,'fy',n.fiscal_year)
+        FROM file_links fl JOIN nstb_records n ON n.id = fl.target_id WHERE fl.file_id = f.id AND fl.target = 'nstb') s), '[]')`;
+
+
 async function plugin(fastify) {
   fastify.addHook('preHandler', authenticate);
 
@@ -62,15 +72,6 @@ async function plugin(fastify) {
     if (!f || !f.institute_id || !(await canOpenInstitute(request.user, f.institute_id))) { reply.code(404).send({ error: 'Not found' }); return null; }
     return f;
   }
-
-  const linksFor = (user) => `COALESCE((
-      SELECT json_agg(x ORDER BY x->>'fy', x->>'name') FROM (
-        SELECT json_build_object('target','assignment','id',a.id,'name',a.assignment_name,'fy',a.fiscal_year) AS x
-          FROM file_links fl JOIN assignments a ON a.id = fl.target_id
-         WHERE fl.file_id = f.id AND fl.target = 'assignment'${assignmentScope(user, 'a')}
-        UNION ALL
-        SELECT json_build_object('target','nstb','id',n.id,'name',n.occupation,'fy',n.fiscal_year)
-          FROM file_links fl JOIN nstb_records n ON n.id = fl.target_id WHERE fl.file_id = f.id AND fl.target = 'nstb') s), '[]')`;
 
   fastify.get('/', async (request, reply) => {
     const instituteId = Number(request.query.institute_id);
@@ -174,3 +175,5 @@ async function plugin(fastify) {
 }
 
 module.exports = plugin;
+module.exports.readBytes = readBytes;
+module.exports.linksFor = linksFor;
