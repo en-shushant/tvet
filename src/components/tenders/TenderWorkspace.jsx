@@ -68,12 +68,14 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
   const { facts: firmFacts } = useFirmFacts(token);
   const [forms, setForms] = useState([]);
   const [reqs, setReqs] = useState([]);
+  const [reqDocs, setReqDocs] = useState([]);
   const [events, setEvents] = useState([]);
   const [templates, setTemplates] = useState([]);
   const canWrite = ['admin', 'editor', 'superadmin', 'shortlist'].includes(getSession()?.role);
   const loadPack = useCallback(async (id) => {
     try { setForms(await api('GET', `/tenders/${id}/forms`, null, token) || []); } catch { setForms([]); }
     try { setReqs(await api('GET', `/tenders/${id}/requirements`, null, token) || []); } catch { setReqs([]); }
+    try { setReqDocs(await api('GET', `/tenders/${id}/requirement-docs`, null, token) || []); } catch { setReqDocs([]); }
     try { setEvents(await api('GET', `/tenders/${id}/events`, null, token) || []); } catch { setEvents([]); }
     try { setTemplates(await api('GET', '/tenders/templates', null, token) || []); } catch { setTemplates([]); }
   }, [token]);
@@ -116,6 +118,21 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
         const res = await fetch(`/api/tenders/${tender.id}/documents/${mine[0].id}/download`, { headers: { Authorization: `Bearer ${token}` } });
         if (res.ok) { files.push({ name: mine[0].file_name, blob: await res.blob() }); names.push(mine[0].file_name); }
       }
+      // The documents attached to the checklist, one folder per line, in checklist order.
+      let n = 0;
+      for (const r of reqs) {
+        const mine = reqDocs.filter(d => d.requirement_id === r.id);
+        if (!mine.length) continue;
+        n++;
+        for (const d of mine) {
+          try {
+            const res = await fetch(`/api/tenders/${tender.id}/requirement-docs/${d.id}/file?download=1`, { headers: { Authorization: `Bearer ${token}` } });
+            if (!res.ok) continue;
+            const path = `Documents/${String(n).padStart(2, '0')} ${r.label.slice(0, 60)}/${d.file_name || d.label}`;
+            files.push({ name: path, blob: await res.blob(), folders: true }); names.push(path);
+          } catch { /* a file that cannot be read is left out of the pack */ }
+        }
+      }
       if (!files.length) { setErr(`Nothing to put in a pack for ${bidder.display_name} yet: no team and no saved ${tender.stage}.`); return; }
       files.push({ name: 'Pack note.txt', text: packNote(tender, forms, reqs, names) });
       const zip = await buildPackZip(files);
@@ -140,6 +157,14 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
   const removeReq = async (rid) => {
     try { await api('DELETE', `/tenders/${tender.id}/requirements/${rid}`, null, token); await loadPack(tender.id); }
     catch (e) { setErr(e.message || 'Could not remove that.'); }
+  };
+  const attachDocs = async (rid, items) => {
+    setReqDocs(await api('POST', `/tenders/${tender.id}/requirements/${rid}/docs`, { items }, token) || []);
+    await loadPack(tender.id);
+  };
+  const detachDoc = async (docId) => {
+    try { await api('DELETE', `/tenders/${tender.id}/requirement-docs/${docId}`, null, token); await loadPack(tender.id); }
+    catch (e) { setErr(e.message || 'Could not detach that.'); }
   };
   const loadDocs = useCallback(async (id) => {
     try { setDocs(await api('GET', `/tenders/${id}/documents`, null, token) || []); } catch { setDocs([]); }
@@ -620,7 +645,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
           {step === 2 && saved && (
             <RequirementsStep key={tender.id} tender={tender} occupations={occupations} variants={variants} advanced={advanced}
               onSave={saveRequirements} onSaveProgress={saveRequirementsProgress} footer={footer}
-              checklist={<RequirementsChecklist reqs={reqs} canWrite={canWrite} onAdd={addReqs} onUpdate={updateReq} onRemove={removeReq} templates={templates} onSaveTemplate={saveTemplate} onApplyTemplate={applyTemplate} />} />
+              checklist={<RequirementsChecklist reqs={reqs} canWrite={canWrite} onAdd={addReqs} onUpdate={updateReq} onRemove={removeReq} templates={templates} onSaveTemplate={saveTemplate} onApplyTemplate={applyTemplate} tenderId={tender.id} token={token} docs={reqDocs} onAttach={attachDocs} onRemoveDoc={detachDoc} />} />
           )}
           {step === 3 && saved && (
             <BiddersStep tender={tender} institutes={institutes} busy={busy}

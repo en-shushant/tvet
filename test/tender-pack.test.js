@@ -61,4 +61,9 @@ describe('packNote and the zip', () => {
     expect(Object.keys(zip.files).sort()).toEqual(['a (2).txt', 'a.txt', 'dir_b.txt']);
     expect(await zip.file('a (2).txt').async('string')).toBe('two');
   });
+  it('keeps folders for files that ask for them', async () => {
+    const blob = await buildPackZip([{ name: 'Documents/01 Tax: clearance/a.pdf', text: 'x', folders: true }]);
+    const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+    expect(zip.file('Documents/01 Tax_ clearance/a.pdf')).toBeTruthy();
+  });
 });

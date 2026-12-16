@@ -576,6 +576,21 @@ async function runMigrations() {
       sort_order  INTEGER NOT NULL DEFAULT 0
     )`,
     `CREATE INDEX IF NOT EXISTS idx_tender_reqs_tender ON tender_requirements(tender_id)`,
+    // The documents attached to a requirement: a letter kept on Filex, or one page of a firm certificate.
+    `CREATE TABLE IF NOT EXISTS tender_requirement_docs (
+      id             SERIAL PRIMARY KEY,
+      tender_id      INTEGER NOT NULL REFERENCES tenders(id) ON DELETE CASCADE,
+      requirement_id INTEGER NOT NULL REFERENCES tender_requirements(id) ON DELETE CASCADE,
+      source         TEXT NOT NULL,
+      letter_id      INTEGER REFERENCES experience_letters(id) ON DELETE CASCADE,
+      institute_id   INTEGER REFERENCES institutes(id) ON DELETE CASCADE,
+      field          TEXT,
+      page           INTEGER,
+      label          TEXT,
+      sort_order     INTEGER NOT NULL DEFAULT 0,
+      created_at     TIMESTAMPTZ DEFAULT NOW()
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_tender_req_docs_req ON tender_requirement_docs(requirement_id)`,
     // A short history of what was done on a tender: forms approved, documents saved, results recorded.
     // Small settings kept as JSON, one row each: maintenance mode lives here.
     `CREATE TABLE IF NOT EXISTS app_settings (

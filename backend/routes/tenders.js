@@ -1,6 +1,7 @@
 // routes/tenders.js — bids, the people proposed on them, and the CV pack
 const { pool } = require('../db/pool');
 const filex = require('../lib/filex');
+const { assignmentScope } = require('../middleware/visibility');
 const { authenticate, requireTenderAccess, requireWriter, requireSuperAdmin } = require('../middleware/auth');
 const { cleanCoverStyle } = require('../lib/coverStyle');
 
@@ -965,6 +966,141 @@ async function plugin(fastify, opts) {
       [request.params.rid, request.params.id]);
     if (!rowCount) return reply.code(404).send({ error: 'Not found' });
     return { deleted: true };
+  });
+
+
+  // ── Documents attached to the checklist ─────────────────────────────────
+  // A requirement is answered by documents from the bidding firms' libraries: letters kept on Filex,
+  // and the pages of the firm's certificates. Attaching links a file; nothing is copied.
+  const CERTS = {
+    ocr_registration: 'Company registration (OCR)', ocr_renewal: 'Company renewal (OCR)',
+    local_level_registration: 'Local level registration', local_level_renewal: 'Local level renewal',
+    vat_registration: 'VAT / PAN registration', tax_clearance_doc: 'Tax clearance certificate', vat_extension: 'VAT date extension',
+    ctevt_affiliation: 'CTEVT affiliation', ctevt_renewal: 'CTEVT renewal',
+  };
+  const pagesOf = (v) => {
+    if (!v) return [];
+    try { const p = JSON.parse(v); return Array.isArray(p) ? p.filter(Boolean) : [v]; } catch { return [v]; }
+  };
+  const tenderFirmIds = async (tenderId) =>
+    (await pool.query('SELECT institute_id FROM tender_firms WHERE tender_id = $1', [tenderId])).rows.map(r => r.institute_id);
+
+  /** What the bidding firms have on file: certificate pages, Filex letters and assignments with their letters. */
+  fastify.get('/:id/library', async (request) => {
+    const ids = await tenderFirmIds(request.params.id);
+    if (!ids.length) return { firms: [], letters: [], assignments: [] };
+    const cols = Object.keys(CERTS).join(', ');
+    const { rows: firms } = await pool.query(`SELECT id, name, acronym, ${cols} FROM institutes WHERE id = ANY($1::int[]) ORDER BY name`, [ids]);
+    const { rows: letters } = await pool.query(
+      `SELECT l.id, l.institute_id, l.kind, l.file_name, l.file_size, l.created_at,
+         CASE WHEN l.kind IN ('tax','audit') THEN COALESCE((SELECT json_agg(json_build_object('id', y, 'fy', y) ORDER BY y) FROM unnest(l.fiscal_years) AS y), '[]')
+              WHEN l.kind = 'nstb' THEN COALESCE((SELECT json_agg(json_build_object('id', n.id, 'name', n.occupation, 'fy', n.fiscal_year)) FROM nstb_letters nl JOIN nstb_records n ON n.id = nl.nstb_id WHERE nl.letter_id = l.id), '[]')
+              ELSE COALESCE((SELECT json_agg(json_build_object('id', a.id, 'name', a.assignment_name, 'fy', a.fiscal_year)) FROM assignment_letters al JOIN assignments a ON a.id = al.assignment_id WHERE al.letter_id = l.id${assignmentScope(request.user, 'a')}), '[]') END AS links
+         FROM experience_letters l WHERE l.institute_id = ANY($1::int[]) ORDER BY l.created_at DESC, l.id DESC`, [ids]);
+    const { rows: assignments } = await pool.query(
+      `SELECT a.id, a.institute_id, a.assignment_name AS name, a.fiscal_year AS fy,
+              COALESCE(c.short_name, c.full_name, a.client_name_manual, '') AS client,
+              COALESCE((SELECT json_agg(al.letter_id) FROM assignment_letters al WHERE al.letter_id IN (SELECT id FROM experience_letters) AND al.assignment_id = a.id), '[]') AS letter_ids
+         FROM assignments a LEFT JOIN clients c ON c.id = a.client_id
+        WHERE a.institute_id = ANY($1::int[])${assignmentScope(request.user, 'a')} ORDER BY a.fiscal_year DESC, a.id DESC`, [ids]);
+    return {
+      firms: firms.map(f => ({ id: f.id, name: f.name, acronym: f.acronym,
+        certs: Object.keys(CERTS).map(k => ({ field: k, label: CERTS[k], pages: pagesOf(f[k]).length })).filter(c => c.pages) })),
+      letters, assignments,
+    };
+  });
+
+  const DOC_SELECT = `SELECT d.id, d.requirement_id, d.source, d.letter_id, d.institute_id, d.field, d.page, d.label,
+      l.file_name, l.file_size, l.kind
+    FROM tender_requirement_docs d LEFT JOIN experience_letters l ON l.id = d.letter_id`;
+
+  /** The attached documents of a tender; certificate pages are given a file name with the right ending. */
+  const attachedDocs = async (tenderId) => {
+    const { rows } = await pool.query(`${DOC_SELECT} WHERE d.tender_id = $1 ORDER BY d.requirement_id, d.sort_order, d.id`, [tenderId]);
+    const certIds = [...new Set(rows.filter(r => r.source === 'cert').map(r => r.institute_id))];
+    const have = {};
+    if (certIds.length) {
+      const { rows: firms } = await pool.query(`SELECT id, ${Object.keys(CERTS).join(', ')} FROM institutes WHERE id = ANY($1::int[])`, [certIds]);
+      firms.forEach(f => { have[f.id] = f; });
+    }
+    return rows.map(r => {
+      if (r.source !== 'cert') return r;
+      const url = pagesOf(have[r.institute_id]?.[r.field])[r.page] || '';
+      const ext = /\.(pdf|png|jpe?g)(\?|$)/i.exec(url)?.[1]?.toLowerCase().replace('jpeg', 'jpg') || (url.startsWith('data:application/pdf') ? 'pdf' : 'jpg');
+      return { ...r, file_name: `${r.label}.${ext}` };
+    });
+  };
+  fastify.get('/:id/requirement-docs', async (request) => attachedDocs(request.params.id));
+
+  fastify.post('/:id/requirements/:rid/docs', { preHandler: requireWriter }, async (request, reply) => {
+    const { rows: [req] } = await pool.query('SELECT id FROM tender_requirements WHERE id = $1 AND tender_id = $2', [request.params.rid, request.params.id]);
+    if (!req) return reply.code(404).send({ error: 'Not found' });
+    const firmIds = await tenderFirmIds(request.params.id);
+    const items = Array.isArray((request.body || {}).items) ? request.body.items.slice(0, 100) : [];
+    const { rows: [m] } = await pool.query('SELECT COALESCE(MAX(sort_order),0) AS m FROM tender_requirement_docs WHERE requirement_id = $1', [req.id]);
+    let order = m.m, added = 0;
+    for (const it of items) {
+      if (it.source === 'letter') {
+        const { rows: [l] } = await pool.query('SELECT id, file_name FROM experience_letters WHERE id = $1 AND institute_id = ANY($2::int[])', [Number(it.letter_id), firmIds]);
+        if (!l) continue;
+        const { rowCount } = await pool.query('SELECT 1 FROM tender_requirement_docs WHERE requirement_id = $1 AND letter_id = $2', [req.id, l.id]);
+        if (rowCount) continue;
+        await pool.query(`INSERT INTO tender_requirement_docs (tender_id, requirement_id, source, letter_id, label, sort_order) VALUES ($1,$2,'letter',$3,$4,$5)`,
+          [request.params.id, req.id, l.id, l.file_name, ++order]);
+        added++;
+      } else if (it.source === 'cert' && CERTS[it.field] && firmIds.includes(Number(it.institute_id))) {
+        const { rows: [f] } = await pool.query(`SELECT ${it.field} AS v FROM institutes WHERE id = $1`, [Number(it.institute_id)]);
+        const pages = pagesOf(f?.v), page = Number(it.page);
+        if (!Number.isInteger(page) || page < 0 || page >= pages.length) continue;
+        const { rowCount } = await pool.query('SELECT 1 FROM tender_requirement_docs WHERE requirement_id = $1 AND institute_id = $2 AND field = $3 AND page = $4', [req.id, Number(it.institute_id), it.field, page]);
+        if (rowCount) continue;
+        await pool.query(`INSERT INTO tender_requirement_docs (tender_id, requirement_id, source, institute_id, field, page, label, sort_order) VALUES ($1,$2,'cert',$3,$4,$5,$6,$7)`,
+          [request.params.id, req.id, Number(it.institute_id), it.field, page, CERTS[it.field] + (pages.length > 1 ? ' (page ' + (page + 1) + ')' : ''), ++order]);
+        added++;
+      }
+    }
+    if (added) {
+      await pool.query('UPDATE tender_requirements SET met = TRUE WHERE id = $1', [req.id]);
+      await logEvent(request.params.id, request.user.id, `${added} document${added === 1 ? '' : 's'} attached to a checklist item`);
+    }
+    return reply.code(201).send(await attachedDocs(request.params.id));
+  });
+
+  fastify.delete('/:id/requirement-docs/:docId', { preHandler: requireWriter }, async (request, reply) => {
+    const { rowCount } = await pool.query('DELETE FROM tender_requirement_docs WHERE id = $1 AND tender_id = $2', [request.params.docId, request.params.id]);
+    if (!rowCount) return reply.code(404).send({ error: 'Not found' });
+    return { deleted: true };
+  });
+
+  /** One attached file: a Filex letter, or a certificate page read from the firm's own storage. */
+  fastify.get('/:id/requirement-docs/:docId/file', async (request, reply) => {
+    const { rows: [d] } = await pool.query(
+      `SELECT d.*, l.file_name, l.content_type, l.storage_path FROM tender_requirement_docs d
+         LEFT JOIN experience_letters l ON l.id = d.letter_id WHERE d.id = $1 AND d.tender_id = $2`, [request.params.docId, request.params.id]);
+    if (!d) return reply.code(404).send({ error: 'Not found' });
+    let bytes, type, name;
+    try {
+      if (d.source === 'letter') { bytes = await filex.download(d.storage_path); type = d.content_type; name = d.file_name; }
+      else {
+        const { rows: [f] } = await pool.query(`SELECT ${CERTS[d.field] ? d.field : 'id'} AS v FROM institutes WHERE id = $1`, [d.institute_id]);
+        const url = pagesOf(f?.v)[d.page];
+        if (!url) return reply.code(404).send({ error: 'Not found' });
+        if (url.startsWith('data:')) { const m = /^data:([^;,]+)[^,]*;base64,(.*)$/s.exec(url); if (!m) throw new Error('bad data'); type = m[1]; bytes = Buffer.from(m[2], 'base64'); }
+        else {
+          const base = String(process.env.R2_PUBLIC_URL || '').replace(/\/+$/, '');
+          if (!base || !url.startsWith(base + '/')) return reply.code(502).send({ error: 'That file is not kept where this server can read it.' });
+          const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
+          if (!res.ok) throw new Error(`storage ${res.status}`);
+          type = res.headers.get('content-type') || 'application/octet-stream'; bytes = Buffer.from(await res.arrayBuffer());
+        }
+        const ext = /\/(pdf|png|jpe?g|webp)/i.exec(type)?.[1]?.replace('jpeg', 'jpg') || 'jpg';
+        name = `${(d.label || 'document').replace(/[^\w.\- ()]+/g, '_')}.${ext}`;
+      }
+    } catch (e) { request.log.error(e); return reply.code(502).send({ error: 'Could not get that file.' }); }
+    const inlineOk = /^(application\/pdf|image\/)/.test(type || '');
+    return reply.header('Content-Type', type || 'application/octet-stream')
+      .header('Content-Disposition', `${request.query.download || !inlineOk ? 'attachment' : 'inline'}; filename="${String(name).replace(/["\r\n]/g, '')}"`)
+      .header('X-Content-Type-Options', 'nosniff').send(bytes);
   });
 
   fastify.delete('/:id', { preHandler: requireSuperAdmin }, async (request, reply) => {

@@ -1,12 +1,23 @@
 import { useState } from 'react';
 import { ANSWERED_BY, STANDARD_REQUIREMENTS, packFigures } from './pack.js';
 import Select from '../ui/Select.jsx';
+import AttachPicker from './AttachPicker.jsx';
+import { FileViewer } from '../ui/FileViewer.jsx';
 
 /**
  * What the notice requires, one line each, and what answers it. A mandatory
  * line that is not met shows on the tender's summary.
  */
-export default function RequirementsChecklist({ reqs, canWrite, onAdd, onUpdate, onRemove, templates = [], onSaveTemplate, onApplyTemplate }) {
+export default function RequirementsChecklist({ reqs, canWrite, onAdd, onUpdate, onRemove, templates = [], onSaveTemplate, onApplyTemplate, tenderId, token, docs = [], onAttach, onRemoveDoc }) {
+  const [picking, setPicking] = useState(null);   // the requirement being answered
+  const [viewing, setViewing] = useState(null);   // { files, start }
+  const docUrl = (d, download) => `/api/tenders/${tenderId}/requirement-docs/${d.id}/file${download ? '?download=1' : ''}`;
+  const saveDoc = async (d) => {
+    const res = await fetch(docUrl(d, true), { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) return;
+    const { saveAs } = await import('file-saver');
+    saveAs(await res.blob(), d.file_name || d.label);
+  };
   const [label, setLabel] = useState('');
   const [naming, setNaming] = useState(false);
   const [tplName, setTplName] = useState('');
@@ -59,6 +70,22 @@ export default function RequirementsChecklist({ reqs, canWrite, onAdd, onUpdate,
                 <label><input type="checkbox" checked={!!r.mandatory} disabled={!canWrite}
                   onChange={e => onUpdate(r.id, { mandatory: e.target.checked })} /> Mandatory</label>
               </span>
+            {(docs.filter(d => d.requirement_id === r.id)).length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+                {docs.filter(d => d.requirement_id === r.id).map((d, i, all) => (
+                  <span key={d.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 2, maxWidth: 300, border: '1px solid var(--border)', borderRadius: 100, background: 'var(--bg)', fontSize: 12 }}>
+                    <button type="button" title={d.file_name || d.label} onClick={() => setViewing({ files: all, start: i })}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 4px 3px 10px', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--primary)', minWidth: 0 }}>
+                      <span className="material-icons-round" style={{ fontSize: 14 }}>attach_file</span>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.label}</span>
+                    </button>
+                    {canWrite && <button type="button" aria-label={`Detach ${d.label}`} onClick={() => onRemoveDoc(d.id)}
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text3)', padding: '0 8px 0 2px', display: 'inline-flex' }}>
+                      <span className="material-icons-round" style={{ fontSize: 14 }}>close</span></button>}
+                  </span>
+                ))}
+              </div>
+            )}
             </div>
             <Select className="tw-in" style={{ width: 'auto', minWidth: 120 }} aria-label={`Answered by for ${r.label}`}
               value={r.answered_by || ''} disabled={!canWrite}
@@ -66,6 +93,7 @@ export default function RequirementsChecklist({ reqs, canWrite, onAdd, onUpdate,
               <option value="">Answered by…</option>
               {ANSWERED_BY.map(a => <option key={a} value={a}>{a}</option>)}
             </Select>
+            {canWrite && tenderId && <button type="button" className="tw-link" onClick={() => setPicking(r)}>Attach documents</button>}
             {canWrite && <button type="button" className="tw-link tw-link-danger" onClick={() => onRemove(r.id)}>Remove</button>}
           </li>
         ))}
@@ -77,6 +105,10 @@ export default function RequirementsChecklist({ reqs, canWrite, onAdd, onUpdate,
           <button type="button" className="tw-link" onClick={add} disabled={!label.trim()}>Add</button>
         </div>
       )}
+      {picking && <AttachPicker tenderId={tenderId} token={token} req={picking} attached={docs.filter(d => d.requirement_id === picking.id)} onClose={() => setPicking(null)}
+        onAttach={(items) => onAttach(picking.id, items)} />}
+      {viewing && <FileViewer urlFor={docUrl} files={viewing.files.map(d => ({ ...d, file_name: d.file_name || d.label }))} start={viewing.start} token={token}
+        onClose={() => setViewing(null)} onDownload={saveDoc} subtitle={() => ''} />}
     </section>
   );
 }
