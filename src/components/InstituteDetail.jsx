@@ -644,7 +644,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
       {/* Experience tab */}
       {tab==='experience' && (
         <>
-          {!isShortlistOnly && <ExperienceLetters institute={institute} items={(institute.experience || []).map(e => ({ id: e.id, label: e.assignmentName, fy: e.fy, sub: (() => { const c = e.clientId ? clients.find(c => c.id === e.clientId) : null; return c ? (c.fullName || c.shortName) : e.clientName; })() }))} token={token} canEdit={canEdit} onLoaded={setLetters} />}
+          {!isShortlistOnly && <ExperienceLetters institute={institute} items={(institute.experience || []).map(e => ({ id: e.id, label: e.assignmentName, fy: e.fy, sub: (() => { const c = e.clientId ? clients.find(c => c.id === e.clientId) : null; const trades = [...new Set((e.occupations || []).map(o => getOccupation(o.ctevtOccupationId).name || o.nameInLetter).filter(Boolean))].join(', '); const amt = parseInt(e.contractValue, 10); return [c ? (c.fullName || c.shortName) : e.clientName, trades, amt ? `NPR ${amt.toLocaleString()}` : ''].filter(Boolean).join(' · '); })() }))} token={token} canEdit={canEdit} onLoaded={setLetters} />}
           {/* Filter bar.
               The selects previously inherited the global `input, select
               { width: 100% }`, having set only minWidth — so each one filled

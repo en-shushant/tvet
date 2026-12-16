@@ -5,6 +5,9 @@ import { Btn } from '../md.jsx';
 import { confirmDialog } from './ui/Feedback.jsx';
 import { openFileUrl, safeHref } from '../utils/safeWindow.js';
 
+/** Letters are added from the firm's Files tab now, so the client cards only list and open what is already here. */
+const UPLOAD_HERE = false;
+
 function ClientDocuments({ client, instituteId, token, canEdit, isAdmin }) {
   const [docs, setDocs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -161,7 +164,7 @@ function ClientDocuments({ client, instituteId, token, canEdit, isAdmin }) {
             </div>
           )}
 
-          {canEdit && (
+          {canEdit && UPLOAD_HERE && (
             <div style={{marginTop: docs.length || pending.length ? 4 : 0}}>
               <input ref={fileRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.webp" multiple style={{display:'none'}} onChange={handleSelect}/>
               <Btn className="btn btn-secondary btn-sm" onClick={()=>fileRef.current?.click()}>
