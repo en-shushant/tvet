@@ -7,6 +7,7 @@ import { FeedbackHost } from './components/ui/Feedback.jsx';
 import UpdateNotice from './components/ui/UpdateNotice.jsx';
 import { installLegacyRedirect } from './utils/route.js';
 
+import './ui-kit.css';
 import './theme-bolpatra.css'; // the Bolpatra look, live for everyone
 
 // Local preview of the alternative bento theme. Dev server only: import.meta.env.DEV is false in a build.
