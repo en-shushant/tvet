@@ -269,6 +269,16 @@ async function plugin(fastify, opts) {
 
   // ─── Tenders ───────────────────────────────────────────────────────────────
 
+  /** Bids still being worked on that have mandatory checklist lines open, for the Home to-do list. */
+  fastify.get('/open-items', async () => {
+    const { rows } = await pool.query(
+      `SELECT t.id AS tender_id, t.title, COUNT(*)::int AS open
+         FROM tender_requirements r JOIN tenders t ON t.id = r.tender_id
+        WHERE r.mandatory AND NOT r.met AND COALESCE(t.status, '') NOT IN ('Awarded', 'Lost', 'Dropped')
+        GROUP BY t.id, t.title ORDER BY open DESC, t.id DESC LIMIT 50`);
+    return { items: rows };
+  });
+
   fastify.get('/', async (request) => {
     // A firm runs several bids in a fiscal year, so the list is narrowed to one
     // firm and one year far more often than it is read whole.

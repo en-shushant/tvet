@@ -7,6 +7,7 @@ import { fmt } from '../utils/format.js';
 import { Btn } from '../md.jsx';
 import FirmGapsPanel from './FirmGapsPanel.jsx';
 import DashboardWork from './DashboardWork.jsx';
+import TodoList from './dashboard/TodoList.jsx';
 import FyRangeSelect from './ui/FyRangeSelect.jsx';
 import { useFyRange } from '../utils/fyRange.js';
 import { fileStatus, expiryText } from '../utils/fileStatus.js';
@@ -198,36 +199,29 @@ function Dashboard({ institutes, isEditor, onNavigate }) {
         sub={`Registry overview · ${nd.npDate} (${nd.enDate})`}
       />
 
-      {/* ── Registry figures ── */}
-      <div style={{marginBottom:12}}><FyRangeSelect label="Figures for"/></div>
-      <div style={{display:'grid', gap:14, marginBottom:14,
-        gridTemplateColumns:'repeat(auto-fit, minmax(150px, 1fr))'}}>
-        <KpiCard label="Institutes" value={alertable.length} icon="account_balance" tone="periwinkle"
-          footer={`${s.active} active · ${s.pending} pending · ${s.expired} expired`}
-          onClick={() => onNavigate('institutes')}/>
-        <KpiCard label="Trainees" value={fmt(floor && totals?.from === floor ? totals.trainees : s.trainees)} icon="groups" tone="mint"
-          footer={floor ? `FY ${floor} onwards` : 'Across all institutes and fiscal years'}/>
-        <KpiCard label="Skill tests" value={fmt(floor && totals?.from === floor ? totals.stAppeared : s.stAppeared)} icon="workspace_premium" tone="blue"
-          footer={floor ? `FY ${floor} onwards` : 'Total candidates appeared'}/>
-        {/* Only rendered once real totals arrive — never a placeholder zero. */}
-        {totals ? (
-          <>
-            <KpiCard label="Assignments" value={fmt(totals.assignments)} icon="assignment" tone="lilac"
-              footer={`${totals.clients} clients engaged`}/>
-            <KpiCard label="Districts" value={fmt(totals.districts)} icon="place" tone="cream"
-              footer="Distinct districts reached"/>
-          </>
-        ) : totalsFailed ? null : (
-          <>
-            {[0, 1].map(k => (
-              <div key={k} className="frame">
-                <div className="frame-head"><Skeleton w="45%" h={12}/></div>
-                <div className="frame-body"><Skeleton w="60%" h={26}/></div>
-              </div>
-            ))}
-          </>
-        )}
-      </div>
+      {/* ── To do: what is waiting on you ── */}
+      <TodoList files={fileDue} institutes={alertable} onNavigate={onNavigate}
+        canTenders={session?.role === 'superadmin' || (session?.canAccessTenders !== undefined ? !!session.canAccessTenders : !!session?.canAccessHr)} />
+
+      {/* ── Registry figures, as one strip ── */}
+      <div style={{marginBottom:10}}><FyRangeSelect label="Figures for"/></div>
+      <section className="k-panel" style={{marginBottom:16}} aria-label="Registry figures">
+        <div className="k-panel-body" style={{display:'flex', flexWrap:'wrap', gap:'14px 36px', padding:'14px 20px'}}>
+          {[
+            ['Institutes', alertable.length, `${s.active} active · ${s.pending} pending · ${s.expired} expired`, () => onNavigate('institutes')],
+            ['Trainees', fmt(floor && totals?.from === floor ? totals.trainees : s.trainees), floor ? `FY ${floor} onwards` : 'All years'],
+            ['Skill tests', fmt(floor && totals?.from === floor ? totals.stAppeared : s.stAppeared), floor ? `FY ${floor} onwards` : 'Candidates appeared'],
+            ['Assignments', totals ? fmt(totals.assignments) : '—', totals ? `${totals.clients} clients` : ''],
+            ['Districts', totals ? fmt(totals.districts) : '—', 'Districts reached'],
+          ].map(([label, value, sub, onClick]) => (
+            <div key={label} onClick={onClick} style={{cursor: onClick ? 'pointer' : 'default', minWidth:110}}>
+              <div style={{fontSize:12, color:'var(--text3)', fontWeight:500}}>{label}</div>
+              <div style={{fontSize:22, fontWeight:700, lineHeight:1.2, fontVariantNumeric:'tabular-nums'}}>{value}</div>
+              {sub && <div style={{fontSize:11.5, color:'var(--text3)'}}>{sub}</div>}
+            </div>
+          ))}
+        </div>
+      </section>
 
       {/* ── Tenders and shortlisting ── */}
       <DashboardWork onNavigate={onNavigate}
