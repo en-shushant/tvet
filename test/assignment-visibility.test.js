@@ -62,7 +62,7 @@ describe('every read of the assignments table', () => {
   const routes = {
     'backend/routes/assignments.js': 1,
     // list totals CTE, /compliance, three detail aggregates, detail assignments
-    'backend/routes/institutes.js': 6,
+    'backend/routes/institutes.js': 5,
     'backend/routes/summary.js': 1,
     'backend/routes/dashboard.js': 6,
   };

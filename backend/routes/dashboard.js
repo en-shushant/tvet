@@ -1,7 +1,7 @@
 // routes/dashboard.js
 const { pool } = require('../db/pool');
 const { authenticate } = require('../middleware/auth');
-const { assignmentScope } = require('../middleware/visibility');
+const { assignmentScope, instituteScope } = require('../middleware/visibility');
 
 async function plugin(fastify, opts) {
   fastify.addHook('preHandler', authenticate);
@@ -40,7 +40,7 @@ async function plugin(fastify, opts) {
     }
     const fy = from ? ' AND a.fiscal_year >= $1' : '';
     const args = from ? [from] : [];
-    const [assignments, clients, districts, byFy, sums] = await Promise.all([
+    const [assignments, clients, districts, byFy, sums, st] = await Promise.all([
       pool.query(`SELECT COUNT(*)::int AS n FROM assignments a WHERE 1=1${fy}${assignmentScope(request.user, 'a')}`, args),
       // Distinct clients actually engaged, not rows in the clients table.
       pool.query(`SELECT COUNT(DISTINCT a.client_id)::int AS n FROM assignments a WHERE a.client_id IS NOT NULL${fy}${assignmentScope(request.user, 'a')}`, args),
@@ -69,6 +69,12 @@ async function plugin(fastify, opts) {
         JOIN institutes i ON i.id = a.institute_id
         JOIN assignment_occupations ao ON ao.assignment_id = a.id
         WHERE COALESCE(i.is_shortlisting_only, false) = false${fy}${assignmentScope(request.user, 'a')}`, args),
+      // Skill-test appeared comes from the NSTB results, not from assignments.
+      pool.query(`
+        SELECT COALESCE(SUM(n.appeared), 0)::int AS n
+        FROM nstb_records n
+        JOIN institutes i ON i.id = n.institute_id
+        WHERE COALESCE(i.is_shortlisting_only, false) = false${from ? ' AND n.fiscal_year >= $1' : ''}${instituteScope(request.user, 'i')}`, args),
     ]);
     return {
       from,
@@ -76,7 +82,7 @@ async function plugin(fastify, opts) {
       clients: clients.rows[0].n,
       districts: districts.rows[0].n,
       trainees: sums.rows[0].trainees,
-      stAppeared: sums.rows[0].st_appeared,
+      stAppeared: st.rows[0].n,
       byFy: byFy.rows,
     };
   });

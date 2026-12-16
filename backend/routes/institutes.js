@@ -20,7 +20,6 @@ async function plugin(fastify, opts) {
       WITH asgn_stats AS (
         SELECT a.institute_id,
           SUM(ao.trainees)           AS total_trainees,
-          SUM(ao.skill_test_appeared) AS total_st_appeared,
           -- Manual clients count too. Assignments record a client either by id
           -- or as free text in client_name_manual, and counting only the former
           -- made an institute whose clients are all manual read "0 Clients" in
@@ -32,6 +31,10 @@ async function plugin(fastify, opts) {
         JOIN assignment_occupations ao ON ao.assignment_id = a.id
         WHERE 1=1${assignmentScope(request.user, 'a')}
         GROUP BY a.institute_id
+      ),
+      nstb_stats AS (
+        SELECT institute_id, SUM(appeared) AS total_st_appeared
+        FROM nstb_records GROUP BY institute_id
       ),
       aff_stats AS (
         SELECT af.institute_id, COUNT(ap.id) AS total_aff_programs
@@ -52,7 +55,7 @@ async function plugin(fastify, opts) {
         COALESCE(json_agg(DISTINCT jsonb_build_object('status', a.status, 'expiryDate', a.expiry_date, 'affiliationDate', a.affiliation_date)) FILTER (WHERE a.id IS NOT NULL), '[]') AS affiliation,
         '[]'::json AS experience,
         COALESCE(MAX(s.total_trainees), 0)      AS total_trainees,
-        COALESCE(MAX(s.total_st_appeared), 0)   AS total_st_appeared,
+        COALESCE(MAX(ns.total_st_appeared), 0)  AS total_st_appeared,
         COALESCE(MAX(s.total_clients), 0)        AS total_clients,
         COALESCE(MAX(af.total_aff_programs), 0)  AS total_aff_programs
       FROM institutes i
@@ -60,6 +63,7 @@ async function plugin(fastify, opts) {
       LEFT JOIN nstb_records n      ON n.institute_id = i.id
       LEFT JOIN affiliations a      ON a.institute_id = i.id
       LEFT JOIN asgn_stats s        ON s.institute_id = i.id
+      LEFT JOIN nstb_stats ns       ON ns.institute_id = i.id
       LEFT JOIN aff_stats af        ON af.institute_id = i.id
       WHERE 1=1`;
     const params = [];
@@ -381,9 +385,7 @@ async function plugin(fastify, opts) {
           COALESCE((SELECT SUM(ao.trainees)
                     FROM assignments a JOIN assignment_occupations ao ON ao.assignment_id = a.id
                     WHERE a.institute_id = i.id${assignmentScope(request.user, 'a')}), 0) AS total_trainees,
-          COALESCE((SELECT SUM(ao.skill_test_appeared)
-                    FROM assignments a JOIN assignment_occupations ao ON ao.assignment_id = a.id
-                    WHERE a.institute_id = i.id${assignmentScope(request.user, 'a')}), 0) AS total_st_appeared,
+          COALESCE((SELECT SUM(appeared) FROM nstb_records WHERE institute_id = i.id), 0) AS total_st_appeared,
           COALESCE((SELECT COUNT(DISTINCT COALESCE('id:' || a.client_id::text,
                                                    'm:'  || NULLIF(a.client_name_manual, '')))
                     FROM assignments a WHERE a.institute_id = i.id${assignmentScope(request.user, 'a')}), 0) AS total_clients,
