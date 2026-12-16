@@ -1,5 +1,5 @@
 import { go, currentPath, onRoute } from '../utils/route.js';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useCachedLogo } from '../utils/logoCache.js';
 import { InstituteAvatar } from './ui/primitives.jsx';
 import { missingBolpatraFields } from '../utils/bolpatraGaps.js';
@@ -109,6 +109,15 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
   };
 
   useEffect(() => { if(jumpToTab) switchTab(jumpToTab); }, [jumpToTab]);
+
+  // Compliance is one page of sections: picking one (a pill, a dashboard link, an address) scrolls to it.
+  const firstTab = useRef(true);
+  useEffect(() => {
+    if (firstTab.current) { firstTab.current = false; if (tab === 'nstb' || !['nstb','tax','affiliation','infrastructure'].includes(tab)) return; }
+    if (!['nstb','tax','affiliation','infrastructure'].includes(tab)) return;
+    const t = setTimeout(() => document.getElementById('sec-' + tab)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    return () => clearTimeout(t);
+  }, [tab]);
 
   // Browser back/forward between tabs of this institute.
   useEffect(() => onRoute(() => {
@@ -789,7 +798,11 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
       )}
 
       {/* NSTB tab */}
-      {tab==='nstb' && (
+      {inCompliance && (
+        <section id="sec-nstb" aria-label="NSTB" style={{marginBottom:36, scrollMarginTop:16}}>
+          <div style={{display:'flex', alignItems:'baseline', gap:8, margin:'0 0 12px', paddingBottom:8, borderBottom:'1px solid var(--border)'}}>
+            <h2 style={{margin:0, fontSize:16, fontWeight:700}}>NSTB</h2><span style={{fontSize:13, color:'var(--text3)'}}>{nstbShown.length}</span>
+          </div>
         <>
           <ExperienceLetters kind="nstb" institute={institute} items={(institute.nstb || []).map(r => ({ id: r.id, label: `${r.occupation} · ${r.level}`, fy: r.fy, sub: r.letterNo ? `Letter ${r.letterNo}` : '' }))} token={token} canEdit={canEdit} onLoaded={setNstbLetters} />
           {canEdit && <div style={{display:'flex', justifyContent:'flex-end', marginBottom:12}}>
@@ -836,8 +849,8 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
                         <th scope="col">Appear rate</th><th scope="col">Pass rate</th><th scope="col">Letter</th><th scope="col"></th>
                       </tr></thead>
                       <tbody>
-                        {items.map(r=>(
-                          <tr key={r.id}>
+                        {items.map((r, ri)=>(
+                          <tr key={r.id ?? `n${ri}`}>
                             <td><strong>{r.occupation}</strong></td>
                             <td><span className="badge badge-purple">{r.level}</span></td>
                             <td className="mono">{r.applied}</td>
@@ -846,8 +859,8 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
                             <td><span className="badge badge-info">{pct(r.appeared, r.applied)}</span></td>
                             <td><span className={`badge ${parseFloat(pct(r.pass,r.appeared))>=70?'badge-active':'badge-pending'}`}>{pct(r.pass, r.appeared)}</span></td>
                             <td className="text-sm text-muted">{r.letterNo}
-                              {(nstbLettersByRow[r.id] || []).map(l => (
-                                <button key={l.id} type="button" title={l.file_name} onClick={()=>openLetter(l)} className="btn btn-ghost btn-sm" style={{display:'inline-flex', padding:'0 4px', verticalAlign:'middle'}}>
+                              {(nstbLettersByRow[r.id] || []).map((l, li) => (
+                                <button key={l.id ?? li} type="button" title={l.file_name} onClick={()=>openLetter(l)} className="btn btn-ghost btn-sm" style={{display:'inline-flex', padding:'0 4px', verticalAlign:'middle'}}>
                                   <span className="material-icons-round" style={{fontSize:16, color:'var(--primary)'}}>attach_file</span></button>
                               ))}
                             </td>
@@ -865,10 +878,15 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
             ))
           }
         </>
+        </section>
       )}
 
       {/* Tax tab */}
-      {tab==='tax' && (
+      {inCompliance && (
+        <section id="sec-tax" aria-label="Tax clearance and audit" style={{marginBottom:36, scrollMarginTop:16}}>
+          <div style={{display:'flex', alignItems:'baseline', gap:8, margin:'0 0 12px', paddingBottom:8, borderBottom:'1px solid var(--border)'}}>
+            <h2 style={{margin:0, fontSize:16, fontWeight:700}}>Tax clearance and audit</h2><span style={{fontSize:13, color:'var(--text3)'}}>{taxShown.length}</span>
+          </div>
         <>
           <ExperienceLetters kind="tax" institute={institute} knownYears={(institute.taxClearance || []).map(t => t.fy)} token={token} canEdit={canEdit} onLoaded={setTaxLetters} />
           <ExperienceLetters kind="audit" institute={institute} knownYears={(institute.taxClearance || []).map(t => t.fy)} token={token} canEdit={canEdit} onLoaded={setAuditLetters} />
@@ -885,16 +903,16 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
                     <th scope="col">Tax paid (NPR)</th><th scope="col">Certificate date</th><th scope="col">Kar Chukta No.</th><th scope="col"></th>
                   </tr></thead>
                   <tbody>
-                    {taxShown.slice().sort((a,b)=>b.fy.localeCompare(a.fy)).map(t=>(
-                      <tr key={t.id}>
+                    {taxShown.slice().sort((a,b)=>b.fy.localeCompare(a.fy)).map((t, ti)=>(
+                      <tr key={t.id ?? `${t.fy}-${ti}`}>
                         <td><strong>{t.fy}</strong>{fyToAD(t.fy) && <span style={{color:'var(--text3)',fontWeight:400,fontSize:'0.85em'}}> ({fyToAD(t.fy)})</span>}</td>
                         <td className="mono">{fmt(t.turnover)}</td>
                         <td className="mono">{fmt(t.taxableIncome)}</td>
                         <td className="mono">{fmt(t.taxPaid)}</td>
                         <td className="text-sm">{t.certDate}</td>
                         <td className="mono text-sm">{t.karChutaNo}
-                          {(docsByYear[t.fy] || []).map(l => (
-                            <button key={l.id} type="button" title={l.file_name} onClick={()=>openLetter(l)} className="btn btn-ghost btn-sm" style={{display:'inline-flex', padding:'0 4px', verticalAlign:'middle'}}>
+                          {(docsByYear[t.fy] || []).map((l, li) => (
+                            <button key={l.id ?? li} type="button" title={l.file_name} onClick={()=>openLetter(l)} className="btn btn-ghost btn-sm" style={{display:'inline-flex', padding:'0 4px', verticalAlign:'middle'}}>
                               <span className="material-icons-round" style={{fontSize:16, color:'var(--primary)'}}>attach_file</span></button>
                           ))}
                         </td>
@@ -910,18 +928,23 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
             )
           }
         </>
+        </section>
       )}
 
       {/* Affiliation tab */}
-      {tab==='affiliation' && (
+      {inCompliance && (
+        <section id="sec-affiliation" aria-label="CTEVT affiliation" style={{marginBottom:36, scrollMarginTop:16}}>
+          <div style={{display:'flex', alignItems:'baseline', gap:8, margin:'0 0 12px', paddingBottom:8, borderBottom:'1px solid var(--border)'}}>
+            <h2 style={{margin:0, fontSize:16, fontWeight:700}}>CTEVT affiliation</h2><span style={{fontSize:13, color:'var(--text3)'}}>{institute.affiliation.length}</span>
+          </div>
         <>
           <div style={{display:'flex', justifyContent:'flex-end', marginBottom:12}}>
             {canEdit && <Btn className="btn btn-primary btn-sm" onClick={()=>setModal({type:'addAffiliation'})}><span className="material-icons-round">add</span>Add affiliation</Btn>}
           </div>
           {institute.affiliation.length === 0
             ? <div className="empty-state"><div className="empty-state-icon"><span className="material-icons-round" style={{fontSize:42, color:'var(--text3)', opacity:.4}}>workspace_premium</span></div><div className="empty-state-title">No CTEVT affiliations</div></div>
-            : institute.affiliation.map(aff=>(
-              <div key={aff.id} className="fy-group" style={{marginBottom:8}}>
+            : institute.affiliation.map((aff, ai)=>(
+              <div key={aff.id ?? `a${ai}`} className="fy-group" style={{marginBottom:8}}>
                 <button className="fy-header" onClick={()=>toggleFY('aff-'+aff.id)}>
                   <span><span className="material-icons-round" style={{fontSize:16, verticalAlign:'middle'}}>{expandedFY['aff-'+aff.id] ? 'expand_more' : 'chevron_right'}</span></span>
                   <span>{aff.type}</span>
@@ -957,11 +980,17 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
             ))
           }
         </>
+        </section>
       )}
 
-      {/* Infrastructure tab (D1) */}
-      {tab==='infrastructure' && (
-        <InfrastructureTab instituteId={institute.id} token={token} canEdit={canEdit} />
+      {/* Infrastructure (D1) */}
+      {inCompliance && (
+        <section id="sec-infrastructure" aria-label="Infrastructure" style={{marginBottom:36, scrollMarginTop:16}}>
+          <div style={{display:'flex', alignItems:'baseline', gap:8, margin:'0 0 12px', paddingBottom:8, borderBottom:'1px solid var(--border)'}}>
+            <h2 style={{margin:0, fontSize:16, fontWeight:700}}>Infrastructure</h2><span style={{fontSize:13, color:'var(--text3)'}}>{(institute.infrastructure||[]).length}</span>
+          </div>
+          <InfrastructureTab instituteId={institute.id} token={token} canEdit={canEdit} />
+        </section>
       )}
 
       {/* Documents tab */}
