@@ -74,7 +74,14 @@ async function mount() {
   await flush(); await flush(); await flush();
 }
 const click = async (el) => { await act(async () => { el.click(); }); await flush(); await flush(); };
-const openPart = (re) => click([...container.querySelectorAll('.bs-step')].find(b => re.test(b.textContent)));
+// The bidder page shows three stages; a step's pill is visible once its stage is open.
+const pill = (re) => [...container.querySelectorAll('.bs-step')].find(b => re.test(b.textContent));
+const openPart = async (re) => {
+  if (!pill(re)) {
+    for (const st of [...container.querySelectorAll('.k-step')]) { await click(st); if (pill(re)) break; }
+  }
+  return click(pill(re));
+};
 const buttons = (text) => [...container.querySelectorAll('button, [role=button], [data-md]')].filter(b => b.textContent.trim() === text);
 
 beforeEach(() => { savedDocs = []; });
@@ -201,7 +208,7 @@ describe('the summary above every step, and the saved EOI', () => {
       expect(window.location.pathname).toMatch(/^\/tenders\/1-skill-training-budhanilkantha\/bidders\/wltti\/details/);
       expect(container.querySelector('.tw-rail')).toBeNull();
       expect(container.querySelector('.tw-title').textContent).toBe('WLTTI');
-      expect(container.querySelectorAll('.bs-step')).toHaveLength(9);
+      expect(container.querySelectorAll('.k-step')).toHaveLength(3);
       expect(container.textContent).toContain('Generate all');
       await click(container.querySelector('.tw-back'));
       await click(container.querySelector('.tw-summary-head .tw-link'));   // away from the overview the summary is one line

@@ -29,6 +29,7 @@ import { buildPackZip } from './packZip.js';
 import { submitProblems, packNote } from './pack.js';
 import { saveAs } from 'file-saver';
 import RequirementsChecklist from './RequirementsChecklist.jsx';
+import BidderStepBar from './BidderStepBar.jsx';
 import FirmDataCheck, { tenderGapCount, bidderFirms } from './FirmDataCheck.jsx';
 import { useFirmFacts } from '../../utils/useFirmFacts.js';
 import Select from '../ui/Select.jsx';
@@ -566,21 +567,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
           onCopied={(id) => { setCopying(false); onListChanged(); toast('Copied. Add the new notice’s reference number and deadline.'); onOpen(id, 1); }} />
       )}
 
-      {bidderMode && (
-        <ol className="bs-bar" aria-label="Steps for this bidder">
-          {bSteps.map((x, i) => (
-            <li key={x.key}>
-              <button type="button" className={`bs-step${bTab === x.key ? ' is-current' : ''}${x.done && bTab !== x.key ? ' is-done' : ''}`}
-                aria-current={bTab === x.key ? 'step' : undefined} disabled={!!x.locked}
-                title={x.locked ? x.lockedWhy : `${x.label}: ${x.summary || ''}`} onClick={() => toBStep(x.key)}>
-                <span className="bs-n">{x.done && bTab !== x.key ? <span className="material-icons-round" style={{ fontSize: 14 }}>check</span> : i + 1}</span>
-                <span className="bs-label">{x.label}</span>
-                {!x.done && !x.optional && x.gaps?.length > 0 && <span className="bs-gap" aria-label={`${x.gaps.length} to fix`}>{x.gaps.length}</span>}
-              </button>
-            </li>
-          ))}
-        </ol>
-      )}
+      {bidderMode && <BidderStepBar steps={bSteps} current={bTab} onStep={toBStep} />}
 
       <div className={`tw${bidderMode ? ' tw-solo' : ''}`}>
         {!bidderMode && <ol className="tw-rail" aria-label="Steps">
