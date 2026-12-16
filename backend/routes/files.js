@@ -4,7 +4,7 @@ const filex = require('../lib/filex');
 const fileTypes = require('../lib/fileTypes');
 const { syncFiles, report } = require('../lib/filesSync');
 const { authenticate, requireWriter, requireAdmin } = require('../middleware/auth');
-const { assignmentScope } = require('../middleware/visibility');
+const { assignmentScope, instituteScope } = require('../middleware/visibility');
 const { canOpenInstitute } = require('./experienceLetters');
 
 const MIME = {
@@ -85,6 +85,19 @@ async function plugin(fastify) {
               (SELECT u.name FROM users u WHERE u.id = f.created_by) AS created_by_name, ${linksFor(request.user)} AS links
          FROM files f WHERE f.institute_id = $1${where} ORDER BY f.type, f.created_at DESC, f.id DESC`, params);
     return { enabled: filex.enabled(), files: rows };
+  });
+
+  /** Files that have an end date, across the firms this user may open (or one firm). The screens work out Expiring and Expired from the date. */
+  fastify.get('/attention', async (request) => {
+    const params = []; let q = `SELECT f.id, f.institute_id, i.name AS institute_name, i.acronym, f.type, f.file_name, f.expiry_date
+        FROM files f JOIN institutes i ON i.id = f.institute_id
+       WHERE COALESCE(f.expiry_date, '') <> ''${instituteScope(request.user)}`;
+    const user = request.user;
+    if (user.role === 'editor') { params.push(user.id); q += ` AND i.id IN (SELECT institute_id FROM user_institutes WHERE user_id=$${params.length})`; }
+    if (user.role === 'shortlist') { params.push(user.id); q += ` AND (i.created_by=$${params.length} OR i.id IN (SELECT institute_id FROM user_institutes WHERE user_id=$${params.length}))`; }
+    if (request.query.institute_id) { params.push(Number(request.query.institute_id) || 0); q += ` AND i.id = $${params.length}`; }
+    const { rows } = await pool.query(q + ' ORDER BY f.expiry_date, f.id LIMIT 2000', params);
+    return { files: rows };
   });
 
   fastify.get('/:id/content', async (request, reply) => {

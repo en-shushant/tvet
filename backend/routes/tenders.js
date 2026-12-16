@@ -1008,7 +1008,7 @@ async function plugin(fastify, opts) {
   });
 
   const DOC_SELECT = `SELECT d.id, d.requirement_id, d.source, d.letter_id, d.institute_id, d.field, d.page, d.label,
-      COALESCE(x.id, lf.id) AS file_id, COALESCE(x.file_name, l.file_name) AS file_name, COALESCE(x.file_size, l.file_size) AS file_size, COALESCE(x.type, l.kind) AS kind
+      COALESCE(x.id, lf.id) AS file_id, COALESCE(x.file_name, l.file_name) AS file_name, COALESCE(x.file_size, l.file_size) AS file_size, COALESCE(x.type, l.kind) AS kind, COALESCE(x.expiry_date, lf.expiry_date) AS expiry_date
     FROM tender_requirement_docs d
     LEFT JOIN files x ON x.id = d.file_id
     LEFT JOIN experience_letters l ON l.id = d.letter_id

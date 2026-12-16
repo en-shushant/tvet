@@ -645,7 +645,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
           {step === 2 && saved && (
             <RequirementsStep key={tender.id} tender={tender} occupations={occupations} variants={variants} advanced={advanced}
               onSave={saveRequirements} onSaveProgress={saveRequirementsProgress} footer={footer}
-              checklist={<RequirementsChecklist reqs={reqs} canWrite={canWrite} onAdd={addReqs} onUpdate={updateReq} onRemove={removeReq} templates={templates} onSaveTemplate={saveTemplate} onApplyTemplate={applyTemplate} tenderId={tender.id} token={token} docs={reqDocs} onAttach={attachDocs} onRemoveDoc={detachDoc} />} />
+              checklist={<RequirementsChecklist reqs={reqs} canWrite={canWrite} onAdd={addReqs} onUpdate={updateReq} onRemove={removeReq} templates={templates} onSaveTemplate={saveTemplate} onApplyTemplate={applyTemplate} tenderId={tender.id} token={token} docs={reqDocs} deadline={tender.submission_date} onAttach={attachDocs} onRemoveDoc={detachDoc} />} />
           )}
           {step === 3 && saved && (
             <BiddersStep tender={tender} institutes={institutes} busy={busy}

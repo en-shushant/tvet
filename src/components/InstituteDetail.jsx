@@ -7,6 +7,7 @@ import BolpatraGapsModal from './institute/BolpatraGapsModal.jsx';
 import { InfrastructureTab } from './institute/InfrastructureTab.jsx';
 import { DocumentsTab } from './institute/DocumentsTab.jsx';
 import FilesTab from './institute/FilesTab.jsx';
+import FileAttention from './institute/FileAttention.jsx';
 import ExperienceLetters, { letterUrl, saveLetter } from './institute/ExperienceLetters.jsx';
 import { FileViewer } from './ui/FileViewer.jsx';
 import ReactDOM from 'react-dom';
@@ -531,6 +532,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
       {/* Profile tab */}
       {tab==='profile' && (
         <>
+        <FileAttention instituteId={institute.id} token={token} onOpen={() => switchTab('files')} />
         <div className="grid-2">
           <div className="card">
             <div className="section-title">Identity</div>

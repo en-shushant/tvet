@@ -9,6 +9,7 @@ import { toast, confirmDialog } from '../ui/Feedback.jsx';
 import { FISCAL_YEARS } from '../../constants/data.js';
 import { FileViewer, FilePreview, fetchFileBlob, KIND, sizeText } from '../ui/FileViewer.jsx';
 import { yearsText } from './ExperienceLetters.jsx';
+import { fileStatus, expiryText } from '../../utils/fileStatus.js';
 import { Button, Panel, Toolbar, FileCard, FileRow, AddTile, MoreMenu, Dialog } from '../ui/kit.jsx';
 import { EmptyState } from '../ui/primitives.jsx';
 
@@ -35,6 +36,7 @@ const coverText = (f) => {
   return parts.join(' · ');
 };
 const dateText = (f) => [f.issue_date && `Issued ${f.issue_date}`, f.expiry_date && `Ends ${f.expiry_date}`].filter(Boolean).join(' · ');
+const statusOf = (f) => fileStatus(f.expiry_date);
 
 /** Upload (files given) or change details (file given). */
 function DetailsDialog({ institute, types, files, file, startType, onClose, onSaved, token }) {
@@ -123,9 +125,10 @@ export default function FilesTab({ institute, token, canEdit }) {
 
   const typeName = useMemo(() => Object.fromEntries(types.map(t => [t.id, t])), [types]);
   const shown = useMemo(() => data.files.filter(f =>
-    (group === 'all' || typeName[f.type]?.group === group) &&
+    (group === 'all' || (group === 'expired' || group === 'expiring' ? fileStatus(f.expiry_date) === group : typeName[f.type]?.group === group)) &&
     (!q || `${f.file_name} ${typeName[f.type]?.label || ''}`.toLowerCase().includes(q.toLowerCase()))), [data.files, group, q, typeName]);
   const counts = useMemo(() => { const m = {}; data.files.forEach(f => { const g = typeName[f.type]?.group || 'Other'; m[g] = (m[g] || 0) + 1; }); return m; }, [data.files, typeName]);
+  const statusCount = useMemo(() => ({ expired: data.files.filter(f => fileStatus(f.expiry_date) === 'expired').length, expiring: data.files.filter(f => fileStatus(f.expiry_date) === 'expiring').length }), [data.files]);
   const have = new Set(data.files.map(f => f.type));
   const notAdded = types.filter(t => !have.has(t.id) && ['Registration', 'Tax', 'CTEVT'].includes(t.group));
 
@@ -156,7 +159,7 @@ export default function FilesTab({ institute, token, canEdit }) {
   ]} />;
   const bySection = GROUPS.map(g => ({ g, list: shown.filter(f => (typeName[f.type]?.group || 'Other') === g) })).filter(s => s.list.length);
   const metaOf = (f) => [typeName[f.type]?.label, coverText(f), dateText(f), sizeText(f.file_size)].filter(Boolean).join(' · ');
-  const cardMeta = (f) => [typeName[f.type]?.label, coverText(f) || sizeText(f.file_size)].filter(Boolean).join(' · ');
+  const cardMeta = (f) => [typeName[f.type]?.label, coverText(f) || sizeText(f.file_size), f.expiry_date && expiryText(f.expiry_date)].filter(Boolean).join(' · ');
 
   return (
     <Panel title="Files" sub="Certificates, letters, tax and audit papers and skill test letters, all in one place"
@@ -164,7 +167,8 @@ export default function FilesTab({ institute, token, canEdit }) {
         {canEdit && data.enabled && <Button size="sm" kind="primary" icon="upload" onClick={() => pick(group === 'all' ? undefined : types.find(t => t.group === group)?.id)}>Add files</Button>}</>}>
       {!data.enabled && data.loaded && <div className="info-banner" style={{ marginBottom: 12 }}>File storage is not set up on this server yet, so new files cannot be added. Existing files still open.</div>}
       <Toolbar search={q} onSearch={setQ} placeholder="Search files" filter={group} onFilter={setGroup} layout={layout} onLayout={setLayout}
-        filters={[{ id: 'all', label: 'All', count: data.files.length }, ...GROUPS.filter(g => counts[g]).map(g => ({ id: g, label: g, count: counts[g] }))]} />
+        filters={[{ id: 'all', label: 'All', count: data.files.length }, ...GROUPS.filter(g => counts[g]).map(g => ({ id: g, label: g, count: counts[g] })),
+          ...(statusCount.expired ? [{ id: 'expired', label: 'Expired', count: statusCount.expired }] : []), ...(statusCount.expiring ? [{ id: 'expiring', label: 'Expiring', count: statusCount.expiring }] : [])]} />
       {!data.loaded ? <div style={{ color: 'var(--text3)', padding: 24 }}>Loading…</div>
         : !data.files.length ? <EmptyState icon="folder_open" title="No files yet" body="Add the firm’s certificates, experience letters, tax clearance and audit reports here." action={canEdit && data.enabled && <Button kind="primary" icon="upload" onClick={() => pick()}>Add files</Button>} />
         : !shown.length ? <EmptyState icon="search_off" title="No files match" body="Clear the search or pick another group." />
@@ -173,9 +177,9 @@ export default function FilesTab({ institute, token, canEdit }) {
             <h3 style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: 'var(--text3)' }}>{g} <span style={{ fontWeight: 500 }}>{list.length}</span></h3>
             {layout === 'grid'
               ? <div className="k-filegrid">{list.map(f => (
-                <FileCard key={f.id} file={f} name={f.file_name} meta={cardMeta(f)} actions={actions(f)} onOpen={() => setView(shown.indexOf(f))}
+                <FileCard key={f.id} file={f} name={f.file_name} meta={cardMeta(f)} status={statusOf(f)} actions={actions(f)} onOpen={() => setView(shown.indexOf(f))}
                   thumb={undefined} />))}</div>
-              : <div className="k-filelist">{list.map(f => <FileRow key={f.id} file={f} name={f.file_name} meta={metaOf(f)} actions={actions(f)} onOpen={() => setView(shown.indexOf(f))} />)}</div>}
+              : <div className="k-filelist">{list.map(f => <FileRow key={f.id} file={f} name={f.file_name} meta={metaOf(f)} status={statusOf(f)} actions={actions(f)} onOpen={() => setView(shown.indexOf(f))} />)}</div>}
           </section>))}
       {canEdit && data.enabled && notAdded.length > 0 && data.files.length > 0 && (
         <div style={{ marginTop: 8, paddingTop: 14, borderTop: '1px solid var(--border)' }}>

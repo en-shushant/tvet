@@ -9,6 +9,7 @@ import FirmGapsPanel from './FirmGapsPanel.jsx';
 import DashboardWork from './DashboardWork.jsx';
 import FyRangeSelect from './ui/FyRangeSelect.jsx';
 import { useFyRange } from '../utils/fyRange.js';
+import { fileStatus, expiryText } from '../utils/fileStatus.js';
 import {
   PageHeader, KpiCard, InkCard, StatusBadge, EmptyState, Skeleton,
 } from './ui/primitives.jsx';
@@ -140,11 +141,16 @@ function Dashboard({ institutes, isEditor, onNavigate }) {
   const [activity, setActivity] = useState(null);
   const [totals, setTotals] = useState(null);
   const [totalsFailed, setTotalsFailed] = useState(false);
+  const [fileDue, setFileDue] = useState([]);
   const [alertFilter, setAlertFilter] = useState(null);
   const [alertsExpanded, setAlertsExpanded] = useState(false);
   const alertsRef = useRef(null);
 
   const { floor } = useFyRange();
+
+  useEffect(() => {
+    api('GET', '/files/attention', null, session?.token).then(r => setFileDue(r.files || [])).catch(() => {});
+  }, []);
 
   useEffect(() => {
     api('GET', '/dashboard/activity', null, session?.token).then(setActivity).catch(() => {});
@@ -174,7 +180,11 @@ function Dashboard({ institutes, isEditor, onNavigate }) {
       .map(i => ({ type:'info', group:'affiliation', msg:`${tag(i)} — Has expired CTEVT affiliation(s)`, inst:i, tab:'affiliation' })),
     ...alertable.filter(i => !i.nstb.find(n => n.fy === COMPLIANCE_FY))
       .map(i => ({ type:'info', group:'nstb', msg:`${tag(i)} — NSTB data missing for FY ${COMPLIANCE_FY}`, inst:i, tab:'nstb' })),
-  ], [alertable]);
+    ...fileDue.map(f => ({ f, s: fileStatus(f.expiry_date) })).filter(x => x.s === 'expired' || x.s === 'expiring')
+      .map(({ f, s }) => ({ type: s === 'expired' ? 'danger' : 'warning', group:'files', inst: alertable.find(i => i.id === f.institute_id),
+        msg:`${f.acronym ? `[${f.acronym}] ` : ''}${f.institute_name} — ${f.file_name} ${expiryText(f.expiry_date)}`, tab:'files' }))
+      .filter(a => a.inst),
+  ], [alertable, fileDue]);
 
   const alerts = alertFilter ? allAlerts.filter(a => a.group === alertFilter) : allAlerts;
   const visibleAlerts = alertsExpanded ? alerts : alerts.slice(0, 6);

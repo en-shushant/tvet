@@ -3,12 +3,22 @@ import { ANSWERED_BY, STANDARD_REQUIREMENTS, packFigures } from './pack.js';
 import Select from '../ui/Select.jsx';
 import AttachPicker from './AttachPicker.jsx';
 import { FileViewer } from '../ui/FileViewer.jsx';
+import { fileStatus, endsBeforeDeadline, expiryText } from '../../utils/fileStatus.js';
+
+/** A warning for an attached document that has ended, or ends before the notice's deadline. */
+const expiryWarning = (d, deadline) => {
+  const st = fileStatus(d.expiry_date);
+  if (st === 'expired') return { text: 'Expired', tone: 'var(--error)', title: `${d.label} ${expiryText(d.expiry_date)}` };
+  if (endsBeforeDeadline(d.expiry_date, deadline)) return { text: 'Ends before deadline', tone: 'var(--warning)', title: `${d.label} ${expiryText(d.expiry_date)}, before the submission deadline` };
+  if (st === 'expiring') return { text: 'Ending soon', tone: 'var(--warning)', title: `${d.label} ${expiryText(d.expiry_date)}` };
+  return null;
+};
 
 /**
  * What the notice requires, one line each, and what answers it. A mandatory
  * line that is not met shows on the tender's summary.
  */
-export default function RequirementsChecklist({ reqs, canWrite, onAdd, onUpdate, onRemove, templates = [], onSaveTemplate, onApplyTemplate, tenderId, token, docs = [], onAttach, onRemoveDoc }) {
+export default function RequirementsChecklist({ reqs, canWrite, onAdd, onUpdate, onRemove, templates = [], onSaveTemplate, onApplyTemplate, tenderId, token, docs = [], deadline, onAttach, onRemoveDoc }) {
   const [picking, setPicking] = useState(null);   // the requirement being answered
   const [viewing, setViewing] = useState(null);   // { files, start }
   const docUrl = (d, download) => `/api/tenders/${tenderId}/requirement-docs/${d.id}/file${download ? '?download=1' : ''}`;
@@ -78,6 +88,7 @@ export default function RequirementsChecklist({ reqs, canWrite, onAdd, onUpdate,
                       style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 4px 3px 10px', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--primary)', minWidth: 0 }}>
                       <span className="material-icons-round" style={{ fontSize: 14 }}>attach_file</span>
                       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.label}</span>
+                      {(() => { const w = expiryWarning(d, deadline); return w ? <span title={w.title} style={{ color: w.tone, fontWeight: 700, fontSize: 11, whiteSpace: 'nowrap' }}>· {w.text}</span> : null; })()}
                     </button>
                     {canWrite && <button type="button" aria-label={`Detach ${d.label}`} onClick={() => onRemoveDoc(d.id)}
                       style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text3)', padding: '0 8px 0 2px', display: 'inline-flex' }}>
