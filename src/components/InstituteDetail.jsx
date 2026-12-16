@@ -6,6 +6,8 @@ import { missingBolpatraFields } from '../utils/bolpatraGaps.js';
 import BolpatraGapsModal from './institute/BolpatraGapsModal.jsx';
 import { InfrastructureTab } from './institute/InfrastructureTab.jsx';
 import { DocumentsTab } from './institute/DocumentsTab.jsx';
+import ExperienceLetters, { letterUrl, saveLetter } from './institute/ExperienceLetters.jsx';
+import { FileViewer } from './ui/FileViewer.jsx';
 import ReactDOM from 'react-dom';
 import Modal from './ui/Modal.jsx';
 import { ErrorBanner } from './ui/Modal.jsx';
@@ -64,6 +66,28 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
       return v ? JSON.parse(v) : null;
     } catch { return null; }
   });
+  // Experience letters kept on the file server: each assignment shows the ones that cover it.
+  const [letters, setLetters] = useState([]);
+  const [letterView, setLetterView] = useState(null);   // { files, start }
+  const lettersByAssignment = useMemo(() => {
+    const m = {};
+    letters.forEach(l => (l.assignments || []).forEach(a => { (m[a.id] = m[a.id] || []).push(l); }));
+    return m;
+  }, [letters]);
+  const [taxLetters, setTaxLetters] = useState([]);
+  const [auditLetters, setAuditLetters] = useState([]);
+  const docsByYear = useMemo(() => {
+    const m = {};
+    [...taxLetters, ...auditLetters].forEach(l => (l.assignments || []).forEach(a => { (m[a.fy] = m[a.fy] || []).push(l); }));
+    return m;
+  }, [taxLetters, auditLetters]);
+  const [nstbLetters, setNstbLetters] = useState([]);
+  const nstbLettersByRow = useMemo(() => {
+    const m = {};
+    nstbLetters.forEach(l => (l.assignments || []).forEach(a => { (m[a.id] = m[a.id] || []).push(l); }));
+    return m;
+  }, [nstbLetters]);
+  const openLetter = (l) => setLetterView({ files: [l], start: 0 });
   const [modal, setModal] = useState(() => (formFocus && (isAdmin || isEditor || isSuperAdmin) ? { type: 'editInstitute' } : null));
   const [saving, setSaving] = useState(false);
   const [confirmModal, setConfirmModal] = useState(null); // {message, onConfirm}
@@ -595,6 +619,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
       {/* Experience tab */}
       {tab==='experience' && (
         <>
+          {!isShortlistOnly && <ExperienceLetters institute={institute} items={(institute.experience || []).map(e => ({ id: e.id, label: e.assignmentName, fy: e.fy, sub: e.clientName }))} token={token} canEdit={canEdit} onLoaded={setLetters} />}
           {/* Filter bar.
               The selects previously inherited the global `input, select
               { width: 100% }`, having set only minWidth — so each one filled
@@ -705,7 +730,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
                   </button>
                   {expandedFY['exp-'+fy] && (
                     <div className="fy-body">
-                      {items.map((exp,i) => <ExpCard key={exp.id} idx={i} exp={exp} clients={clients} institute={institute} showFY={false} setModal={setModal} deleteExperience={deleteExperience} canEdit={canEdit} isAdmin={isAdmin}/>)}
+                      {items.map((exp,i) => <ExpCard key={exp.id} letters={lettersByAssignment[exp.id]} onOpenLetter={openLetter} idx={i} exp={exp} clients={clients} institute={institute} showFY={false} setModal={setModal} deleteExperience={deleteExperience} canEdit={canEdit} isAdmin={isAdmin}/>)}
                     </div>
                   )}
                 </div>
@@ -736,7 +761,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
                         </button>
                         {expandedFY['client-'+key] && (
                           <div className="fy-body">
-                            {exps.sort((a,b)=>a.fy.localeCompare(b.fy)).map((exp,i) => <ExpCard key={exp.id} idx={i} exp={exp} clients={clients} institute={institute} showFY={true} setModal={setModal} deleteExperience={deleteExperience} canEdit={canEdit} isAdmin={isAdmin}/>)}
+                            {exps.sort((a,b)=>a.fy.localeCompare(b.fy)).map((exp,i) => <ExpCard key={exp.id} letters={lettersByAssignment[exp.id]} onOpenLetter={openLetter} idx={i} exp={exp} clients={clients} institute={institute} showFY={true} setModal={setModal} deleteExperience={deleteExperience} canEdit={canEdit} isAdmin={isAdmin}/>)}
                           </div>
                         )}
                       </div>
@@ -750,6 +775,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
       {/* NSTB tab */}
       {tab==='nstb' && (
         <>
+          <ExperienceLetters kind="nstb" institute={institute} items={(institute.nstb || []).map(r => ({ id: r.id, label: `${r.occupation} · ${r.level}`, fy: r.fy, sub: r.letterNo ? `Letter ${r.letterNo}` : '' }))} token={token} canEdit={canEdit} onLoaded={setNstbLetters} />
           {canEdit && <div style={{display:'flex', justifyContent:'flex-end', marginBottom:12}}>
             <Btn className="btn btn-primary btn-sm" onClick={onAddNSTB}><span className="material-icons-round">add</span>Add NSTB records</Btn>
           </div>}
@@ -803,7 +829,12 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
                             <td className="mono">{r.pass}</td>
                             <td><span className="badge badge-info">{pct(r.appeared, r.applied)}</span></td>
                             <td><span className={`badge ${parseFloat(pct(r.pass,r.appeared))>=70?'badge-active':'badge-pending'}`}>{pct(r.pass, r.appeared)}</span></td>
-                            <td className="text-sm text-muted">{r.letterNo}</td>
+                            <td className="text-sm text-muted">{r.letterNo}
+                              {(nstbLettersByRow[r.id] || []).map(l => (
+                                <button key={l.id} type="button" title={l.file_name} onClick={()=>openLetter(l)} className="btn btn-ghost btn-sm" style={{display:'inline-flex', padding:'0 4px', verticalAlign:'middle'}}>
+                                  <span className="material-icons-round" style={{fontSize:16, color:'var(--primary)'}}>attach_file</span></button>
+                              ))}
+                            </td>
                             <td style={{display:'flex', gap:4}}>
                               {canEdit && <Btn className="btn btn-ghost btn-sm" onClick={()=>setModal({type:'editNSTB', data:r})}><span className="material-icons-round" style={{fontSize:14}}>edit</span></Btn>}
                               {isAdmin && <Btn className="btn btn-danger btn-sm" onClick={()=>deleteNSTB(r.id)}><span className="material-icons-round" style={{fontSize:15}}>delete</span></Btn>}
@@ -823,6 +854,8 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
       {/* Tax tab */}
       {tab==='tax' && (
         <>
+          <ExperienceLetters kind="tax" institute={institute} knownYears={(institute.taxClearance || []).map(t => t.fy)} token={token} canEdit={canEdit} onLoaded={setTaxLetters} />
+          <ExperienceLetters kind="audit" institute={institute} knownYears={(institute.taxClearance || []).map(t => t.fy)} token={token} canEdit={canEdit} onLoaded={setAuditLetters} />
           <div style={{display:'flex', justifyContent:'flex-end', marginBottom:12}}>
             {canEdit && <Btn className="btn btn-primary btn-sm" onClick={()=>setModal({type:'addTax'})}><span className="material-icons-round">add</span>Add tax clearance</Btn>}
           </div>
@@ -843,7 +876,12 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
                         <td className="mono">{fmt(t.taxableIncome)}</td>
                         <td className="mono">{fmt(t.taxPaid)}</td>
                         <td className="text-sm">{t.certDate}</td>
-                        <td className="mono text-sm">{t.karChutaNo}</td>
+                        <td className="mono text-sm">{t.karChutaNo}
+                          {(docsByYear[t.fy] || []).map(l => (
+                            <button key={l.id} type="button" title={l.file_name} onClick={()=>openLetter(l)} className="btn btn-ghost btn-sm" style={{display:'inline-flex', padding:'0 4px', verticalAlign:'middle'}}>
+                              <span className="material-icons-round" style={{fontSize:16, color:'var(--primary)'}}>attach_file</span></button>
+                          ))}
+                        </td>
                         <td style={{display:'flex', gap:4}}>
                           {canEdit && <Btn className="btn btn-ghost btn-sm" onClick={()=>setModal({type:'editTax', data:t})}><span className="material-icons-round" style={{fontSize:14}}>edit</span></Btn>}
                           {isAdmin && <Btn className="btn btn-danger btn-sm" onClick={()=>deleteTax(t.id)}><span className="material-icons-round" style={{fontSize:15}}>delete</span></Btn>}
@@ -942,6 +980,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
         </div>,
         document.body
       )}
+      {letterView && <FileViewer urlFor={letterUrl} files={letterView.files} start={letterView.start} token={token} onClose={() => setLetterView(null)} onDownload={(l) => saveLetter(l, token)} />}
       {modal?.type === 'addExp' && <ExperienceForm institute={institute} clients={clients} exp={modal.data} onSave={saveExperience} onClose={()=>setModal(null)} onDuplicate={(f)=>setModal({type:'addExp', data:{...f, id:undefined}})} onSaveClient={saveClientToMaster}/>}
       {modal?.type === 'editExp' && <ExperienceForm institute={institute} clients={clients} exp={modal.data} onSave={saveExperience} onClose={()=>setModal(null)} onDuplicate={(f)=>setModal({type:'addExp', data:{...f, id:undefined}})} onSaveClient={saveClientToMaster}/>}
       {modal?.type === 'dupFY' && (

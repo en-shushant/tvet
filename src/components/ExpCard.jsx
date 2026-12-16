@@ -5,7 +5,7 @@ import { openFileViewer, openFileUrl } from '../utils/safeWindow.js';
 
 
 
-function ExpCard({exp, clients, institute, showFY, setModal, deleteExperience, canEdit, isAdmin, idx=0}) {
+function ExpCard({exp, clients, institute, showFY, setModal, deleteExperience, canEdit, isAdmin, idx=0, letters, onOpenLetter}) {
   // Only meaningful once the institute is known — the narrative checks depend
   // on which templates the firm has assigned.
   const bolpatraGaps = institute ? missingBolpatraFields(exp, institute) : [];
@@ -132,6 +132,17 @@ function ExpCard({exp, clients, institute, showFY, setModal, deleteExperience, c
                 }}>
                 {exp.referenceFileName || 'View letter'}
               </span>
+            </div>
+          )}
+          {letters?.length > 0 && (
+            <div style={{marginTop:8, display:'flex', gap:6, flexWrap:'wrap'}}>
+              {letters.map(l => (
+                <button key={l.id} type="button" title={l.file_name} onClick={e=>{e.stopPropagation(); onOpenLetter?.(l);}}
+                  style={{display:'inline-flex', alignItems:'center', gap:4, maxWidth:260, padding:'3px 10px', borderRadius:100, border:'1px solid var(--border)', background:'var(--bg)', color:'var(--primary)', fontSize:12, cursor:'pointer'}}>
+                  <span className="material-icons-round" style={{fontSize:14}}>mail</span>
+                  <span style={{overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap'}}>{l.file_name}</span>
+                </button>
+              ))}
             </div>
           )}
         </div>

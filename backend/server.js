@@ -526,6 +526,33 @@ async function runMigrations() {
        created_at TIMESTAMPTZ DEFAULT NOW()
      )`,
     `CREATE INDEX IF NOT EXISTS idx_tender_files_tender ON tender_files(tender_id)`,
+    // Experience letters kept on Filex. One letter can cover several assignments, and an assignment can have several letters.
+    `CREATE TABLE IF NOT EXISTS experience_letters (
+       id SERIAL PRIMARY KEY,
+       institute_id INTEGER NOT NULL REFERENCES institutes(id) ON DELETE CASCADE,
+       file_name TEXT NOT NULL,
+       content_type TEXT,
+       file_size INTEGER,
+       storage_path TEXT NOT NULL,
+       created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+       created_at TIMESTAMPTZ DEFAULT NOW()
+     )`,
+    // 'experience' letters link to assignments; 'nstb' letters link to NSTB result rows.
+    `ALTER TABLE experience_letters ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'experience'`,
+    // Tax clearance and audit documents cover fiscal years rather than rows.
+    `ALTER TABLE experience_letters ADD COLUMN IF NOT EXISTS fiscal_years TEXT[] NOT NULL DEFAULT '{}'`,
+    `CREATE INDEX IF NOT EXISTS idx_experience_letters_institute ON experience_letters(institute_id)`,
+    `CREATE TABLE IF NOT EXISTS nstb_letters (
+       letter_id INTEGER NOT NULL REFERENCES experience_letters(id) ON DELETE CASCADE,
+       nstb_id INTEGER NOT NULL REFERENCES nstb_records(id) ON DELETE CASCADE,
+       PRIMARY KEY (letter_id, nstb_id)
+     )`,
+    `CREATE TABLE IF NOT EXISTS assignment_letters (
+       letter_id INTEGER NOT NULL REFERENCES experience_letters(id) ON DELETE CASCADE,
+       assignment_id INTEGER NOT NULL REFERENCES assignments(id) ON DELETE CASCADE,
+       PRIMARY KEY (letter_id, assignment_id)
+     )`,
+    `CREATE INDEX IF NOT EXISTS idx_assignment_letters_assignment ON assignment_letters(assignment_id)`,
     // The forms a notice asks for, and where each stands: one row per form that has been touched.
     // A form with no row is on and not started.
     `CREATE TABLE IF NOT EXISTS tender_forms (
@@ -1097,6 +1124,7 @@ fastify.register(require('./routes/auth'),            { prefix: '/api/auth' });
 fastify.register(require('./routes/users'),           { prefix: '/api/users' });
 fastify.register(require('./routes/institutes'),      { prefix: '/api/institutes' });
 fastify.register(require('./routes/assignments'),     { prefix: '/api/assignments' });
+fastify.register(require('./routes/experienceLetters'), { prefix: '/api/experience-letters' });
 fastify.register(require('./routes/nstb'),            { prefix: '/api/nstb' });
 fastify.register(require('./routes/agent'),           { prefix: '/api/agent' });
 fastify.register(require('./routes/tax'),             { prefix: '/api/tax' });
