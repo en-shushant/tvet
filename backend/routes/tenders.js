@@ -1,6 +1,7 @@
 // routes/tenders.js — bids, the people proposed on them, and the CV pack
 const { pool } = require('../db/pool');
 const filex = require('../lib/filex');
+const FY_BOUND = ['experience', 'completion', 'nstb', 'tax_clearance', 'audit'];
 const fileTypes = require('../lib/fileTypes');
 const { syncFiles } = require('../lib/filesSync');
 const { readBytes, linksFor } = require('./files');
@@ -1018,15 +1019,16 @@ async function plugin(fastify, opts) {
   });
 
   const DOC_SELECT = `SELECT d.id, d.requirement_id, d.source, d.letter_id, d.institute_id, d.field, d.page, d.label,
-      COALESCE(x.id, lf.id) AS file_id, COALESCE(x.file_name, l.file_name) AS file_name, COALESCE(x.file_size, l.file_size) AS file_size, COALESCE(x.type, l.kind) AS kind, COALESCE(x.expiry_date, lf.expiry_date) AS expiry_date
+      COALESCE(x.id, lf.id) AS file_id, COALESCE(x.file_name, l.file_name) AS file_name, COALESCE(x.file_size, l.file_size) AS file_size, COALESCE(x.type, l.kind) AS kind, COALESCE(x.expiry_date, lf.expiry_date) AS expiry_date, fi.acronym AS firm, COALESCE(x.fiscal_years, lf.fiscal_years) AS fiscal_years
     FROM tender_requirement_docs d
     LEFT JOIN files x ON x.id = d.file_id
     LEFT JOIN experience_letters l ON l.id = d.letter_id
-    LEFT JOIN files lf ON lf.legacy_source = 'letter' AND lf.legacy_id = d.letter_id::text`;
+    LEFT JOIN files lf ON lf.legacy_source = 'letter' AND lf.legacy_id = d.letter_id::text
+    LEFT JOIN institutes fi ON fi.id = COALESCE(x.institute_id, lf.institute_id, d.institute_id)`;
 
   /** The attached documents of a tender; certificate pages are given a file name with the right ending. */
   const attachedDocs = async (tenderId) => {
-    const { rows } = await pool.query(`${DOC_SELECT} WHERE d.tender_id = $1 ORDER BY d.requirement_id, d.sort_order, d.id`, [tenderId]);
+    const { rows } = await pool.query(`${DOC_SELECT} WHERE d.tender_id = $1 ORDER BY d.requirement_id NULLS FIRST, d.sort_order, d.id`, [tenderId]);
     const certIds = [...new Set(rows.filter(r => r.source === 'cert').map(r => r.institute_id))];
     const have = {};
     if (certIds.length) {
@@ -1082,6 +1084,37 @@ async function plugin(fastify, opts) {
       await pool.query('UPDATE tender_requirements SET met = TRUE WHERE id = $1', [req.id]);
       await logEvent(request.params.id, request.user.id, `${added} document${added === 1 ? '' : 's'} attached to a checklist item`);
     }
+    return reply.code(201).send(await attachedDocs(request.params.id));
+  });
+
+  /** The fiscal years the bid covers; experience, NSTB, tax and audit documents are limited to them. */
+  fastify.put('/:id/bid-years', { preHandler: requireWriter }, async (request, reply) => {
+    const years = [...new Set((Array.isArray((request.body || {}).years) ? request.body.years : []).map(String).filter(y => /^\d{4}\/\d{2}$/.test(y)))].sort().reverse().slice(0, 20);
+    const { rowCount } = await pool.query('UPDATE tenders SET bid_fiscal_years = $1 WHERE id = $2', [years, request.params.id]);
+    if (!rowCount) return reply.code(404).send({ error: 'Not found' });
+    return { years };
+  });
+
+  /** Firm documents for the bid as a whole, picked from the bidding firms' Files and not tied to a checklist line. */
+  fastify.post('/:id/bid-docs', { preHandler: requireWriter }, async (request, reply) => {
+    const firmIds = await tenderFirmIds(request.params.id);
+    const { rows: [tr] } = await pool.query('SELECT bid_fiscal_years FROM tenders WHERE id = $1', [request.params.id]);
+    const years = tr?.bid_fiscal_years || [];
+    const items = Array.isArray((request.body || {}).items) ? request.body.items.slice(0, 200) : [];
+    const { rows: [m] } = await pool.query('SELECT COALESCE(MAX(sort_order),0) AS m FROM tender_requirement_docs WHERE tender_id = $1 AND requirement_id IS NULL', [request.params.id]);
+    let order = m.m, added = 0;
+    for (const it of items) {
+      if (it.file_id == null) continue;
+      const { rows: [f] } = await pool.query('SELECT id, file_name, type, fiscal_years FROM files WHERE id = $1 AND institute_id = ANY($2::int[])', [Number(it.file_id), firmIds]);
+      if (!f) continue;
+      if (years.length && FY_BOUND.includes(f.type) && (f.fiscal_years || []).length && !f.fiscal_years.some(y => years.includes(y))) continue;
+      const { rowCount } = await pool.query('SELECT 1 FROM tender_requirement_docs WHERE tender_id = $1 AND requirement_id IS NULL AND file_id = $2', [request.params.id, f.id]);
+      if (rowCount) continue;
+      await pool.query(`INSERT INTO tender_requirement_docs (tender_id, requirement_id, source, file_id, label, sort_order) VALUES ($1,NULL,'file',$2,$3,$4)`,
+        [request.params.id, f.id, f.file_name, ++order]);
+      added++;
+    }
+    if (added) await logEvent(request.params.id, request.user.id, `${added} firm document${added === 1 ? '' : 's'} added to the bid`);
     return reply.code(201).send(await attachedDocs(request.params.id));
   });
 

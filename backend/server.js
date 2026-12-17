@@ -623,6 +623,10 @@ async function runMigrations() {
     `CREATE INDEX IF NOT EXISTS idx_tender_req_docs_req ON tender_requirement_docs(requirement_id)`,
     // Documents attached from the files store (source 'file'); older rows keep pointing at letters and certificate pages.
     `ALTER TABLE tender_requirement_docs ADD COLUMN IF NOT EXISTS file_id INTEGER REFERENCES files(id) ON DELETE CASCADE`,
+    // Bid-wide documents belong to the tender itself, not to a checklist line.
+    `ALTER TABLE tender_requirement_docs ALTER COLUMN requirement_id DROP NOT NULL`,
+    // The fiscal years this bid covers: experience letters, NSTB, tax and audit documents are limited to them.
+    `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS bid_fiscal_years TEXT[] NOT NULL DEFAULT '{}'`,
     // A short history of what was done on a tender: forms approved, documents saved, results recorded.
     // Small settings kept as JSON, one row each: maintenance mode lives here.
     `CREATE TABLE IF NOT EXISTS app_settings (

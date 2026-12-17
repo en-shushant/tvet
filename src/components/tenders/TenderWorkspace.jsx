@@ -164,6 +164,14 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
     setReqDocs(await api('POST', `/tenders/${tender.id}/requirements/${rid}/docs`, { items }, token) || []);
     await loadPack(tender.id);
   };
+  const attachBidDocs = async (items) => {
+    setReqDocs(await api('POST', `/tenders/${tender.id}/bid-docs`, { items }, token) || []);
+    await loadPack(tender.id);
+  };
+  const setBidYears = async (years) => {
+    try { const r = await api('PUT', `/tenders/${tender.id}/bid-years`, { years }, token); setTender(t => ({ ...t, bid_fiscal_years: r.years })); }
+    catch (e) { setErr(e.message || 'Could not save the years.'); }
+  };
   const detachDoc = async (docId) => {
     try { await api('DELETE', `/tenders/${tender.id}/requirement-docs/${docId}`, null, token); await loadPack(tender.id); }
     catch (e) { setErr(e.message || 'Could not detach that.'); }
@@ -654,7 +662,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
           )}
           {step === DOCS_STEP && saved && !bidderMode && (
             <DocumentsStep reqs={reqs} canWrite={canWrite} onAdd={addReqs} onUpdate={updateReq} onRemove={removeReq} templates={templates} onSaveTemplate={saveTemplate} onApplyTemplate={applyTemplate}
-              tenderId={tender.id} token={token} docs={reqDocs} deadline={tender.submission_date} onAttach={attachDocs} onRemoveDoc={detachDoc}
+              tenderId={tender.id} token={token} docs={reqDocs} deadline={tender.submission_date} onAttach={attachDocs} onAttachBid={attachBidDocs} years={tender.bid_fiscal_years || []} onYears={setBidYears} onRemoveDoc={detachDoc}
               footer={footer({ primary: <Btn className="btn btn-primary" disabled={!bidders.length} onClick={() => go(4)}>Continue to team →</Btn>, note: !bidders.length ? 'Add a bidder to go on to the team.' : null })} />
           )}
           {bidderMode && thisBidder && bTab === 'details' && (

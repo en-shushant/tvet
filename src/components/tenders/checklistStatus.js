@@ -27,3 +27,12 @@ export function checklistFigures(reqs = [], docs = [], deadline) {
   return { total, missing, expiring: count('expiring'), text: parts.join(' · ') };
 }
 
+
+/** Document types a notice asks for only for certain fiscal years. */
+export const FY_BOUND = ['experience', 'completion', 'nstb', 'tax_clearance', 'audit'];
+/** True unless the file is year-bound, has years on record, and none of them is among the bid's years. */
+export const inBidYears = (kind, fiscalYears, years) => {
+  if (!years?.length || !FY_BOUND.includes(kind)) return true;
+  if (!fiscalYears?.length) return true;
+  return fiscalYears.some(y => years.includes(y));
+};

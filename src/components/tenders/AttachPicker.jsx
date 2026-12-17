@@ -3,6 +3,7 @@ import { api } from '../../utils/api.js';
 import { yearsText } from '../institute/ExperienceLetters.jsx';
 import { sizeText } from '../ui/FileViewer.jsx';
 import { Dialog } from '../ui/kit.jsx';
+import { inBidYears } from './checklistStatus.js';
 
 /** Which part of the files a requirement most likely wants, read from its words. */
 export const suggestFor = (label = '') => {
@@ -32,7 +33,7 @@ function Section({ id, title, hint, open, onToggle, children }) {
  * Attach files from the bidding firms' Files to one checklist line. Experience letters can be chosen by assignment
  * (one letter can cover several of them); everything else is picked by group.
  */
-export default function AttachPicker({ tenderId, token, req, attached, onClose, onAttach }) {
+export default function AttachPicker({ tenderId, token, req, attached, onClose, onAttach, years = [] }) {
   const [lib, setLib] = useState(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -63,8 +64,8 @@ export default function AttachPicker({ tenderId, token, req, attached, onClose, 
   };
 
   const text = q.trim().toLowerCase();
-  const matches = (f) => !text || `${f.file_name} ${typeOf[f.type]?.label || ''}`.toLowerCase().includes(text);
-  const asgs = (lib?.assignments || []).filter(a => !text || `${a.name} ${a.fy} ${a.client}`.toLowerCase().includes(text));
+  const matches = (f) => inBidYears(f.type, f.fiscal_years, years) && (!text || `${f.file_name} ${typeOf[f.type]?.label || ''}`.toLowerCase().includes(text));
+  const asgs = (lib?.assignments || []).filter(a => (!years.length || !a.fy || years.includes(a.fy)) && (!text || `${a.name} ${a.fy} ${a.client}`.toLowerCase().includes(text)));
   const toggleOpen = (id) => setOpen(o => (o === id ? '' : id));
   const row = (checked, onChange, disabled, main, sub, key) => (
     <label key={key} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '7px 0 7px 26px', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? .55 : 1 }}>
@@ -89,6 +90,7 @@ export default function AttachPicker({ tenderId, token, req, attached, onClose, 
       <div style={{ marginTop: -4 }}>
         <div className="tw-hint" style={{ margin: 0 }}>Attach to</div>
         <div style={{ fontWeight: 700, fontSize: 15 }}>{req.label}</div>
+        {years.length > 0 && <div className="tw-hint" style={{ margin: '6px 0 0' }}>Experience, NSTB, tax and audit documents are limited to FY {years.join(', ')}.</div>}
         <input className="form-input" style={{ marginTop: 12 }} aria-label="Search documents" placeholder="Search documents" value={q} onChange={e => setQ(e.target.value)} />
       </div>
       <div style={{ minHeight: 160, marginTop: 8 }}>
