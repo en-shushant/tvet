@@ -210,7 +210,6 @@ function VisibilityPicker({ value, onChange }) {
 const STEPS = [
   { id:'basic',  label:'Basic information' },
   { id:'occ',    label:'Occupations' },
-  { id:'docs',   label:'Documents' },
   { id:'eoi',    label:'EOI details' },
   { id:'review', label:'Review' },
 ];
@@ -236,7 +235,6 @@ function ReviewStep({ form, clients, problems, onGoTo }) {
     ['Occupations', form.occupations.length || '—'],
     ['Total trainees', trainees || '—'],
     ['Districts', districts.size ? [...districts].join(', ') : '—'],
-    ['Reference document', form.referenceFileName || 'None attached'],
   ];
 
   return (
@@ -683,52 +681,6 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
       </div>)}
 
       {step === 2 && (<div>
-      {/* Reference letter upload */}
-      <div className="form-group">
-        <label>Reference letter / document</label>
-        <div style={{display:'flex', gap:8, alignItems:'flex-start'}}>
-          <div style={{flex:1}}>
-            <div style={{display:'flex', gap:8, alignItems:'center', marginBottom: form.referenceFile ? 8 : 0}}>
-              <Btn className="btn btn-secondary btn-sm" onClick={()=>fileInputRef.current?.click()}>
-                <span className="material-icons-round" style={{fontSize:14, verticalAlign:'middle', marginRight:4}}>attach_file</span>{form.referenceFileName ? 'Change file' : 'Attach file'}
-              </Btn>
-              {form.referenceFile && (
-                <Btn className="btn btn-ghost btn-sm" onClick={()=>{set('referenceFile',null);set('referenceFileName','');}}><span className="material-icons-round" style={{fontSize:14,verticalAlign:'middle',marginRight:4}}>close</span>Remove</Btn>
-              )}
-              {form.referenceFile && form.referenceFileName?.match(/\.pdf$/i) && (
-                <Btn className="btn btn-ghost btn-sm" onClick={()=>{
-                  openFileViewer(form.referenceFile);
-                }}><span className="material-icons-round" style={{fontSize:14,verticalAlign:'middle',marginRight:4}}>visibility</span>Preview PDF</Btn>
-              )}
-            </div>
-            {form.referenceFile && (
-              <div>
-                <input aria-label="File label" className="form-input" style={{fontSize:12}}
-                  placeholder="File label (e.g. Experience Letter – CTEVT 2081)"
-                  value={form.referenceFileName}
-                  onChange={e=>set('referenceFileName', e.target.value)}/>
-              </div>
-            )}
-          </div>
-          {form.referenceFile && form.referenceFileName?.match(/\.(jpg|jpeg|png|gif|webp)$/i) && (
-            <img src={form.referenceFile} alt="preview"
-              style={{width:64, height:64, objectFit:'cover', borderRadius:'var(--radius)', border:'1px solid var(--border)', cursor:'pointer', flexShrink:0}}
-              onClick={()=>openFileUrl(form.referenceFile)}/>
-          )}
-          {form.referenceFile && form.referenceFileName?.match(/\.pdf$/i) && (
-            <div style={{width:64, height:64, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', borderRadius:'var(--radius)', border:'1px solid var(--border)', background:'var(--bg2)', fontSize:12, color:'var(--text3)', flexShrink:0, cursor:'pointer'}}
-              onClick={()=>{openFileViewer(form.referenceFile);}}>
-              <span className="material-icons-round" style={{fontSize:24, color:'var(--error)'}}>picture_as_pdf</span>PDF
-            </div>
-          )}
-        </div>
-        <input ref={fileInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.gif,.webp" style={{display:'none'}} onChange={handleFileChange}/>
-        <div className="input-hint">Attach the scanned experience letter (PDF or image) and set a display label</div>
-      </div>
-
-      </div>)}
-
-      {step === 3 && (<div>
       {/* EOI report details.
           These used to sit behind a Show/Hide disclosure, which made sense when
           the whole form was one scroll and this was optional bulk near the
@@ -984,7 +936,7 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
       </div>
       </div>)}
 
-      {step === 4 && <ReviewStep form={form} clients={clients} problems={problems} onGoTo={setStep}/>}
+      {step === 3 && <ReviewStep form={form} clients={clients} problems={problems} onGoTo={setStep}/>}
     </Modal>
     {UnsavedModal}
     {saveClientModal && (
