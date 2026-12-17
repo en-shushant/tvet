@@ -83,15 +83,13 @@ export function useFyRange() {
 }
 
 /**
- * Training duration, in hours of an occupation's course. An assignment counts when any of its occupations falls in the band;
+ * Training duration, in hours of an occupation's course, as a minimum. An assignment counts when any of its occupations has at least that many hours;
  * one with no hours recorded is left out once a band is chosen. Stored like the year window so every screen agrees.
  */
 export const DURATION_OPTIONS = [
   { value: 'all', label: 'Any length', min: 0, max: Infinity },
-  { value: 's',   label: 'Up to 200 h', min: 1, max: 200 },
-  { value: 'm',   label: '200–400 h', min: 200.0001, max: 400 },
-  { value: 'l',   label: '400–800 h', min: 400.0001, max: 800 },
-  { value: 'xl',  label: 'Over 800 h', min: 800.0001, max: Infinity },
+  { value: '160', label: '160 h or more', min: 160, max: Infinity },
+  { value: '390', label: '390 h or more', min: 390, max: Infinity },
 ];
 const DKEY = 'tvettrack_duration_range';
 const DEVENT = 'tvettrack-duration-range';

@@ -28,13 +28,14 @@ describe('fy range', () => {
 });
 
 import { inDuration } from '../src/utils/fyRange.js';
-describe('training duration band', () => {
+describe('training duration minimum', () => {
   const exp = { occupations: [{ duration: '390' }, { duration: '' }] };
-  it('matches on any occupation and leaves unrecorded hours out', () => {
+  it('matches when any occupation has at least the hours, and leaves unrecorded hours out', () => {
     expect(inDuration(exp, 'all')).toBe(true);
-    expect(inDuration(exp, 'm')).toBe(true);
-    expect(inDuration(exp, 's')).toBe(false);
-    expect(inDuration(exp, 'xl')).toBe(false);
-    expect(inDuration({ occupations: [{ duration: '' }] }, 'm')).toBe(false);
+    expect(inDuration(exp, '160')).toBe(true);
+    expect(inDuration(exp, '390')).toBe(true);
+    expect(inDuration({ occupations: [{ duration: '200' }] }, '390')).toBe(false);
+    expect(inDuration({ occupations: [{ duration: '200' }] }, '160')).toBe(true);
+    expect(inDuration({ occupations: [{ duration: '' }] }, '160')).toBe(false);
   });
 });

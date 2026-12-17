@@ -468,7 +468,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
           <FyRangeSelect label="Figures for" withDuration/>
           {hiddenByRange > 0 && (
             <span style={{fontSize:12, color:'var(--text3)'}}>
-              {hiddenByRange} older assignment{hiddenByRange===1?'':'s'} hidden · reports still use all records
+              {hiddenByRange} assignment{hiddenByRange===1?'':'s'} hidden · reports still use all records
             </span>
           )}
         </div>
