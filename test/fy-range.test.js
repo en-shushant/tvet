@@ -26,3 +26,15 @@ describe('fy range', () => {
     expect(normaliseRange('7')).toBe('7');
   });
 });
+
+import { inDuration } from '../src/utils/fyRange.js';
+describe('training duration band', () => {
+  const exp = { occupations: [{ duration: '390' }, { duration: '' }] };
+  it('matches on any occupation and leaves unrecorded hours out', () => {
+    expect(inDuration(exp, 'all')).toBe(true);
+    expect(inDuration(exp, 'm')).toBe(true);
+    expect(inDuration(exp, 's')).toBe(false);
+    expect(inDuration(exp, 'xl')).toBe(false);
+    expect(inDuration({ occupations: [{ duration: '' }] }, 'm')).toBe(false);
+  });
+});

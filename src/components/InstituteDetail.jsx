@@ -33,7 +33,7 @@ import { fmt, fyToAD, getClient, getOccupation, pct } from '../utils/format.js';
 import { toast } from './ui/Feedback.jsx';
 import Select from './ui/Select.jsx';
 import FyRangeSelect from './ui/FyRangeSelect.jsx';
-import { useFyRange, filterByFy } from '../utils/fyRange.js';
+import { useFyRange, filterByFy, useDurationRange, inDuration } from '../utils/fyRange.js';
 import { openFileUrl, openFileViewer, safeWebHref } from '../utils/safeWindow.js';
 
 
@@ -47,7 +47,8 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
      the gap checks keep reading `institute.*` so a shortened view can never
      silently shorten a document. */
   const { floor: fyFloorValue } = useFyRange();
-  const expShown  = useMemo(() => filterByFy(institute.experience,   e => e.fy, fyFloorValue), [institute.experience, fyFloorValue]);
+  const { band: durationBand } = useDurationRange();
+  const expShown  = useMemo(() => filterByFy(institute.experience,   e => e.fy, fyFloorValue).filter(e => inDuration(e, durationBand)), [institute.experience, fyFloorValue, durationBand]);
   const nstbShown = useMemo(() => filterByFy(institute.nstb,         r => r.fy, fyFloorValue), [institute.nstb, fyFloorValue]);
   const taxShown  = useMemo(() => filterByFy(institute.taxClearance, t => t.fy, fyFloorValue), [institute.taxClearance, fyFloorValue]);
   const hiddenByRange = (institute.experience || []).length - expShown.length;
@@ -464,7 +465,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
           for the first paint, before the detail fetch lands. */}
       {!isShortlistOnly && (
         <div style={{display:'flex', alignItems:'center', gap:12, flexWrap:'wrap', marginBottom:10}}>
-          <FyRangeSelect label="Figures for"/>
+          <FyRangeSelect label="Figures for" withDuration/>
           {hiddenByRange > 0 && (
             <span style={{fontSize:12, color:'var(--text3)'}}>
               {hiddenByRange} older assignment{hiddenByRange===1?'':'s'} hidden · reports still use all records

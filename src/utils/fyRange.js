@@ -81,3 +81,42 @@ export function useFyRange() {
   const floor = fyFloor(range);
   return { range, setRange, floor };
 }
+
+/**
+ * Training duration, in hours of an occupation's course. An assignment counts when any of its occupations falls in the band;
+ * one with no hours recorded is left out once a band is chosen. Stored like the year window so every screen agrees.
+ */
+export const DURATION_OPTIONS = [
+  { value: 'all', label: 'Any length', min: 0, max: Infinity },
+  { value: 's',   label: 'Up to 200 h', min: 1, max: 200 },
+  { value: 'm',   label: '200–400 h', min: 200.0001, max: 400 },
+  { value: 'l',   label: '400–800 h', min: 400.0001, max: 800 },
+  { value: 'xl',  label: 'Over 800 h', min: 800.0001, max: Infinity },
+];
+const DKEY = 'tvettrack_duration_range';
+const DEVENT = 'tvettrack-duration-range';
+export const normaliseDuration = (v) => DURATION_OPTIONS.some(o => o.value === v) ? v : 'all';
+
+/** True when an assignment (its `occupations` with `duration` hours) fits the band. */
+export function inDuration(exp, band) {
+  const o = DURATION_OPTIONS.find(x => x.value === band);
+  if (!o || band === 'all') return true;
+  return (exp?.occupations || []).some(oc => { const h = parseFloat(oc.duration); return h > 0 && h >= o.min && h <= o.max; });
+}
+
+const readDuration = () => { try { return normaliseDuration(localStorage.getItem(DKEY)); } catch { return 'all'; } };
+export function useDurationRange() {
+  const [band, setBandState] = useState(readDuration);
+  useEffect(() => {
+    const sync = () => setBandState(readDuration());
+    window.addEventListener(DEVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => { window.removeEventListener(DEVENT, sync); window.removeEventListener('storage', sync); };
+  }, []);
+  const setBand = useCallback((v) => {
+    try { localStorage.setItem(DKEY, normaliseDuration(v)); } catch { /* keep in memory only */ }
+    setBandState(normaliseDuration(v));
+    window.dispatchEvent(new Event(DEVENT));
+  }, []);
+  return { band, setBand };
+}
