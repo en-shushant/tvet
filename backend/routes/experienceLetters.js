@@ -21,8 +21,8 @@ async function canOpenInstitute(user, id) {
 }
 
 const kindOf = (v) => (['nstb', 'tax', 'audit'].includes(v) ? v : 'experience');
-/** Tax clearance and audit documents are linked to fiscal years, kept on the letter itself. */
-const byYear = (kind) => kind === 'tax' || kind === 'audit';
+/** NSTB letters, tax clearance and audit documents are linked to fiscal years, kept on the letter itself. */
+const byYear = (kind) => kind === 'tax' || kind === 'audit' || kind === 'nstb';
 const cleanYears = (ids) => [...new Set((Array.isArray(ids) ? ids : []).map(String).filter(y => /^\d{4}\/\d{2}$/.test(y)))].sort();
 
 /** The ids this user may link a letter of `kind` to: this firm's assignments (that they can see) or NSTB rows. */

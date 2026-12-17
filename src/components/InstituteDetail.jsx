@@ -804,7 +804,7 @@ function InstituteDetail({institute, clients, onUpdateClients, onBack, onUpdate,
             <h2 style={{margin:0, fontSize:16, fontWeight:700}}>NSTB</h2><span style={{fontSize:13, color:'var(--text3)'}}>{nstbShown.length}</span>
           </div>
         <>
-          <ExperienceLetters kind="nstb" institute={institute} items={(institute.nstb || []).map(r => ({ id: r.id, label: `${r.occupation} · ${r.level}`, fy: r.fy, sub: r.letterNo ? `Letter ${r.letterNo}` : '' }))} token={token} canEdit={canEdit} onLoaded={setNstbLetters} />
+          <ExperienceLetters kind="nstb" institute={institute} knownYears={(institute.nstb || []).map(r => r.fy)} token={token} canEdit={canEdit} onLoaded={setNstbLetters} />
           {canEdit && <div style={{display:'flex', justifyContent:'flex-end', marginBottom:12}}>
             <Btn className="btn btn-primary btn-sm" onClick={onAddNSTB}><span className="material-icons-round">add</span>Add NSTB records</Btn>
           </div>}

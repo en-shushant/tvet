@@ -627,6 +627,8 @@ async function runMigrations() {
     `ALTER TABLE tender_requirement_docs ALTER COLUMN requirement_id DROP NOT NULL`,
     // The fiscal years this bid covers: experience letters, NSTB, tax and audit documents are limited to them.
     `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS bid_fiscal_years TEXT[] NOT NULL DEFAULT '{}'`,
+    // NSTB letters are now picked by fiscal year: take the years from the results they were linked to.
+    `UPDATE experience_letters l SET fiscal_years = COALESCE((SELECT array_agg(DISTINCT n.fiscal_year ORDER BY n.fiscal_year) FROM nstb_letters nl JOIN nstb_records n ON n.id = nl.nstb_id WHERE nl.letter_id = l.id AND n.fiscal_year IS NOT NULL), '{}') WHERE l.kind = 'nstb' AND COALESCE(array_length(l.fiscal_years, 1), 0) = 0`,
     // A short history of what was done on a tender: forms approved, documents saved, results recorded.
     // Small settings kept as JSON, one row each: maintenance mode lives here.
     `CREATE TABLE IF NOT EXISTS app_settings (

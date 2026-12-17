@@ -20,7 +20,7 @@ export const saveLetter = async (l, token) => {
 
 const KINDS = {
   experience: { title: 'Experience letters', noun: 'assignment', empty: 'No experience letters yet' },
-  nstb: { title: 'NSTB letters', noun: 'result', empty: 'No NSTB letters yet' },
+  nstb: { title: 'NSTB letters', noun: 'year', empty: 'No NSTB letters yet' },
   tax: { title: 'Tax clearance documents', noun: 'year', empty: 'No tax clearance documents yet' },
   audit: { title: 'Audit reports', noun: 'year', empty: 'No audit reports yet' },
 };
@@ -84,7 +84,7 @@ function LinkDialog({ title, note, items, noun, selected, onCancel, onSave, save
  */
 export default function ExperienceLetters({ institute, items: given, token, canEdit, onLoaded, kind = 'experience', knownYears = [] }) {
   const { title, noun, empty } = KINDS[kind] || KINDS.experience;
-  const byYear = kind === 'tax' || kind === 'audit';
+  const byYear = kind === 'tax' || kind === 'audit' || kind === 'nstb';
   // Tax and audit documents are ticked against fiscal years: the ones the firm has data for, then the app's own list.
   const items = useMemo(() => {
     if (!byYear) return given || [];
