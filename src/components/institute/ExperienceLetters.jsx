@@ -36,11 +36,13 @@ export const yearsText = (years) => {
 };
 
 /** Tick the assignments a letter covers. Used when adding letters and when changing what one covers. */
-function LinkDialog({ title, note, items, noun, selected, onCancel, onSave, saveLabel, busy }) {
+function LinkDialog({ title, note, items, noun, selected, onCancel, onSave, saveLabel, busy, covered }) {
   const [sel, setSel] = useState(() => new Set(selected));
+  const [all, setAll] = useState(false);
+  const hidden = covered ? items.filter(e => covered.has(e.id)).length : 0;
   const [q, setQ] = useState('');
   const rows = useMemo(() => [...items].sort((a, b) => (b.fy || '').localeCompare(a.fy || '') || (a.label || '').localeCompare(b.label || '')), [items]);
-  const shown = rows.filter(e => !q.trim() || `${e.label} ${e.fy} ${e.sub || ''}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const shown = rows.filter(e => (all || !covered || !covered.has(e.id) || sel.has(e.id)) && (!q.trim() || `${e.label} ${e.fy} ${e.sub || ''}`.toLowerCase().includes(q.trim().toLowerCase())));
   const toggle = (id) => setSel(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   return (
     <div role="dialog" aria-modal="true" aria-label={title} onClick={onCancel} style={{ position: 'fixed', inset: 0, background: 'rgba(10,14,20,.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
@@ -50,7 +52,8 @@ function LinkDialog({ title, note, items, noun, selected, onCancel, onSave, save
           {note && <div className="tw-hint" style={{ marginTop: 4 }}>{note}</div>}
           <input className="form-input" style={{ marginTop: 12 }} aria-label={`Search ${noun}s`} placeholder={`Search ${noun}s`} value={q} onChange={e => setQ(e.target.value)} />
           <div style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'center', fontSize: 12 }}>
-            <span style={{ color: 'var(--text3)', flex: 1 }}>{sel.size} selected</span>
+            <span style={{ color: 'var(--text3)', flex: 1 }}>{sel.size} selected{hidden > 0 && !all ? ` · ${hidden} already have a letter` : ''}</span>
+            {hidden > 0 && <button type="button" onClick={() => setAll(a => !a)} style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', fontWeight: 600 }}>{all ? 'Show remaining only' : 'Show all'}</button>}
             <button type="button" onClick={() => setSel(new Set([...sel, ...shown.map(e => e.id)]))} style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', fontWeight: 600 }}>Select shown</button>
             <button type="button" onClick={() => setSel(new Set())} style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', fontWeight: 600 }}>Clear</button>
           </div>
@@ -89,6 +92,7 @@ export default function ExperienceLetters({ institute, items: given, token, canE
     return ys.map(y => ({ id: y, label: `FY ${y}`, fy: y, sub: knownYears.includes(y) ? 'Has records' : '' }));
   }, [byYear, given, knownYears.join('|')]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [state, setState] = useState({ loading: true, enabled: true, letters: [] });
+  const coveredIds = useMemo(() => new Set(state.letters.flatMap(l => (l.assignments || []).map(a => a.id))), [state.letters]);
   const [open, setOpen] = useState(false);
   const [layout, setLayout] = useState('grid');
   const [query, setQuery] = useState('');
@@ -247,7 +251,7 @@ export default function ExperienceLetters({ institute, items: given, token, canE
       )}
       {pending && (
         <LinkDialog title={pending.length === 1 ? `Add ${pending[0].name}` : `Add ${pending.length} letters`}
-          note={`Tick the ${noun}s these letters cover. You can change this later.`} items={items} noun={noun} selected={[]}
+          note={`Tick the ${noun}s these letters cover. You can change this later.`} items={items} noun={noun} selected={[]} covered={byYear ? null : coveredIds}
           saveLabel="Upload" busy={busy} onCancel={() => { setPending(null); if (pick.current) pick.current.value = ''; }} onSave={uploadAll} />
       )}
       {editing && (
