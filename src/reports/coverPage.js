@@ -1,5 +1,5 @@
 import { esc } from './helpers.js';
-import { coverThemeOf, coverSvg, styleOf } from './coverDesign.js';
+import { coverThemeOf, coverSvg, styleOf, MODERN_LAYOUTS } from './coverDesign.js';
 
 /**
  * The cover page of a submission: who it goes to, what for, who from, and when.
@@ -142,6 +142,40 @@ export const COVER_CSS = `
   .cv-panel { --cv-head: var(--cv-accent); --cv-label: var(--cv-accent); }
   .cv-panel .cv-kind { display: inline-block; background: var(--cv-tint); padding: 2mm 6mm; }
   .cv-panel .cv-label { background: var(--cv-tint); padding: .8mm 4mm; }
+  /* The newer designs: a colour accent on white, dark text, headings in the accent. */
+  .cv-corners, .cv-ribbon, .cv-sidebar, .cv-circles, .cv-diagonal { --cv-head: var(--cv-accent); --cv-label: var(--cv-accent2); }
+  .cv-ribbon .cv-in { padding-top: 26mm; padding-bottom: 22mm; }
+  .cv-corners .cv-in { padding-top: 26mm; padding-bottom: 24mm; }
+  .cv-sidebar .cv-in { padding-left: 32mm; }
+  .cv-corners .cv-kind, .cv-ribbon .cv-kind, .cv-sidebar .cv-kind { text-transform: uppercase; letter-spacing: .02em; font-size: 34px; }
+  .cv-circles .cv-label, .cv-diagonal .cv-label { border-bottom: 1.4px solid var(--cv-accent2); padding-bottom: .6mm; }
+  /* The modern family: left-aligned, logo row on top, big title, compact Submitted to / by. */
+  .cv-modern { --cv-head: var(--cv-accent); --cv-label: var(--cv-ink); }
+  .cv-modern.cv-navy .cv-in, .cv-modern.cv-navy .cv-title, .cv-modern.cv-navy .cv-ref, .cv-modern.cv-navy .cv-extra, .cv-modern.cv-navy .cv-blk, .cv-modern.cv-navy .cv-date, .cv-modern.cv-navy .cv-open, .cv-modern.cv-navy .cv-copy, .cv-modern.cv-navy .cv-brand .n, .cv-modern.cv-navy .cv-brand .t { color: var(--cv-on); }
+  .cv-modern.cv-navy .cv-kind b { color: var(--cv-accent2-on); }
+  .cv-modern.cv-navy .cv-kind { color: var(--cv-on); }
+  .cv-modern.cv-navy .cv-copy { border-color: var(--cv-on); }
+  .cv-modern .cv-in { align-items: flex-start; text-align: left; padding: 20mm; }
+  .cv-modern .cv-brand { display: flex; align-items: center; gap: 4mm; }
+  .cv-modern .cv-brand img { max-height: 16mm; max-width: 38mm; object-fit: contain; }
+  .cv-modern .cv-brand .n { font-size: 17px; font-weight: 700; color: var(--cv-head); line-height: 1.15; }
+  .cv-modern .cv-brand .t { font-size: 10.5px; margin-top: .6mm; }
+  .cv-modern .cv-head { max-width: 120mm; }
+  .cv-modern .cv-kind { font-size: 44px; font-weight: 800; text-transform: uppercase; line-height: 1.04; letter-spacing: -.01em; color: var(--cv-head); }
+  .cv-modern .cv-kind b { color: var(--cv-accent2); font-weight: 800; }
+  .cv-modern .cv-title { font-size: 21px; font-weight: 500; line-height: 1.3; margin: 6mm 0 2mm; max-width: 116mm; color: var(--cv-ink); }
+  .cv-modern .cv-ref { font-size: 13px; font-weight: 600; margin: 1mm 0; }
+  .cv-modern .cv-extra, .cv-modern .cv-extra.first { font-size: 13px; font-weight: 500; border: 0; padding: .4mm 0; width: auto; margin: 0; }
+  .cv-modern .cv-extra.first { margin-top: 3mm; }
+  .cv-modern .cv-rule { width: 24mm; height: 1.2mm; background: var(--cv-accent2); margin: 8mm 0 0; }
+  .cv-modern .cv-copy { margin-top: 4mm; }
+  .cv-modern .cv-meta { max-width: 86mm; }
+  .cv-modern .cv-blk { margin-bottom: 5mm; font-size: 12px; line-height: 1.4; }
+  .cv-modern .cv-blk b { display: block; font-size: 12.5px; margin-bottom: .8mm; }
+  .cv-modern .cv-blk p { margin: 0; }
+  .cv-modern .cv-blk img { display: block; height: 12mm; margin-bottom: 2mm; }
+  .cv-modern .cv-open { font-size: 12px; font-weight: 700; margin-bottom: 2mm; }
+  .cv-modern .cv-date { font-size: 12.5px; font-weight: 500; }
   /* Plain letter. */
   .cv-plain { --cv-head: var(--cv-ink); --cv-label: var(--cv-ink); }
   .cv-plain .cv-kind { text-transform: uppercase; letter-spacing: .02em; }
@@ -149,14 +183,46 @@ export const COVER_CSS = `
 
 const vars = (th) => [
   `--cv-font:${th.font.css}`, `--cv-ink:${th.ink}`, `--cv-on:${th.onBg}`, `--cv-accent:${th.accent}`,
-  `--cv-accent2:${th.accent2}`, `--cv-tint:${th.tint}`, `--cv-tab:${th.tab}`,
+  `--cv-accent2:${th.accent2}`, `--cv-accent2-on:${th.accent2On}`, `--cv-tint:${th.tint}`, `--cv-tab:${th.tab}`,
 ].join(';');
 
 const P = (s, cls = '') => `<p${cls ? ` class="${cls}"` : ''}>${esc(s)}</p>`;
 
+/** The left-aligned family: the same facts, laid out like a modern proposal cover. */
+function modernHTML(m) {
+  const th = m.theme;
+  const words = m.kind.split(' ');
+  const last = words.pop();
+  const kind = `${words.length ? `${esc(words.join(' '))}<br>` : ''}<b>${esc(last)}</b>`;
+  const logos = m.by.logos.map(s => `<img src="${esc(s)}" alt="">`).join('');
+  const brand = (logos || m.by.name)
+    ? `<div class="cv-brand">${logos}<div>${m.by.name ? `<div class="n">${esc(m.by.name)}</div>` : ''}${m.by.tagline ? `<div class="t">${esc(m.by.tagline)}</div>` : ''}</div></div>` : '<div></div>';
+  const crest = m.client.crest ? `<img src="${esc(m.client.crest)}" alt="">` : '';
+  const to = m.client.lines.length ? `<div class="cv-blk"><b>Submitted to:</b>${crest}${m.client.lines.map(l => P(l)).join('')}</div>` : '';
+  const members = m.by.members.length ? m.by.members.map(mem => P(mem.name)).join('') : (m.by.name ? P(m.by.name) : '');
+  const by = members ? `<div class="cv-blk"><b>Submitted by:</b>${members}</div>` : '';
+  const svg = coverSvg(th, '');
+  return `<section class="cover cv-${th.layout} cv-modern" style="${esc(vars(th))}">
+    <div class="cv-bg">${svg}</div>
+    <div class="cv-in">
+      ${brand}
+      <header class="cv-head">
+        <div class="cv-kind">${kind}</div>
+        ${m.copy ? `<div class="cv-copy">${esc(m.copy)}</div>` : ''}
+        ${m.title ? `<div class="cv-title">${esc(m.title)}</div>` : ''}
+        ${m.reference ? `<div class="cv-ref">(${esc(m.refLabel)} ${esc(m.reference)})</div>` : ''}
+        ${m.extras.map((l, i) => `<div class="cv-extra${i ? '' : ' first'}">${esc(l)}</div>`).join('')}
+        <div class="cv-rule"></div>
+      </header>
+      <div class="cv-meta">${to}${by}${m.doNotOpen ? `<div class="cv-open">${esc(m.doNotOpen)}</div>` : ''}<div class="cv-date">${esc(m.date)}</div></div>
+    </div>
+  </section>`;
+}
+
 export function coverHTML(m) {
   const th = m.theme;
   const L = th.layout;
+  if (MODERN_LAYOUTS.includes(L)) return modernHTML(m);
   const crest = m.client.crest ? `<img class="cv-crest" src="${esc(m.client.crest)}" alt="">` : '';
   const clientLines = m.client.lines.map((l, i) => P(l, i > 2 ? 'sm' : '')).join('');
 
@@ -236,11 +302,14 @@ export function coverDocx(D, m, assets = {}) {
   const font = th.font.docx;
   // White text belongs on the colour page; if that picture could not be made the
   // page is white, so the text has to be dark or it would not be there at all.
-  const onColour = L === 'frame' && !!assets.bg;
+  const modern = MODERN_LAYOUTS.includes(L);
+  const onColour = (L === 'frame' || L === 'navy') && !!assets.bg;
   const ink = hex6(onColour ? th.onBg : th.ink);
   const head = hex6(onColour ? th.onBg : L === 'plain' || L === 'frame' ? th.ink : th.accent);
   const label = hex6(onColour ? th.onBg : L === 'ruled' ? th.accent2 : L === 'plain' || L === 'frame' ? th.ink : th.accent);
-  const C = AlignmentType.CENTER;
+  const C = modern ? AlignmentType.LEFT : AlignmentType.CENTER;
+  // The modern designs keep their text clear of the shapes on the right of the page.
+  const rightClear = modern ? 3200 : 0;
 
   const build = (gap, est) => {
   const g = (k) => { est.w += k; return Math.round(gap * k); };
@@ -249,7 +318,7 @@ export function coverDocx(D, m, assets = {}) {
   const paraP = (text, o = {}) => new Paragraph({
     alignment: o.align ?? C, keepNext: true,
     spacing: { before: (o.before || 0) + (o.gap ? g(o.gap) : 0), after: o.after ?? 60 },
-    indent: o.indent ? { left: o.indent, right: o.indent } : undefined,
+    indent: o.indent ? { left: modern ? 0 : o.indent, right: modern ? rightClear : o.indent } : (rightClear ? { right: rightClear } : undefined),
     border: o.box ? { top: o.box, bottom: o.box, left: o.box, right: o.box }
       : o.lines ? { ...(o.first ? { top: o.lines } : {}), bottom: o.lines }
       : o.rule ? { top: { style: BorderStyle.SINGLE, size: 8, color: ink, space: 6 } } : undefined,
@@ -288,7 +357,7 @@ export function coverDocx(D, m, assets = {}) {
 
   if (L === 'frame' && m.client.lines.length) out.push(...clientBlock());
 
-  out.push(para(m.kind, { bold: true, size: L === 'frame' ? 48 : 56, color: head, caps: L === 'frame' || L === 'ruled' || L === 'plain', before: 200, gap: 0.6, after: 80, shade: L === 'panel' ? hex6(th.tint) : undefined }));
+  out.push(para(m.kind, { bold: true, size: L === 'frame' ? 48 : 56, color: head, caps: L === 'frame' || L === 'ruled' || L === 'plain' || modern, before: 200, gap: 0.6, after: 80, shade: L === 'panel' ? hex6(th.tint) : undefined }));
   if (m.copy) {
     // A thin box round the marking, as on the printed cover; Word boxes the whole line, so keep it narrow.
     const edge = { style: BorderStyle.SINGLE, size: 6, color: label, space: 3 };

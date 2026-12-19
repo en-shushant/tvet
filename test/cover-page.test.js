@@ -74,7 +74,9 @@ describe('cover page design', () => {
     const looks = new Set(Array.from({ length: 24 }, (_, i) => { const t = coverThemeOf({ id: i + 1 }); return `${t.layout}/${t.palette}/${t.font.id}`; }));
     expect(looks.size).toBeGreaterThan(20);
     const layouts = new Set(Array.from({ length: 24 }, (_, i) => coverThemeOf({ id: i + 1 }).layout));
-    expect(layouts.size).toBe(COVER_LAYOUTS.length);
+    // Only the first five are given automatically, so a firm's cover never changes when new looks are added.
+    expect(layouts.size).toBe(5);
+    expect([...layouts].every(l => COVER_LAYOUTS.slice(0, 5).some(x => x.id === l))).toBe(true);
   });
 
   it('keeps what a firm pinned and leaves the rest automatic', () => {

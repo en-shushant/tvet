@@ -15,7 +15,20 @@ export const COVER_LAYOUTS = [
   { id: 'wave',  label: 'Wave header, logo watermark' },
   { id: 'panel', label: 'Soft panels' },
   { id: 'plain', label: 'Plain letter' },
+  { id: 'corners',  label: 'Corner blocks' },
+  { id: 'ribbon',   label: 'Top and bottom band' },
+  { id: 'sidebar',  label: 'Side band' },
+  { id: 'circles',  label: 'Soft circles' },
+  { id: 'diagonal', label: 'Diagonal stripes' },
+  { id: 'swoosh',   label: 'Modern: sweeping curve' },
+  { id: 'navy',     label: 'Modern: full colour, light type' },
+  { id: 'facets',   label: 'Modern: diamond facets' },
+  { id: 'wedge',    label: 'Modern: corner wedges' },
 ];
+/** The left-aligned family: a logo row on top, a large title, and a compact Submitted to / by block. */
+export const MODERN_LAYOUTS = ['swoosh', 'navy', 'facets', 'wedge'];
+/** What a firm left on automatic is given: the first five only, so adding looks never changes a cover already in use. */
+const AUTO_LAYOUTS = COVER_LAYOUTS.slice(0, 5);
 
 export const COVER_PALETTES = [
   { id: 'steel',      label: 'Steel and red',     bg: '#4B4F54', accent: '#1F4E79', accent2: '#C00000' },
@@ -58,6 +71,15 @@ const mix = (hex, withHex, t) => {
   return '#' + [16, 8, 0].map(s => ch(s).toString(16).padStart(2, '0')).join('');
 };
 
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+/** Pushes a colour toward white or black until it reads on the background (3:1, enough for large bold type), keeping its hue. */
+const legible = (hex, bg, min = 3) => {
+  const to = ratio('#FFFFFF', bg) >= ratio('#111111', bg) ? '#FFFFFF' : '#000000';
+  let c = hex;
+  for (let t = 0.1; ratio(c, bg) < min && t <= 1; t += 0.1) c = mix(hex, to, t);
+  return c;
+};
+
 /** The firm's stored choices, with anything unrecognised dropped. */
 export function styleOf(inst) {
   let s = inst?.coverStyle;
@@ -69,7 +91,7 @@ export function styleOf(inst) {
 export function coverThemeOf(inst) {
   const s = styleOf(inst);
   const key = String(inst?.id ?? inst?.name ?? '');
-  const layout = byId(COVER_LAYOUTS, s.layout) || COVER_LAYOUTS[hash(key, 1) % COVER_LAYOUTS.length];
+  const layout = byId(COVER_LAYOUTS, s.layout) || AUTO_LAYOUTS[hash(key, 1) % AUTO_LAYOUTS.length];
   const palette = byId(COVER_PALETTES, s.palette) || COVER_PALETTES[hash(key, 2) % COVER_PALETTES.length];
   const font = byId(COVER_FONTS, s.font) || COVER_FONTS[hash(key, 3) % COVER_FONTS.length];
   const accent = HEX.test(s.accent || '') ? s.accent : palette.accent;
@@ -79,10 +101,12 @@ export function coverThemeOf(inst) {
     layout: layout.id, palette: palette.id, font,
     accent, accent2: palette.accent2, bg, dark,
     ink: '#111111',
-    onBg: dark ? '#FFFFFF' : '#111111',
+    // Whichever of white or near-black reads better on the colour (a light green needs dark type).
+    onBg: ratio('#FFFFFF', bg) >= ratio('#111111', bg) ? '#FFFFFF' : '#111111',
+    accent2On: legible(palette.accent2, bg),
     tint: mix(accent, '#FFFFFF', 0.86),
     frameLine: mix(bg, '#FFFFFF', 0.55),
-    tab: mix(bg, '#000000', 0.4),
+    tab: ratio('#FFFFFF', bg) >= ratio('#111111', bg) ? mix(bg, '#000000', 0.4) : mix(bg, '#FFFFFF', 0.5),
     watermark: s.watermark !== false,
     tagline: String(s.tagline || '').trim(),
     branch: String(s.branch || '').trim(),
@@ -117,6 +141,50 @@ export function coverSvg(theme, watermarkSrc = '') {
     body = `<rect width="210" height="297" fill="#fff"/>
       <rect x="9" y="9" width="192" height="279" fill="none" stroke="${accent}" stroke-width=".7"/>
       <rect x="10.6" y="10.6" width="188.8" height="275.8" fill="none" stroke="${accent2}" stroke-width=".25"/>${wm}`;
+  } else if (layout === 'corners') {
+    body = `<rect width="210" height="297" fill="#fff"/>
+      <path d="M0 0H48L0 48Z" fill="${accent}"/><path d="M0 0H28L0 28Z" fill="${accent2}"/>
+      <path d="M210 297H162L210 249Z" fill="${accent}"/><path d="M210 297H182L210 269Z" fill="${accent2}"/>
+      ${wm}`;
+  } else if (layout === 'ribbon') {
+    body = `<rect width="210" height="297" fill="#fff"/>
+      <rect width="210" height="12" fill="${accent}"/><rect y="12" width="210" height="1.6" fill="${accent2}"/>
+      <rect y="289" width="210" height="8" fill="${accent}"/><rect y="287.4" width="210" height="1.6" fill="${accent2}"/>${wm}`;
+  } else if (layout === 'sidebar') {
+    body = `<rect width="210" height="297" fill="#fff"/>
+      <rect width="11" height="297" fill="${accent}"/><rect x="13" width="1.2" height="297" fill="${accent2}"/>${wm}`;
+  } else if (layout === 'circles') {
+    body = `<rect width="210" height="297" fill="#fff"/>
+      <circle cx="208" cy="6" r="62" fill="${tint}"/><circle cx="208" cy="6" r="48" fill="none" stroke="${accent}" stroke-width=".6"/>
+      <circle cx="3" cy="294" r="72" fill="${tint}"/><circle cx="3" cy="294" r="56" fill="none" stroke="${accent2}" stroke-width=".5"/>
+      <circle cx="30" cy="262" r="5" fill="${accent}"/>${wm}`;
+  } else if (layout === 'diagonal') {
+    body = `<rect width="210" height="297" fill="#fff"/>
+      <path d="M150 0H166L210 44V60Z" fill="${accent}"/><path d="M172 0H178L210 32V38Z" fill="${accent2}"/>
+      <path d="M60 297H44L0 253V237Z" fill="${accent}"/><path d="M38 297H32L0 265V259Z" fill="${accent2}"/>${wm}`;
+  } else if (layout === 'swoosh') {
+    body = `<rect width="210" height="297" fill="#fff"/>
+      <path d="M150 0C134 62 190 110 176 172C166 218 122 262 102 297H210V0Z" fill="${accent}"/>
+      <path d="M150 0C134 62 190 110 176 172C166 218 122 262 102 297H90C112 262 158 218 168 172C182 110 126 62 142 0Z" fill="${accent2}" opacity=".85"/>
+      <path d="M128 0C112 64 168 112 154 174C144 220 100 264 80 297H72C94 264 136 220 146 174C160 112 104 64 120 0Z" fill="${tint}"/>`;
+  } else if (layout === 'navy') {
+    body = `<rect width="210" height="297" fill="${bg}"/>
+      <path d="M210 150V297H44Z" fill="${mix(bg, '#FFFFFF', 0.09)}"/>
+      <path d="M210 208V297H118Z" fill="${mix(bg, '#FFFFFF', 0.18)}"/>
+      <path d="M150 297L210 237V256L169 297Z" fill="${accent2}"/>
+      <path d="M210 0V36L174 0Z" fill="${mix(bg, '#FFFFFF', 0.14)}"/>`;
+  } else if (layout === 'facets') {
+    body = `<rect width="210" height="297" fill="#fff"/>
+      <path d="M172 14L214 56L172 98L130 56Z" fill="${tint}"/>
+      <path d="M178 112L222 156L178 200L134 156Z" fill="${accent}" opacity=".92"/>
+      <path d="M170 212L206 248L170 284L134 248Z" fill="${accent2}" opacity=".9"/>
+      <path d="M210 0V30L180 0Z" fill="${accent}"/>`;
+  } else if (layout === 'wedge') {
+    body = `<rect width="210" height="297" fill="#fff"/>
+      <path d="M158 0H210V52Z" fill="${accent2}"/><path d="M186 0H210V24Z" fill="${accent}"/>
+      <path d="M210 150V297H72Z" fill="${accent}"/>
+      <path d="M210 214V297H132Z" fill="${accent2}" opacity=".55"/>
+      <path d="M72 297L96 297L210 183V206Z" fill="${tint}" opacity=".9"/>`;
   } else {
     const lines = [0, 1, 2, 3, 4].map(i => `<path d="M-5 ${232 + i * 9}C40 ${210 + i * 9} 70 ${262 + i * 9} 120 ${238 + i * 9}S190 ${236 + i * 9} 215 ${250 + i * 9}" fill="none" stroke="${accent}" stroke-opacity=".13" stroke-width=".5"/>`).join('');
     body = `<rect width="210" height="297" fill="#fff"/>${lines}${wm}`;
