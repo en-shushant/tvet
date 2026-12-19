@@ -89,3 +89,39 @@ export const todayUtcDay = () => {
   const [y, m, d] = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kathmandu' }).split('-').map(Number);
   return utcDay(y, m, d);
 };
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const pad = (n) => String(n).padStart(2, '0');
+
+/** The date at the start of `text`, with where it ends: { y, mo, d, end }, or null. */
+function leadingDate(text) {
+  const s = String(text || '').trim();
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+  if (m) return { y: Number(m[1]), mo: Number(m[2]), d: Number(m[3]), end: m[0].length, s };
+  m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
+  return m ? { y: Number(m[3]), mo: Number(m[2]), d: Number(m[1]), end: m[0].length, s } : null;
+}
+
+/**
+ * What the typed date was read as, for a line under the field: null when empty, { ok:false } when it cannot be read,
+ * otherwise { ok:true, label: "Tue 17 Mar 2026", bs }. A year of 2070 or more is read as BS and shown in AD.
+ */
+export function describeDate(text) {
+  if (!String(text || '').trim()) return null;
+  const t = parseDeadline(text);
+  if (t == null) return { ok: false };
+  const dt = new Date(t);
+  const bs = (leadingDate(text)?.y || 0) >= 2070;
+  return { ok: true, bs, label: `${DAYS[dt.getUTCDay()]} ${dt.getUTCDate()} ${MONTHS[dt.getUTCMonth()]} ${dt.getUTCFullYear()}` };
+}
+
+/**
+ * Tidy a typed AD date to DD-MM-YYYY, keeping anything after it ("12:00"). BS dates and text that cannot be read are
+ * left exactly as typed.
+ */
+export function normaliseDateText(text) {
+  const ld = leadingDate(text);
+  if (!ld || ld.y >= 2070 || ld.y < 1990 || parseDeadline(text) == null) return text;
+  return `${pad(ld.d)}-${pad(ld.mo)}-${ld.y}${ld.s.slice(ld.end)}`;
+}

@@ -25,6 +25,7 @@ import { bidderParts, partsDone, PART_KEYS, bidderSteps } from './bidderFlow.js'
 import { letterSections, lettersHTML, combinePrint } from './bidderPdf.js';
 import { fitSections } from '../../utils/eoiLettersPrint.js';
 import { stepSlug, bidderSlugs, bidderFromKey, partFromSlug, PART_URL, tenderPath, BIDDER_STEPS, bidderStepSlug, tabFromSlug } from './addresses.js';
+import { parseDeadline } from './kpis.js';
 import { buildPackZip } from './packZip.js';
 import { submitProblems, packNote } from './pack.js';
 import { saveAs } from 'file-saver';
@@ -482,7 +483,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
       <Btn className="btn btn-ghost" onClick={bIndex === 0 ? toTender : () => toBStep(BIDDER_STEPS[bIndex - 1].key)}>{bIndex === 0 ? '← Tender' : `← ${BIDDER_STEPS[bIndex - 1].label}`}</Btn>
       <span className="tw-foot-note">{note}</span>
       {primary || (bIndex < BIDDER_STEPS.length - 1
-        ? <Btn className="btn btn-primary" disabled={primaryDisabled || !!bSteps.find(x => x.key === BIDDER_STEPS[bIndex + 1].key)?.locked} onClick={() => toBStep(BIDDER_STEPS[bIndex + 1].key)}>Continue to {BIDDER_STEPS[bIndex + 1].label.toLowerCase()} →</Btn>
+        ? <Btn className="btn btn-primary" disabled={primaryDisabled || !!bSteps.find(x => x.key === BIDDER_STEPS[bIndex + 1].key)?.locked} onClick={() => toBStep(BIDDER_STEPS[bIndex + 1].key)}>{NEXT_BIDDER[BIDDER_STEPS[bIndex + 1].key] || `Continue to ${BIDDER_STEPS[bIndex + 1].label.toLowerCase()}`} →</Btn>
         : <Btn className="btn btn-primary" onClick={toTender}>Done — back to the tender</Btn>)}
     </div>
   ) : (
@@ -491,7 +492,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
       <span className="tw-foot-note">{note}</span>
       {primary || (step < steps.length
         ? <Btn className="btn btn-primary" disabled={primaryDisabled} onClick={() => go(step + 1)}>
-            Continue to {steps[step].label.toLowerCase()} →</Btn>
+            {NEXT_STEP[steps[step].label.toLowerCase()] || `Continue to ${steps[step].label.toLowerCase()}`} →</Btn>
         : <Btn className="btn btn-primary" onClick={onBack}>Done</Btn>)}
     </div>
   );
@@ -663,7 +664,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
           {step === DOCS_STEP && saved && !bidderMode && (
             <DocumentsStep reqs={reqs} canWrite={canWrite} onAdd={addReqs} onUpdate={updateReq} onRemove={removeReq} templates={templates} onSaveTemplate={saveTemplate} onApplyTemplate={applyTemplate}
               tenderId={tender.id} token={token} docs={reqDocs} deadline={tender.submission_date} onAttach={attachDocs} onAttachBid={attachBidDocs} years={tender.bid_fiscal_years || []} onYears={setBidYears} onRemoveDoc={detachDoc}
-              footer={footer({ primary: <Btn className="btn btn-primary" disabled={!bidders.length} onClick={() => go(4)}>Continue to team →</Btn>, note: !bidders.length ? 'Add a bidder to go on to the team.' : null })} />
+              footer={footer({ primary: <Btn className="btn btn-primary" disabled={!bidders.length} onClick={() => go(4)}>Fill the team →</Btn>, note: !bidders.length ? 'Add a bidder to go on to the team.' : null })} />
           )}
           {bidderMode && thisBidder && bTab === 'details' && (
             <BidderSettings key={thisBidder.id} tender={tender} bidder={thisBidder} token={token} canWrite={canWrite} footer={footer} />
@@ -701,6 +702,10 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
  * earlier step looks incomplete: a notice with no posts listed can still take
  * bidders and staff.
  */
+/** The primary button names what the next step lets you do, not just where it is. */
+const NEXT_STEP = { requirements: 'Add what it asks for', bidders: 'Choose the bidders', team: 'Fill the team', submit: 'Prepare and download' };
+const NEXT_BIDDER = { cover: 'Choose the cover page', annex: 'Design the annexes', letters: 'Prepare the letters', team: 'Fill the team', cvs: 'Prepare the CVs', doc: 'Build the EOI / RFP', review: 'Review before download', submit: 'Download the pack' };
+
 export function railSteps(t) {
   const saved = !!t.id;
   const bidders = t.bidders || [];
@@ -713,16 +718,19 @@ export function railSteps(t) {
   const team = bidders.map(b => ({ b, ...teamProgress(positions, people, b.id) }));
   const teamDone = bidders.length > 0 && team.every(x => x.needed ? x.filled >= x.needed : x.people > 0);
   const results = bidders.filter(b => b.status && b.status !== 'Preparing');
+  // What the notice still lacks before it counts as done: the three things every later step leans on.
+  const noticeGaps = [!String(t.title || '').trim() && 'a title', !(t.client_id || String(t.client_name_manual || '').trim()) && 'a client', parseDeadline(t.submission_date) == null && 'a deadline'].filter(Boolean);
 
   return [
-    { label: 'Notice', done: saved,
-      summary: saved ? (t.submission_date ? `Due ${t.submission_date}` : 'No deadline yet') : 'Title, client and deadline' },
+    { label: 'Notice', done: saved && (noticeGaps.length === 0 || results.length > 0),
+      summary: !saved ? 'Title, client and deadline' : noticeGaps.length ? `Needs ${noticeGaps.join(', ')}` : `Due ${t.submission_date}` },
     { label: 'Requirements', done: occs.length > 0 || positions.length > 0, locked: !saved, lockedWhy: needSaved,
       summary: occs.length || positions.length
         ? [occs.length && `${occs.length} trade${occs.length === 1 ? '' : 's'}`,
            positions.length && `${positions.length} post${positions.length === 1 ? '' : 's'}`].filter(Boolean).join(' · ')
         : 'Trades and the team it wants' },
-    { label: 'Bidders', done: bidders.length > 0, locked: !saved, lockedWhy: needSaved,
+    // Your own firm is added when the tender is created, so a bidder alone proves nothing: done once the requirements are in too.
+    { label: 'Bidders', done: bidders.length > 0 && (occs.length > 0 || positions.length > 0 || results.length > 0), locked: !saved, lockedWhy: needSaved,
       summary: bidders.length ? bidders.map(b => b.display_name).join(' · ') : 'Firms and joint ventures' },
     { label: 'Team', done: teamDone, locked: !saved || !bidders.length, lockedWhy: saved ? needBidder : needSaved,
       summary: !bidders.length ? 'Who fills each post'

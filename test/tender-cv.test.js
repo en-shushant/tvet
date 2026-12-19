@@ -647,7 +647,7 @@ describe('documents are one bidder’s submission', () => {
 
 describe('the steps run in the order the work does', () => {
   const view = readTenderUI();
-  const tender = (over = {}) => ({ id: 1, stage: 'EOI', occupations: [], positions: [],
+  const tender = (over = {}) => ({ id: 1, stage: 'EOI', title: 'Skill training', client_name_manual: 'A Municipality', submission_date: '17-03-2026', occupations: [], positions: [],
     bidders: [], people: [], ...over });
   const bidder = (id, status = 'Preparing') => ({ id, status, display_name: `B${id}`, firms: [] });
 
@@ -676,6 +676,19 @@ describe('the steps run in the order the work does', () => {
     const staffed = { ...half, people: [{ bidder_id: 1, position_id: 9 }] };
     expect(firstOpenStep(staffed)).toBe(5);
     expect(firstOpenStep({ ...staffed, bidders: [bidder(1, 'Submitted')] })).toBe(5);
+  });
+
+  it('counts the notice as done only with a title, client and readable deadline', async () => {
+    const { railSteps } = await import('../src/components/tenders/TenderWorkspace.jsx');
+    expect(railSteps(tender())[0].done).toBe(true);
+    expect(railSteps(tender({ submission_date: '' }))[0]).toMatchObject({ done: false, summary: 'Needs a deadline' });
+    expect(railSteps(tender({ submission_date: 'soon', title: '' }))[0].summary).toBe('Needs a title, a deadline');
+  });
+
+  it('does not count the auto-added firm as the bidders step being done', async () => {
+    const { railSteps } = await import('../src/components/tenders/TenderWorkspace.jsx');
+    expect(railSteps(tender({ bidders: [bidder(1)] }))[2].done).toBe(false);
+    expect(railSteps(tender({ bidders: [bidder(1)], occupations: [{ id: 1 }] }))[2].done).toBe(true);
   });
 
   it('counts a post as filled only up to its own number', async () => {
