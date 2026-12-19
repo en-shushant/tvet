@@ -10,7 +10,7 @@ import { api, clientToAPI, normClient } from '../utils/api.js';
 import { getSession } from '../utils/auth.js';
 import { currentPath, onRoute } from '../utils/route.js';
 import { defaultFamilyFor } from '../reports/catalog.js';
-import { putTenderContext } from '../utils/tenderContext.js';
+import { putTenderContext, buildReportContext } from '../utils/tenderContext.js';
 import { STATUSES, STAGES, STATUS_TONE } from './tenders/common.js';
 import TenderWorkspace from './tenders/TenderWorkspace.jsx';
 import { stepFromSlug, stepSlug, tabFromSlug, bidderStepSlug, tenderPath, bidderSlugs } from './tenders/addresses.js';
@@ -187,26 +187,7 @@ function TendersView({ institutes = [], clients = [], onGoToReports, canAccessPo
    * there is no shared render to pass through.
    */
   const prepareReport = (t, kind, bidder, familyId) => {
-    const firms = (bidder?.firms || []);
-    const lead = firms.find(f => f.role === 'Lead') || firms[0];
-    putTenderContext({
-      kind, tenderId: t.id, title: t.title,
-      // The format picked on the Submit step. Without it the builder had to
-      // guess from the stage, which was wrong for any client asking for one of
-      // the other formats.
-      familyId: familyId || defaultFamilyFor(kind),
-      // The whole bidding entity, not one firm: a joint venture's EOI is built
-      // from every member's experience with the lead named first, which is
-      // exactly what the multi-firm report families already do.
-      instituteId: lead?.institute_id || null,
-      instituteIds: firms.map(f => f.institute_id),
-      bidderName: bidder?.display_name || '',
-      bidderId: bidder?.id || null,
-      fy: t.fy || '',
-      excludeRestricted: !!t.exclude_restricted,
-      occupationNames: (t.occupations || []).map(o => o.name),
-      cover: bidder?.settings?.cover || null,
-    });
+    putTenderContext(buildReportContext(t, kind, bidder, familyId, defaultFamilyFor(kind)));
     setOpen(null);
     onGoToReports?.();
   };

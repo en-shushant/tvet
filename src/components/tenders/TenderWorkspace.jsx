@@ -676,7 +676,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
               onSaveTeam={saveTeam} footer={footer} />
           )}
           {bidderMode && thisBidder && !['details', 'team'].includes(bTab) && (
-            <SubmitStep key={thisBidder.id} view={bTab} gaps={bSteps.gaps || []} onStep={toBStep}
+            <SubmitStep key={thisBidder.id} institutes={institutes} clients={clients} view={bTab} gaps={bSteps.gaps || []} onStep={toBStep}
               tender={tender} token={token} onReloadDocs={() => loadDocs(tender.id)} canWrite={canWrite} busy={busy} activeBidder={thisBidder.id} setActiveBidder={setActiveBidder}
               onDownloadPack={downloadPack} onLettersPdf={lettersPdf} onCombinedPdf={combinedPdf} onCvsPdf={cvsPdf}
               history={bTab === 'submit' ? <TenderHistory events={events} /> : null}

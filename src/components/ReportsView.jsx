@@ -139,7 +139,7 @@ function ColumnLayoutPicker({ options, selected, onToggle, locked = ['sn', 'name
   );
 }
 
-function ReportsView({ institutes, clients, embedded = false }) {
+function ReportsView({ institutes, clients, embedded = false, onBackToTender }) {
   const f = loadFilters();
   const [familyId, setFamilyId]         = useState(f.familyId || REPORT_FAMILIES[0].id);
   // Deliberately not seeded from persisted filters — restoring the last
@@ -809,7 +809,7 @@ function ReportsView({ institutes, clients, embedded = false }) {
     } catch (e) { toast(e.message || 'Could not save it to the tender.'); }
     finally { setSavingToTender(false); }
   };
-  const backToTender = () => { go(`tenders/${saveTarget.tenderId}/submit`); };
+  const backToTender = () => { if (onBackToTender) onBackToTender(); else go(`tenders/${saveTarget.tenderId}/submit`); };
 
   const canPrint = noInstitute
     ? (toolsOccIds.length > 0 && !!toolsLevel)

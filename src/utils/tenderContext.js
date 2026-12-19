@@ -24,3 +24,24 @@ export function putTenderContext(ctx) {
   try { sessionStorage.setItem(TENDER_CONTEXT_KEY, JSON.stringify(ctx)); }
   catch { /* a blocked sessionStorage just means nothing is pre-filled */ }
 }
+
+/**
+ * What the report builder needs to open on one bidder's document: the format, the whole bidding entity (a joint
+ * venture's EOI is built from every member, lead first), the fiscal year and the trades the notice asks for.
+ */
+export function buildReportContext(t, kind, bidder, familyId, defaultFamily) {
+  const firms = bidder?.firms || [];
+  const lead = firms.find(f => f.role === 'Lead') || firms[0];
+  return {
+    kind, tenderId: t.id, title: t.title,
+    familyId: familyId || defaultFamily,
+    instituteId: lead?.institute_id || null,
+    instituteIds: firms.map(f => f.institute_id),
+    bidderName: bidder?.display_name || '',
+    bidderId: bidder?.id || null,
+    fy: t.fy || '',
+    excludeRestricted: !!t.exclude_restricted,
+    occupationNames: (t.occupations || []).map(o => o.name),
+    cover: bidder?.settings?.cover || null,
+  };
+}

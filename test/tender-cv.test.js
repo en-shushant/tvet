@@ -639,7 +639,7 @@ describe('documents are one bidder’s submission', () => {
 
   it('hands a joint venture’s whole membership to the report builder', () => {
     const reports = read('src/components/ReportsView.jsx');
-    expect(view).toMatch(/instituteIds: firms\.map\(f => f\.institute_id\)/);
+    expect(read('src/utils/tenderContext.js')).toMatch(/instituteIds: firms\.map\(f => f\.institute_id\)/);
     expect(reports).toMatch(/setFwInstIds\(all\)/);
     expect(reports).toMatch(/setFwLeadId\(lead\)/);
   });
@@ -779,8 +779,8 @@ describe('the format the bidder submits in', () => {
   it('is chosen on the screen, not fixed by the stage', () => {
     // A client can ask for any format at either stage.
     expect(view).toMatch(/REPORT_CATALOG\.map\(fam =>/);
-    expect(view).toMatch(/onPrepareReport\(tender, 'EOI', b, docFamily\)/);
-    expect(view).toMatch(/onPrepareReport\(tender, 'RFP', b, docFamily\)/);
+    expect(view).toMatch(/openBuilder\(tender, 'EOI', b, docFamily\)/);
+    expect(view).toMatch(/openBuilder\(tender, 'RFP', b, docFamily\)/);
   });
 
   it('opens on the format that stage usually asks for', async () => {
@@ -791,7 +791,7 @@ describe('the format the bidder submits in', () => {
   });
 
   it('carries the choice to the builder', () => {
-    expect(view).toMatch(/familyId: familyId \|\| defaultFamilyFor\(kind\)/);
+    expect(read('src/utils/tenderContext.js')).toMatch(/familyId: familyId \|\| defaultFamily/);
     expect(reports).toMatch(/REPORT_FAMILIES\.find\(f => f\.id === ctx\.familyId\)/);
   });
 

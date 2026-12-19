@@ -9,6 +9,7 @@ import { todayISO, formatCvDate } from '../../reports/cvDate.js';
 import { bidderParts, partsDone } from './bidderFlow.js';
 import { BIDDER_STEPS } from './addresses.js';
 import { submitProblems, packFigures } from './pack.js';
+import InlineReport from './InlineReport.jsx';
 import CvPeople from './CvPeople.jsx';
 import TenderCover from './TenderCover.jsx';
 import TenderSeparators from './TenderSeparators.jsx';
@@ -55,7 +56,10 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
                                      onPrepareReport, onMakeCVs, onSetBidderStatus, docs = [], onDownloadDoc, onRemoveDoc,
                                      onAdvance, onOpenStage, onSaveVariant, onReloadDocs, canWrite, footer, formsPack, history, onDownloadPack,
                                      activeBidder, setActiveBidder, part, setPart, forms = [], reqs = [], firmCheck,
-                                     view = null, gaps = [], onStep, onLettersPdf, onCombinedPdf, onCvsPdf }) {
+                                     view = null, gaps = [], onStep, onLettersPdf, onCombinedPdf, onCvsPdf, institutes = [], clients = [] }) {
+  // The report builder opens here, inside the tender, for one document of one bidder.
+  const [building, setBuilding] = useState(null);
+  const openBuilder = (t, kind, b, family) => setBuilding({ kind, bidder: b, family });
   const bidders = tender.bidders || [];
   const isEOI = tender.stage === 'EOI';
   const shortlisted = bidders.filter(b => b.status === 'Shortlisted');
@@ -170,7 +174,12 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
               </>
             )}
 
-            {here === 'doc' && (
+            {here === 'doc' && building && (
+              <InlineReport tender={tender} bidder={building.bidder} kind={building.kind} familyId={building.family} institutes={institutes} clients={clients}
+                onClose={() => setBuilding(null)} onSaved={() => { setBuilding(null); onReloadDocs?.(); }} />
+            )}
+
+            {here === 'doc' && !building && (
               <>
                 <div className="tw-section-head" style={{ marginBottom: 10 }}>
                   <label htmlFor="tender-doc-format" className="tw-section-title" style={{ fontWeight: 600 }}>
@@ -191,7 +200,7 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
                         : `Built from ${lead?.acronym || lead?.name || 'the firm'}’s experience.`}
                     </span>
                     <Btn className={`btn btn-sm ${docs.some(d => d.bidder_id === b.id && d.kind === 'EOI') ? 'btn-secondary' : 'btn-primary'}`}
-                      onClick={() => onPrepareReport(tender, 'EOI', b, docFamily)}>
+                      onClick={() => openBuilder(tender, 'EOI', b, docFamily)}>
                       {docs.some(d => d.bidder_id === b.id && d.kind === 'EOI') ? 'Build it again →' : 'Build the EOI →'}</Btn>
                   </div>
                 )}
@@ -204,7 +213,7 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
                       {isEOI ? 'The technical proposal, set up the same way.' : 'The technical proposal, set up for this bidder.'}
                     </span>
                     <Btn className={`btn btn-sm ${isEOI ? 'btn-secondary' : 'btn-primary'}`}
-                      onClick={() => onPrepareReport(tender, 'RFP', b, docFamily)}>
+                      onClick={() => openBuilder(tender, 'RFP', b, docFamily)}>
                       {docs.some(d => d.bidder_id === b.id && d.kind === 'RFP') ? 'Build it again →' : 'Build the RFP →'}</Btn>
                   </div>
                 ) : <p className="tw-hint" style={{ margin: '6px 0' }}>The RFP opens once this bidder is marked Shortlisted.</p>}
@@ -213,8 +222,8 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
                 <div className="tw-doc">
                   <span className="tw-doc-name">Reports</span>
                   <span className="tw-doc-what">Open another report for this bidder, set up from this notice.</span>
-                  <Btn className="btn btn-secondary btn-sm" onClick={() => onPrepareReport(tender, tender.stage, b, 'detailed')}>Detailed experience</Btn>
-                  <Btn className="btn btn-secondary btn-sm" onClick={() => onPrepareReport(tender, tender.stage, b, 'firmwise')}>Firm-wise summary</Btn>
+                  <Btn className="btn btn-secondary btn-sm" onClick={() => openBuilder(tender, tender.stage, b, 'detailed')}>Detailed experience</Btn>
+                  <Btn className="btn btn-secondary btn-sm" onClick={() => openBuilder(tender, tender.stage, b, 'firmwise')}>Firm-wise summary</Btn>
                 </div>
                 {!view && <TenderCover tender={tender} bidder={b} token={token} canWrite={canWrite !== false} />}
                 {!view && <TenderSeparators bidder={b} lead={lead} tender={tender} token={token} />}
