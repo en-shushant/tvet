@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { api } from '../../utils/api.js';
 import { yearsText } from '../institute/ExperienceLetters.jsx';
 import { sizeText } from '../ui/FileViewer.jsx';
-import { Dialog } from '../ui/kit.jsx';
+import { Dialog, Button } from '../ui/kit.jsx';
 import { inBidYears } from './checklistStatus.js';
 
 /** Which part of the files a requirement most likely wants, read from its words. */
@@ -13,6 +13,13 @@ export const suggestFor = (label = '') => {
   if (/tax|audit|financ|turnover|balance/.test(t)) return 'Tax';
   return 'Registration';
 };
+const MAX_BYTES = 14 * 1024 * 1024;
+const readBase64 = (file) => new Promise((resolve, reject) => {
+  const r = new FileReader();
+  r.onload = () => resolve(String(r.result).split(',')[1] || '');
+  r.onerror = () => reject(new Error('Could not read that file.'));
+  r.readAsDataURL(file);
+});
 const GROUPS = ['Registration', 'Tax', 'CTEVT', 'Experience', 'Skill test', 'Other'];
 
 function Section({ id, title, hint, open, onToggle, children }) {
@@ -41,8 +48,11 @@ export default function AttachPicker({ tenderId, token, req, attached, onClose, 
   const [fileIds, setFileIds] = useState(new Set());
   const [asgIds, setAsgIds] = useState(new Set());
   const [q, setQ] = useState('');
+  const [up, setUp] = useState({ firm: '', type: '', file: null });
+  const [uploading, setUploading] = useState(false);
 
-  useEffect(() => { api('GET', `/tenders/${tenderId}/library`, null, token).then(setLib).catch(e => setErr(e.message || 'Could not load the files.')); }, [tenderId, token]);
+  const loadLib = () => api('GET', `/tenders/${tenderId}/library`, null, token).then(setLib).catch(e => setErr(e.message || 'Could not load the files.'));
+  useEffect(() => { loadLib(); }, [tenderId, token]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const haveFile = useMemo(() => new Set(attached.map(d => d.file_id).filter(Boolean)), [attached]);
   const flip = (set, setter, key) => { const n = new Set(set); n.has(key) ? n.delete(key) : n.add(key); setter(n); };
@@ -61,6 +71,22 @@ export default function AttachPicker({ tenderId, token, req, attached, onClose, 
   const attach = async () => {
     setBusy(true); setErr('');
     try { await onAttach(items()); onClose(); } catch (e) { setErr(e.message || 'Could not attach.'); setBusy(false); }
+  };
+
+  /** A new file goes into the firm's Files first, then is ticked here so one press attaches it. */
+  const upload = async () => {
+    const firm = up.firm || lib?.firms?.[0]?.id;
+    if (!firm || !up.type || !up.file) return;
+    if (up.file.size > MAX_BYTES) { setErr('That file is larger than 14 MB.'); return; }
+    setUploading(true); setErr('');
+    try {
+      const made = await api('POST', '/files', { institute_id: Number(firm), type: up.type, file_name: up.file.name, file_data: await readBase64(up.file), fiscal_years: [], links: [] }, token);
+      await loadLib();
+      setFileIds(ids => new Set([...ids, made.id]));
+      setUp({ firm: up.firm, type: up.type, file: null });
+      setOpen(typeOf[up.type]?.group || 'Other');
+    } catch (e) { setErr(e.message || 'Could not upload that file.'); }
+    finally { setUploading(false); }
   };
 
   const text = q.trim().toLowerCase();
@@ -112,6 +138,22 @@ export default function AttachPicker({ tenderId, token, req, attached, onClose, 
                   {noLetter.length ? `; ${noLetter.length} chosen assignment${noLetter.length === 1 ? ' has' : 's have'} no letter linked yet.` : '.'}
                 </div>
               )}
+            </Section>
+            <Section id="upload" title="Upload a new file" hint="Saved to the firm’s Files, then attached" open={open === 'upload'} onToggle={toggleOpen}>
+              <div style={{ display: 'grid', gap: 8, padding: '2px 0 2px 26px', maxWidth: 440 }}>
+                {multi && (
+                  <select className="form-input" aria-label="Firm" value={up.firm || lib.firms[0].id} onChange={e => setUp({ ...up, firm: e.target.value })}>
+                    {lib.firms.map(f => <option key={f.id} value={f.id}>{f.acronym || f.name}</option>)}
+                  </select>
+                )}
+                <select className="form-input" aria-label="Kind of document" value={up.type} onChange={e => setUp({ ...up, type: e.target.value })}>
+                  <option value="">What kind of document is it?</option>
+                  {(lib.types || []).map(t => <option key={t.id} value={t.id}>{t.group} · {t.label}</option>)}
+                </select>
+                <input type="file" aria-label="File to upload" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.zip" onChange={e => setUp({ ...up, file: e.target.files?.[0] || null })} />
+                <div><Button kind="secondary" size="sm" disabled={uploading || !up.type || !up.file} onClick={upload}>{uploading ? 'Uploading…' : 'Upload and tick'}</Button></div>
+                <div className="tw-hint" style={{ margin: 0 }}>Set fiscal years and expiry later from the firm’s Files tab.</div>
+              </div>
             </Section>
             {GROUPS.map(g => {
               const list = groupFiles(g);

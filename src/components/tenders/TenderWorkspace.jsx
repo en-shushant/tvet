@@ -30,6 +30,10 @@ import { buildPackZip } from './packZip.js';
 import { submitProblems, packNote } from './pack.js';
 import { saveAs } from 'file-saver';
 import DocumentsStep from './DocumentsStep.jsx';
+import { resolvePrintMode } from './printModes.js';
+import { wizardItems } from './wizardSteps.js';
+import { Stepper } from '../ui/kit.jsx';
+import { groupBidDocs } from './BidDocuments.jsx';
 import { DOCS_STEP, checklistFigures } from './checklistStatus.js';
 import BidderStepBar from './BidderStepBar.jsx';
 import FirmDataCheck, { tenderGapCount, bidderFirms } from './FirmDataCheck.jsx';
@@ -123,8 +127,9 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
       }
       // The documents attached to the checklist, one folder per line, in checklist order.
       let n = 0;
+      const unprinted = reqDocs.filter(d => resolvePrintMode(d) !== 'print').map(d => `${d.label} (${resolvePrintMode(d) === 'check' ? 'checked only' : 'not printed'})`);
       for (const r of reqs) {
-        const mine = reqDocs.filter(d => d.requirement_id === r.id);
+        const mine = reqDocs.filter(d => d.requirement_id === r.id && resolvePrintMode(d) === 'print');
         if (!mine.length) continue;
         n++;
         for (const d of mine) {
@@ -136,8 +141,22 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
           } catch { /* a file that cannot be read is left out of the pack */ }
         }
       }
+      // The firm documents for the bid as a whole, grouped as on the Documents step.
+      for (const g of groupBidDocs(reqDocs).filter(x => x.docs.length)) {
+        const printed = g.docs.filter(d => resolvePrintMode(d) === 'print');
+        if (!printed.length) continue;
+        n++;
+        for (const d of printed) {
+          try {
+            const res = await fetch(`/api/tenders/${tender.id}/requirement-docs/${d.id}/file?download=1`, { headers: { Authorization: `Bearer ${token}` } });
+            if (!res.ok) continue;
+            const path = `Documents/${String(n).padStart(2, '0')} ${g.title.slice(0, 60)}/${d.file_name || d.label}`;
+            files.push({ name: path, blob: await res.blob(), folders: true }); names.push(path);
+          } catch { /* a file that cannot be read is left out of the pack */ }
+        }
+      }
       if (!files.length) { setErr(`Nothing to put in a pack for ${bidder.display_name} yet: no team and no saved ${tender.stage}.`); return; }
-      files.push({ name: 'Pack note.txt', text: packNote(tender, forms, reqs, names) });
+      files.push({ name: 'Pack note.txt', text: packNote(tender, forms, reqs, names, unprinted) });
       const zip = await buildPackZip(files);
       const base = `${(tender.title || 'tender').replace(/[^\w\s-]/g, '').trim().slice(0, 40) || 'tender'} — ${bidder.display_name} — ${tender.stage} pack.zip`;
       saveAs(zip, base);
@@ -168,6 +187,12 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
   const attachBidDocs = async (items) => {
     setReqDocs(await api('POST', `/tenders/${tender.id}/bid-docs`, { items }, token) || []);
     await loadPack(tender.id);
+  };
+  const setPrintMode = async (docId, mode) => {
+    const before = reqDocs;
+    setReqDocs(list => list.map(d => (d.id === docId ? { ...d, print_mode: mode } : d)));
+    try { await api('PUT', `/tenders/${tender.id}/requirement-docs/${docId}/print`, { print_mode: mode }, token); }
+    catch (e) { setReqDocs(before); setErr(e.message || 'Could not save that.'); }
   };
   const setBidYears = async (years) => {
     try { const r = await api('PUT', `/tenders/${tender.id}/bid-years`, { years }, token); setTender(t => ({ ...t, bid_fiscal_years: r.years })); }
@@ -472,7 +497,9 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
   const thisBidder = bidderId ? bidders.find(b => b.id === bidderId) : null;
   const bidderMode = !!thisBidder;
   const toTender = () => onOpen(tender.id, 3);
-  const railItems = railItemsFor(tender, steps, docs, forms, activeBidder);
+  // One sequence for the whole job, shown the same on the tender page and on a bidder's page.
+  const wizBidder = thisBidder || bidders.find(b => b.id === activeBidder) || bidders[0] || null;
+  const wizSteps = wizBidder ? bidderSteps(tender, wizBidder, docs, forms) : null;
 
   /** The bar at the foot of every step: back, a note, and the way on. */
   const bSteps = bidderMode ? bidderSteps(tender, thisBidder, docs, forms) : [];
@@ -577,55 +604,24 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
           onCopied={(id) => { setCopying(false); onListChanged(); toast('Copied. Add the new notice’s reference number and deadline.'); onOpen(id, 1); }} />
       )}
 
-      {bidderMode && <BidderStepBar steps={bSteps} current={bTab} onStep={toBStep} />}
+      {saved && (() => {
+        const items = wizardItems({ railList: steps, bSteps: wizSteps, reqs, reqDocs, deadline: tender.submission_date, current: bidderMode ? { bTab } : { step } });
+        const cur = items.find(x => x.current);
+        const open = (it) => {
+          if (it.tender) { if (bidderMode) onOpen(tender.id, it.tender); else go(it.tender); return; }
+          if (!wizBidder) return;
+          if (bidderMode) toBStep(it.target); else if (onOpenBidder) onOpenBidder(tender.id, bidderSlugs(bidders).get(wizBidder.id), it.target);
+        };
+        return (
+          <div style={{ marginBottom: 14 }}>
+            <Stepper current={cur?.id} onStep={(id) => open(items.find(x => x.id === id))}
+              steps={items.map(x => ({ id: x.id, label: x.label, sum: x.sum, done: x.done, disabled: x.locked }))} />
+            {bidderMode && <BidderStepBar steps={bSteps} current={bTab} onStep={toBStep} pillsOnly />}
+          </div>
+        );
+      })()}
 
-      <div className={`tw${bidderMode ? ' tw-solo' : ''}`}>
-        {!bidderMode && <ol className="tw-rail" aria-label="Steps">
-          {saved && (
-            <li><button type="button" className={`tw-step tw-step-home${step === 0 ? ' is-current' : ''}`} onClick={() => setStep(0)}
-              aria-current={step === 0 ? 'page' : undefined}>
-              <span className="tw-step-n"><span className="material-icons-round" style={{ fontSize: 15 }}>home</span></span>
-              <span className="tw-step-label">Overview</span>
-              <span className="tw-step-sum">What to do next</span>
-            </button></li>
-          )}
-          {railItems.map((it, i) => {
-            const { s, n, bidder } = it;
-            if (n === 4 || n === 5) return null;   // Team and Documents belong to each bidder's own page, opened from the Bidders step
-            const current = step === n && (!bidder || activeBidder === bidder.id);
-            return (
-              <li key={it.key} className={bidder ? 'tw-step-bidder' : undefined}>
-                <button type="button" disabled={s.locked} onClick={() => goTo(n, bidder)}
-                  className={`tw-step${current ? ' is-current' : ''}${s.done && !current ? ' is-done' : ''}`}
-                  aria-current={current ? 'step' : undefined}
-                  aria-label={`Step ${i + 1}, ${s.label}${s.done ? ', done' : ''}: ${s.locked ? s.lockedWhy : s.summary}`}
-                  title={s.locked ? s.lockedWhy : `${s.label}: ${s.summary}`}>
-                  <span className="tw-step-n">
-                    {s.done && !current
-                      ? <span className="material-icons-round" style={{ fontSize: 15 }}>check</span>
-                      : i + 1}
-                  </span>
-                  <span className="tw-step-label">{s.label}</span>
-                  <span className="tw-step-sum">{s.locked ? s.lockedWhy : s.summary}</span>
-                </button>
-              </li>
-            );
-          })}
-          {saved && (() => {
-            const f = checklistFigures(reqs, reqDocs, tender.submission_date);
-            const current = step === DOCS_STEP;
-            return (
-              <li>
-                <button type="button" onClick={() => go(DOCS_STEP)} className={`tw-step${current ? ' is-current' : ''}${f.total && !f.missing && !current ? ' is-done' : ''}`}
-                  aria-current={current ? 'step' : undefined} aria-label={`Documents: ${f.text}`} title={`Documents: ${f.text}`}>
-                  <span className="tw-step-n">{f.total && !f.missing && !current ? <span className="material-icons-round" style={{ fontSize: 15 }}>check</span> : railItems.filter(x => x.n !== 4 && x.n !== 5).length + 1}</span>
-                  <span className="tw-step-label">Documents</span>
-                  <span className="tw-step-sum">{f.text}</span>
-                </button>
-              </li>
-            );
-          })()}
-        </ol>}
+      <div className="tw tw-solo">
 
 
         <div className="tw-panel jx">
@@ -663,7 +659,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
           )}
           {step === DOCS_STEP && saved && !bidderMode && (
             <DocumentsStep reqs={reqs} canWrite={canWrite} onAdd={addReqs} onUpdate={updateReq} onRemove={removeReq} templates={templates} onSaveTemplate={saveTemplate} onApplyTemplate={applyTemplate}
-              tenderId={tender.id} token={token} docs={reqDocs} deadline={tender.submission_date} onAttach={attachDocs} onAttachBid={attachBidDocs} years={tender.bid_fiscal_years || []} onYears={setBidYears} onRemoveDoc={detachDoc}
+              tenderId={tender.id} token={token} docs={reqDocs} deadline={tender.submission_date} onAttach={attachDocs} onAttachBid={attachBidDocs} years={tender.bid_fiscal_years || []} onYears={setBidYears} onRemoveDoc={detachDoc} onPrintMode={setPrintMode}
               footer={footer({ primary: <Btn className="btn btn-primary" disabled={!bidders.length} onClick={() => go(4)}>Fill the team →</Btn>, note: !bidders.length ? 'Add a bidder to go on to the team.' : null })} />
           )}
           {bidderMode && thisBidder && bTab === 'details' && (
@@ -676,7 +672,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
               onSaveTeam={saveTeam} footer={footer} />
           )}
           {bidderMode && thisBidder && !['details', 'team'].includes(bTab) && (
-            <SubmitStep key={thisBidder.id} institutes={institutes} clients={clients} view={bTab} gaps={bSteps.gaps || []} onStep={toBStep}
+            <SubmitStep key={thisBidder.id} printDocs={reqDocs} institutes={institutes} clients={clients} view={bTab} gaps={bSteps.gaps || []} onStep={toBStep}
               tender={tender} token={token} onReloadDocs={() => loadDocs(tender.id)} canWrite={canWrite} busy={busy} activeBidder={thisBidder.id} setActiveBidder={setActiveBidder}
               onDownloadPack={downloadPack} onLettersPdf={lettersPdf} onCombinedPdf={combinedPdf} onCvsPdf={cvsPdf}
               history={bTab === 'submit' ? <TenderHistory events={events} /> : null}
@@ -739,29 +735,6 @@ export function railSteps(t) {
       locked: !saved || !bidders.length, lockedWhy: saved ? needBidder : needSaved,
       summary: !bidders.length ? 'Documents and results'
         : results.length ? `${results.length} of ${bidders.length} results in` : `${t.stage} and CV packs` },
-  ];
-}
-
-/**
- * What the rail shows. One bidder: the five steps. Several: the three shared steps (Notice,
- * Requirements, Bidders), then a Team and a Documents step for each bidder, so each bidder
- * has its own flow instead of a switch inside a page.
- */
-export function railItemsFor(t, steps, docs = [], forms = [], activeId = null) {
-  const bidders = t.bidders || [];
-  const plain = steps.map((s, i) => ({ key: s.label, n: i + 1, bidder: null, s }));
-  if (bidders.length < 2) return plain;
-  // Several bidders: the same five steps, but Team and Documents speak for the bidder chosen in the bar below.
-  const b = bidders.find(x => x.id === activeId) || bidders[0];
-  const tp = teamProgress(t.positions || [], t.people || [], b.id);
-  const parts = bidderParts(t, b, docs, forms);
-  const result = b.status && b.status !== 'Preparing';
-  return [
-    ...plain.slice(0, 3),
-    { key: 'team', n: 4, bidder: b, s: { ...steps[3], done: tp.needed ? tp.filled >= tp.needed : tp.people > 0,
-      summary: tp.needed ? `${tp.filled}/${tp.needed} posts filled` : `${tp.people} proposed` } },
-    { key: 'docs', n: 5, bidder: b, s: { ...steps[4], label: 'Documents', done: !!result,
-      summary: `${partsDone(parts)} of ${parts.length} done${result ? ` · ${b.status}` : ''}` } },
   ];
 }
 

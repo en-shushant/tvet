@@ -625,6 +625,8 @@ async function runMigrations() {
     `ALTER TABLE tender_requirement_docs ADD COLUMN IF NOT EXISTS file_id INTEGER REFERENCES files(id) ON DELETE CASCADE`,
     // Bid-wide documents belong to the tender itself, not to a checklist line.
     `ALTER TABLE tender_requirement_docs ALTER COLUMN requirement_id DROP NOT NULL`,
+    // How the document is used in the bid: 'print', 'check' (validity only) or 'skip'. NULL means the default for its type.
+    `ALTER TABLE tender_requirement_docs ADD COLUMN IF NOT EXISTS print_mode TEXT`,
     // The fiscal years this bid covers: experience letters, NSTB, tax and audit documents are limited to them.
     `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS bid_fiscal_years TEXT[] NOT NULL DEFAULT '{}'`,
     // NSTB letters are now picked by fiscal year: take the years from the results they were linked to.

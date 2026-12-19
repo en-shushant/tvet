@@ -78,7 +78,7 @@ const click = async (el) => { await act(async () => { el.click(); }); await flus
 const pill = (re) => [...container.querySelectorAll('.bs-step')].find(b => re.test(b.textContent));
 const openPart = async (re) => {
   if (!pill(re)) {
-    for (const st of [...container.querySelectorAll('.k-step')]) { await click(st); if (pill(re)) break; }
+    for (const st of [...container.querySelectorAll('.k-step')].slice(4)) { await click(st); if (pill(re)) break; }
   }
   return click(pill(re));
 };
@@ -99,7 +99,7 @@ describe('the list and its figures', () => {
 
 // Team and Documents are a bidder's own page, opened from the Bidders step.
 const openBidderDocs = async () => {
-  await click([...container.querySelectorAll('.tw-rail .tw-step')].find(b => /Bidders/.test(b.textContent)));
+  await click([...container.querySelectorAll('.k-stepper .k-step')].find(b => /Bidders/.test(b.textContent) && !/Print/.test(b.textContent)));
   await click([...container.querySelectorAll('.tw-bidder-head > *')].find(b => /Prepare bid →/.test(b.textContent)));
 };
 
@@ -109,9 +109,9 @@ describe('opening a tender', () => {
     await mount();
     await click(buttons('Open')[0]);
     expect(container.textContent).toContain('Skill training, Budhanilkantha');
-    expect(container.querySelector('.tw-rail')).not.toBeNull();
-    expect([...container.querySelectorAll('.tw-rail .tw-step-label')].map(e => e.textContent))
-      .toEqual(['Overview', 'Notice', 'Requirements', 'Bidders', 'Documents']);
+    expect(container.querySelector('.k-stepper')).not.toBeNull();
+    expect([...container.querySelectorAll('.k-stepper .k-step-label')].map(e => e.textContent))
+      .toEqual(['Basics', 'Requirements', 'Bidders', 'Documents', 'Team and CVs', 'Forms and letters', 'Print and submit']);
     assertNoConsoleErrors();
   });
 
@@ -119,30 +119,31 @@ describe('opening a tender', () => {
     await mount();
     await click(buttons('Open')[0]);
     expect(window.location.pathname).toMatch(/^\/tenders\/1-skill-training-budhanilkantha(\/[a-z]+)?$/);
-    const step = [...container.querySelectorAll('.tw-rail .tw-step')].find(e => !e.disabled && /Requirements/.test(e.textContent));
+    const step = [...container.querySelectorAll('.k-stepper .k-step')].find(e => !e.disabled && /Requirements/.test(e.textContent));
     await click(step);
     expect(window.location.pathname).toBe('/tenders/1-skill-training-budhanilkantha/requirements');
     await act(async () => { root.unmount(); });          // a reload: nothing held but the address
     await mount();
-    expect(container.querySelector('.tw-rail')).not.toBeNull();
+    expect(container.querySelector('.k-stepper')).not.toBeNull();
     expect(container.textContent).toContain('Skill training, Budhanilkantha');
   });
 
   it('opens every step without an error, and comes back to the list', async () => {
     await mount();
     await click(buttons('Open')[0]);
-    const labels = [...container.querySelectorAll('.tw-rail .tw-step')].map(e => e.textContent);
+    const labels = [...container.querySelectorAll('.k-stepper .k-step')].map(e => e.textContent);
     for (let i = 0; i < labels.length; i++) {
-      const step = [...container.querySelectorAll('.tw-rail .tw-step')][i];
+      const step = [...container.querySelectorAll('.k-stepper .k-step')][i];
       if (!step || step.disabled) continue;
       await click(step);
       expect(container.textContent.length).toBeGreaterThan(200);
-      // Team and Documents are a bidder's own page: no step rail there, and a way back to the tender.
-      if (!container.querySelector('.tw-rail')) {
+      // Team, forms and the print pack are a bidder's own page, with the same steps and a way back to the tender.
+      if (/\/bidders\//.test(window.location.pathname)) {
         expect(window.location.pathname).toMatch(/^\/tenders\/1-skill-training-budhanilkantha\/bidders\/wltti/);
+        expect(container.querySelector('.k-stepper')).not.toBeNull();
         await click(container.querySelector('.tw-back'));
-        expect(container.querySelector('.tw-rail')).not.toBeNull();
       }
+      expect(container.querySelector('.k-stepper')).not.toBeNull();
     }
     await click([...container.querySelectorAll('button')].find(b => /All tenders/.test(b.textContent)));
     expect(container.querySelector('.tw-kpis')).not.toBeNull();
@@ -162,11 +163,11 @@ describe('the summary above every step, and the saved EOI', () => {
     expect([...summary.querySelectorAll('.tw-tile-label')].map(e => e.textContent.replace(/^[a-z_0-9]+(?=[A-Z])/, '')))
       .toEqual(['Deadline', 'What it asks for', 'Bidders', 'Team', 'EOI document', 'Firm data']);
     await click(container.querySelector('.tw-summary-head .tw-link'));
-    const count = container.querySelectorAll('.tw-rail .tw-step').length;
+    const count = container.querySelectorAll('.k-stepper .k-step').length;
     for (let i = 0; i < count; i++) {
-      const step = [...container.querySelectorAll('.tw-rail .tw-step')][i];
+      const step = [...container.querySelectorAll('.k-stepper .k-step')][i];
       if (!step.disabled) await click(step);
-      if (container.querySelector('.tw-rail')) expect(container.querySelector('.tw-summary')).not.toBeNull();
+      if (!/\/bidders\//.test(window.location.pathname)) expect(container.querySelector('.tw-summary')).not.toBeNull();
       else await click(container.querySelector('.tw-back'));   // a bidder's own page: back to the tender
     }
     assertNoConsoleErrors();
@@ -206,9 +207,9 @@ describe('the summary above every step, and the saved EOI', () => {
       await click(buttons('Open')[0]);
       await openBidderDocs();
       expect(window.location.pathname).toMatch(/^\/tenders\/1-skill-training-budhanilkantha\/bidders\/wltti\/details/);
-      expect(container.querySelector('.tw-rail')).toBeNull();
+      expect(container.querySelector('.k-stepper')).not.toBeNull();
       expect(container.querySelector('.tw-title').textContent).toBe('WLTTI');
-      expect(container.querySelectorAll('.k-step')).toHaveLength(3);
+      expect(container.querySelectorAll('.k-step')).toHaveLength(7);
       expect(container.textContent).toContain('Generate all');
       await click(container.querySelector('.tw-back'));
       await click(container.querySelector('.tw-summary-head .tw-link'));   // away from the overview the summary is one line

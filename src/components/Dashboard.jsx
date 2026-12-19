@@ -9,7 +9,7 @@ import FirmGapsPanel from './FirmGapsPanel.jsx';
 import DashboardWork from './DashboardWork.jsx';
 import TodoList from './dashboard/TodoList.jsx';
 import FyRangeSelect from './ui/FyRangeSelect.jsx';
-import { useFyRange } from '../utils/fyRange.js';
+import { useFyRange, useDurationRange } from '../utils/fyRange.js';
 import { fileStatus, expiryText } from '../utils/fileStatus.js';
 import {
   PageHeader, KpiCard, InkCard, StatusBadge, EmptyState, Skeleton,
@@ -148,6 +148,8 @@ function Dashboard({ institutes, isEditor, onNavigate }) {
   const alertsRef = useRef(null);
 
   const { floor } = useFyRange();
+  const { band } = useDurationRange();
+  const minHours = band === 'all' ? 0 : parseInt(band, 10) || 0;
 
   useEffect(() => {
     api('GET', '/files/attention', null, session?.token).then(r => setFileDue(r.files || [])).catch(() => {});
@@ -160,10 +162,11 @@ function Dashboard({ institutes, isEditor, onNavigate }) {
   // Refetched when the fiscal-year window changes; the old figures stay on
   // screen until the new ones arrive rather than flashing back to skeletons.
   useEffect(() => {
-    const q = floor ? `?from=${encodeURIComponent(floor)}` : '';
+    const params = [floor && `from=${encodeURIComponent(floor)}`, minHours && `min_hours=${minHours}`].filter(Boolean);
+    const q = params.length ? `?${params.join('&')}` : '';
     setTotalsFailed(false);
     api('GET', `/dashboard/totals${q}`, null, session?.token).then(setTotals).catch(() => setTotalsFailed(true));
-  }, [floor]);
+  }, [floor, minHours]);
 
   const focusAlerts = useCallback((filter) => {
     setAlertFilter(prev => prev === filter ? null : filter);
@@ -191,6 +194,9 @@ function Dashboard({ institutes, isEditor, onNavigate }) {
   const visibleAlerts = alertsExpanded ? alerts : alerts.slice(0, 6);
   const attentionTotal = s.pending + s.missingTax + s.expiredAff + s.missingNSTB;
 
+  const filtered = !!floor || !!minHours;
+  const fresh = !!totals && (totals.from || '') === (floor || '') && (totals.minHours || 0) === minHours;
+  const scope = [floor && `FY ${floor} onwards`, minHours && `${minHours} h or more`].filter(Boolean).join(' · ');
   return (
     <div className="fade-in">
       <PageHeader
@@ -204,13 +210,13 @@ function Dashboard({ institutes, isEditor, onNavigate }) {
         canTenders={session?.role === 'superadmin' || (session?.canAccessTenders !== undefined ? !!session.canAccessTenders : !!session?.canAccessHr)} />
 
       {/* ── Registry figures, as one strip ── */}
-      <div style={{marginBottom:10}}><FyRangeSelect label="Figures for"/></div>
+      <div style={{marginBottom:10}}><FyRangeSelect label="Figures for" withDuration/></div>
       <section className="k-panel" style={{marginBottom:16}} aria-label="Registry figures">
         <div className="k-panel-body" style={{display:'flex', flexWrap:'wrap', gap:'14px 36px', padding:'14px 20px'}}>
           {[
             ['Institutes', alertable.length, `${s.active} active · ${s.pending} pending · ${s.expired} expired`, () => onNavigate('institutes')],
-            ['Trainees', fmt(floor && totals?.from === floor ? totals.trainees : s.trainees), floor ? `FY ${floor} onwards` : 'All years'],
-            ['Skill tests', fmt(floor && totals?.from === floor ? totals.stAppeared : s.stAppeared), floor ? `FY ${floor} onwards` : 'Candidates appeared'],
+            ['Trainees', fmt(filtered && fresh ? totals.trainees : s.trainees), scope || 'All years'],
+            ['Skill tests', fmt(filtered && fresh ? totals.stAppeared : s.stAppeared), scope || 'Candidates appeared'],
             ['Assignments', totals ? fmt(totals.assignments) : '—', totals ? `${totals.clients} clients` : ''],
             ['Districts', totals ? fmt(totals.districts) : '—', 'Districts reached'],
           ].map(([label, value, sub, onClick]) => (

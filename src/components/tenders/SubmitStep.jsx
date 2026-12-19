@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import PrintPack from './PrintPack.jsx';
 import Modal, { ErrorBanner } from '../ui/Modal.jsx';
 import { Btn, MdTextField, MdSelect, MdOption } from '../../md.jsx';
 import REPORT_CATALOG from '../../reports/catalog.js';
@@ -56,7 +57,7 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
                                      onPrepareReport, onMakeCVs, onSetBidderStatus, docs = [], onDownloadDoc, onRemoveDoc,
                                      onAdvance, onOpenStage, onSaveVariant, onReloadDocs, canWrite, footer, formsPack, history, onDownloadPack,
                                      activeBidder, setActiveBidder, part, setPart, forms = [], reqs = [], firmCheck,
-                                     view = null, gaps = [], onStep, onLettersPdf, onCombinedPdf, onCvsPdf, institutes = [], clients = [] }) {
+                                     view = null, gaps = [], onStep, onLettersPdf, onCombinedPdf, onCvsPdf, institutes = [], clients = [], printDocs = [] }) {
   // The report builder opens here, inside the tender, for one document of one bidder.
   const [building, setBuilding] = useState(null);
   const openBuilder = (t, kind, b, family) => setBuilding({ kind, bidder: b, family });
@@ -327,6 +328,7 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
                       </div>
                     : <p className="tw-hint" style={{ margin: '8px 0' }}>Nothing open: every switched-on form is approved and every mandatory item is met.</p>;
                 })()}
+                <PrintPack docs={printDocs} />
                 <div className="tw-doc">
                   <span className="tw-doc-name">Pack</span>
                   <span className="tw-doc-what">

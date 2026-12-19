@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { MdTextField, MdToggle } from '../md.jsx';
-import { coverThemeOf, coverSvg, COVER_LAYOUTS, COVER_PALETTES, COVER_FONTS } from '../reports/coverDesign.js';
+import { coverThemeOf, coverSvg, COVER_LAYOUTS, COVER_PALETTES, COVER_FONTS, COVER_ICONS, MODERN_LAYOUTS } from '../reports/coverDesign.js';
 import { coverModel, coverDocument } from '../reports/coverPage.js';
 import { GON_LOGO } from '../utils/api.js';
 
@@ -10,6 +10,24 @@ const SAMPLE = {
   submissionDate: '10 April 2026', submissionTime: '12:00',
   client: { fullName: 'National Youth Council', address: 'Sanothimi, Bhaktapur', gon: true, logo: GON_LOGO },
 };
+
+/** Shrinks a chosen photo to a small JPEG (the cover stores it inside the firm's style). */
+const shrinkPhoto = (file) => new Promise((resolve, reject) => {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    const k = Math.min(1, 640 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    let q = 0.72, out = c.toDataURL('image/jpeg', q);
+    while (out.length > 140000 && q > 0.3) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
+    out.length > 150000 ? reject(new Error('That photo is too detailed to store. Try a smaller one.')) : resolve(out);
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read that image.')); };
+  img.src = url;
+});
 
 const chip = (on) => ({
   cursor: 'pointer', background: 'var(--bg)', fontFamily: 'var(--font)', padding: 6, textAlign: 'center',
@@ -22,6 +40,7 @@ const chip = (on) => ({
  */
 export default function CoverStyleEditor({ institute, value, onChange }) {
   const style = value && typeof value === 'object' ? value : {};
+  const [photoErr, setPhotoErr] = useState('');
   const inst = useMemo(() => ({ ...institute, coverStyle: style }), [institute, style]);
   const theme = coverThemeOf(inst);
   const auto = coverThemeOf({ ...institute, coverStyle: null });
@@ -81,6 +100,25 @@ export default function CoverStyleEditor({ institute, value, onChange }) {
           ))}
         </div>
 
+        {MODERN_LAYOUTS.includes(theme.layout) && (
+          <>
+            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', letterSpacing: '.4px', margin: '14px 0 6px' }}>Photo and icon (modern designs)</div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <label style={{ ...chip(false), padding: '6px 12px', fontSize: 12 }}>
+                {style.image ? 'Change photo' : 'Add a photo'}
+                <input type="file" accept="image/png,image/jpeg" style={{ display: 'none' }} aria-label="Cover photo"
+                  onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { set({ image: await shrinkPhoto(f) }); setPhotoErr(''); } catch (x) { setPhotoErr(x.message); } }} />
+              </label>
+              {style.image && <button type="button" style={{ ...chip(false), padding: '6px 12px', fontSize: 12 }} onClick={() => set({ image: '' })}>Remove photo</button>}
+              <span style={{ width: 8 }} />
+              <button type="button" style={{ ...chip(!style.icon), padding: '6px 12px', fontSize: 12 }} aria-pressed={!style.icon} onClick={() => set({ icon: '' })}>No icon</button>
+              {COVER_ICONS.map(i => (
+                <button key={i.id} type="button" style={{ ...chip(style.icon === i.id), padding: '6px 12px', fontSize: 12 }} aria-pressed={style.icon === i.id} onClick={() => set({ icon: i.id })}>{i.label}</button>
+              ))}
+            </div>
+            {photoErr && <div role="alert" style={{ color: 'var(--error)', fontSize: 12, marginTop: 6 }}>{photoErr}</div>}
+          </>
+        )}
         <div style={{ marginTop: 14 }}>
           <MdTextField label="Tagline under the firm name (optional)" value={style.tagline || ''} onChange={e => set({ tagline: e.target.value })} />
         </div>

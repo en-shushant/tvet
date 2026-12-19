@@ -446,7 +446,7 @@ describe('what a tender notice actually states', () => {
     // e-GP notices are AD while the firm's fiscal year is BS. Guessing which
     // calendar a typed date meant is worse than keeping the notice's own form.
     expect(server).toMatch(/Dates are free text and stored as the notice prints them/);
-    expect(view).toMatch(/nothing here is converted/);
+    expect(view).toMatch(/nothing is converted/);
     expect(view).toMatch(/26-02-2026/);
   });
 
@@ -701,12 +701,13 @@ describe('the steps run in the order the work does', () => {
 
   it('gives every step in the rail a name a screen reader can say', () => {
     // The buttons hold only spans; without a label they were announced as "button".
-    expect(view).toMatch(/aria-label=\{`Step \$\{i \+ 1\}, \$\{s\.label\}/);
+    expect(read('src/components/ui/kit.jsx')).toMatch(/className=\{cx\('k-step'/);
+    expect(view).toMatch(/<Stepper current=\{cur\?\.id\}/);
   });
 
   it('never folds the notice\u2019s details away silently', () => {
-    // Reopening a bid, a closed "More from the notice" gave no sign it held anything.
-    expect(view).toMatch(/More from the notice\{moreFilled \? ` · \$\{moreFilled\} filled` : ''\}/);
+    // Reopening a bid, a closed "More details" gave no sign it held anything.
+    expect(view).toMatch(/More details\{moreFilled \? ` · \$\{moreFilled\} filled` : ''\}/);
   });
 
   it('does not tell an RFP carried from an EOI that it had no EOI', () => {

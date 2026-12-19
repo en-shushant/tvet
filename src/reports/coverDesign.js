@@ -26,6 +26,9 @@ export const COVER_LAYOUTS = [
   { id: 'wedge',    label: 'Modern: corner wedges' },
 ];
 /** The left-aligned family: a logo row on top, a large title, and a compact Submitted to / by block. */
+export const COVER_ICONS = [
+  { id: 'cap', label: 'Graduation cap' }, { id: 'gear', label: 'Gear' }, { id: 'book', label: 'Book' }, { id: 'people', label: 'People' },
+];
 export const MODERN_LAYOUTS = ['swoosh', 'navy', 'facets', 'wedge'];
 /** What a firm left on automatic is given: the first five only, so adding looks never changes a cover already in use. */
 const AUTO_LAYOUTS = COVER_LAYOUTS.slice(0, 5);
@@ -107,11 +110,45 @@ export function coverThemeOf(inst) {
     tint: mix(accent, '#FFFFFF', 0.86),
     frameLine: mix(bg, '#FFFFFF', 0.55),
     tab: ratio('#FFFFFF', bg) >= ratio('#111111', bg) ? mix(bg, '#000000', 0.4) : mix(bg, '#FFFFFF', 0.5),
+    image: /^data:image\/(jpeg|png);base64,/.test(s.image || '') ? s.image : '',
+    icon: COVER_ICONS.some(i => i.id === s.icon) ? s.icon : '',
     watermark: s.watermark !== false,
     tagline: String(s.tagline || '').trim(),
     branch: String(s.branch || '').trim(),
     auto: { layout: !s.layout, palette: !s.palette && !HEX.test(s.accent || ''), font: !s.font },
   };
+}
+
+const GLYPHS = {
+  cap: '<path d="M12 4L2 9l10 5 8-4v6h2V9L12 4zM6 13v4c0 1.5 3 3 6 3s6-1.5 6-3v-4l-6 3-6-3z"/>',
+  gear: '<circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="3.6" stroke-dasharray="3.4 3.4"/>',
+  book: '<path d="M3 5h8v14H3zM13 5h8v14h-8z"/>',
+  people: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-3.5 3-5 6-5s6 1.5 6 5zM15 14.5c3 0 6 1 6 4.5h-5z"/>',
+};
+// Where a photo sits in each modern design (the shape it fills) and where the icon badge goes.
+const PHOTO_AT = {
+  swoosh: { clip: 'M150 0C134 62 190 110 176 172C166 218 122 262 102 297H210V0Z', box: [100, 0, 110, 297], icon: [190, 36] },
+  navy: { clip: 'M210 150V297H44Z', box: [44, 150, 166, 147], icon: [186, 40] },
+  facets: { clip: 'M178 112L222 156L178 200L134 156Z', box: [134, 112, 88, 88], icon: [172, 56] },
+  wedge: { clip: 'M210 150V297H72Z', box: [72, 150, 138, 147], icon: [182, 90] },
+};
+
+/** An optional photo in the design's shape and a round icon badge, for the modern designs only. */
+function modernExtras(theme) {
+  const at = PHOTO_AT[theme.layout];
+  if (!at || (!theme.image && !theme.icon)) return '';
+  let out = '';
+  if (theme.image) {
+    const [x, y, w, h] = at.box;
+    out += `<clipPath id="cvphoto"><path d="${at.clip}"/></clipPath>
+      <image href="${theme.image}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice" clip-path="url(#cvphoto)"/>
+      <path d="${at.clip}" fill="${theme.accent}" opacity=".28"/>`;
+  }
+  if (theme.icon) {
+    const [cx, cy] = at.icon;
+    out += `<circle cx="${cx}" cy="${cy}" r="9.5" fill="#FFFFFF"/><g transform="translate(${cx - 6} ${cy - 6}) scale(.5)" fill="${theme.accent}" color="${theme.accent}">${GLYPHS[theme.icon]}</g>`;
+  }
+  return out;
 }
 
 /**
@@ -189,6 +226,7 @@ export function coverSvg(theme, watermarkSrc = '') {
     const lines = [0, 1, 2, 3, 4].map(i => `<path d="M-5 ${232 + i * 9}C40 ${210 + i * 9} 70 ${262 + i * 9} 120 ${238 + i * 9}S190 ${236 + i * 9} 215 ${250 + i * 9}" fill="none" stroke="${accent}" stroke-opacity=".13" stroke-width=".5"/>`).join('');
     body = `<rect width="210" height="297" fill="#fff"/>${lines}${wm}`;
   }
+  body += modernExtras(theme);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" preserveAspectRatio="none">${body}</svg>`;
 }
 

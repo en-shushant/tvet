@@ -54,8 +54,8 @@ export function submitProblems(forms = [], reqs = []) {
 }
 
 /** A plain-text cover note for the downloaded pack: where each form and checklist line stands. */
-export function packNote(tender, forms = [], reqs = [], files = []) {
-  const lines = [`${tender.title || 'Tender'}${tender.reference_no ? ` — ${tender.reference_no}` : ''}`, `${tender.stage || ''} pack`, '', 'Files', ...files.map(f => `  - ${f}`), '', 'Forms'];
+export function packNote(tender, forms = [], reqs = [], files = [], notPrinted = []) {
+  const lines = [`${tender.title || 'Tender'}${tender.reference_no ? ` — ${tender.reference_no}` : ''}`, `${tender.stage || ''} pack`, '', 'Files', ...files.map(f => `  - ${f}`), ...(notPrinted.length ? ['', 'Not in this pack', ...notPrinted.map(f => `  - ${f}`)] : []), '', 'Forms'];
   for (const f of forms) lines.push(`  ${(FORM_LABELS[f.form_key]?.name || f.form_key)}: ${f.enabled === false ? 'not asked for' : f.status}`);
   lines.push('', 'Checklist');
   if (!reqs.length) lines.push('  (none listed)');

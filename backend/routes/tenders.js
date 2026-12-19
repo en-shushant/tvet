@@ -1018,7 +1018,7 @@ async function plugin(fastify, opts) {
     return { firms, files, assignments, types };
   });
 
-  const DOC_SELECT = `SELECT d.id, d.requirement_id, d.source, d.letter_id, d.institute_id, d.field, d.page, d.label,
+  const DOC_SELECT = `SELECT d.id, d.requirement_id, d.source, d.letter_id, d.institute_id, d.field, d.page, d.label, d.print_mode,
       COALESCE(x.id, lf.id) AS file_id, COALESCE(x.file_name, l.file_name) AS file_name, COALESCE(x.file_size, l.file_size) AS file_size, COALESCE(x.type, l.kind) AS kind, COALESCE(x.expiry_date, lf.expiry_date) AS expiry_date, fi.acronym AS firm, COALESCE(x.fiscal_years, lf.fiscal_years) AS fiscal_years
     FROM tender_requirement_docs d
     LEFT JOIN files x ON x.id = d.file_id
@@ -1116,6 +1116,15 @@ async function plugin(fastify, opts) {
     }
     if (added) await logEvent(request.params.id, request.user.id, `${added} firm document${added === 1 ? '' : 's'} added to the bid`);
     return reply.code(201).send(await attachedDocs(request.params.id));
+  });
+
+  /** Whether a document goes into the printed bid, is only checked for validity, or is not printed. NULL restores the default. */
+  fastify.put('/:id/requirement-docs/:docId/print', { preHandler: requireWriter }, async (request, reply) => {
+    const mode = (request.body || {}).print_mode ?? null;
+    if (mode !== null && !['print', 'check', 'skip'].includes(mode)) return reply.code(400).send({ error: 'Unknown print mode' });
+    const { rowCount } = await pool.query('UPDATE tender_requirement_docs SET print_mode = $1 WHERE id = $2 AND tender_id = $3', [mode, request.params.docId, request.params.id]);
+    if (!rowCount) return reply.code(404).send({ error: 'Not found' });
+    return { print_mode: mode };
   });
 
   fastify.delete('/:id/requirement-docs/:docId', { preHandler: requireWriter }, async (request, reply) => {

@@ -79,12 +79,12 @@ export function bidderSteps(tender, bidder, docs = [], forms = []) {
   const docGaps = mine(stage) ? [] : [`The ${stage} is not built and saved`];
 
   const steps = [
+    { key: 'team', label: 'Team', gaps: teamGaps, summary: tp.needed ? `${tp.filled} of ${tp.needed} posts` : `${people} proposed` },
+    { key: 'cvs', label: 'CVs', gaps: cvGaps, summary: people ? `${Math.min(cvSaved, people)} of ${people} saved` : 'Nobody yet' },
     { key: 'details', label: 'Bid details', gaps: detailGaps, summary: detailGaps.length ? 'Who signs' : (firms.length > 1 ? 'Each firm signs' : set.signatory) },
     { key: 'cover', label: 'Cover page', optional: true, gaps: [], done: !!set.cover, summary: set.cover ? 'Chosen' : 'Optional' },
     { key: 'annex', label: 'Annex design', optional: true, gaps: [], done: !!bidder.separators?.theme, summary: bidder.separators?.theme ? 'Saved' : 'Optional' },
     { key: 'letters', label: 'Letters', gaps: letterGaps, summary: kinds.length || letterGaps.length ? `${kinds.length - kinds.filter(k => !set.letters?.[k]).length} of ${kinds.length} approved` : 'None asked for' },
-    { key: 'team', label: 'Team', gaps: teamGaps, summary: tp.needed ? `${tp.filled} of ${tp.needed} posts` : `${people} proposed` },
-    { key: 'cvs', label: 'CVs', gaps: cvGaps, summary: people ? `${Math.min(cvSaved, people)} of ${people} saved` : 'Nobody yet' },
     { key: 'doc', label: stage === 'RFP' ? 'RFP' : 'EOI', gaps: docGaps, summary: mine(stage) ? 'Saved' : 'Not built' },
   ];
   for (const s of steps) if (s.done === undefined) s.done = !s.gaps.length;

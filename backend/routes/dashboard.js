@@ -38,7 +38,12 @@ async function plugin(fastify, opts) {
     if (from && !/^\d{4}\/\d{2}$/.test(from)) {
       return reply.code(400).send({ error: 'from must look like 2078/79' });
     }
-    const fy = from ? ' AND a.fiscal_year >= $1' : '';
+    // Optional training-hours band: an assignment counts when any of its occupations runs at least this many hours.
+    const rawHours = String((request.query || {}).min_hours || '').trim();
+    if (rawHours && !/^\d{1,4}$/.test(rawHours)) return reply.code(400).send({ error: 'min_hours must be a whole number' });
+    const minHours = rawHours ? parseInt(rawHours, 10) : 0;
+    const hours = minHours ? ` AND EXISTS (SELECT 1 FROM assignment_occupations hx WHERE hx.assignment_id = a.id AND hx.duration_hours >= ${minHours})` : '';
+    const fy = (from ? ' AND a.fiscal_year >= $1' : '') + hours;
     const args = from ? [from] : [];
     const [assignments, clients, districts, byFy, sums, st] = await Promise.all([
       pool.query(`SELECT COUNT(*)::int AS n FROM assignments a WHERE 1=1${fy}${assignmentScope(request.user, 'a')}`, args),
@@ -77,12 +82,12 @@ async function plugin(fastify, opts) {
         WHERE COALESCE(i.is_shortlisting_only, false) = false${from ? ' AND n.fiscal_year >= $1' : ''}${instituteScope(request.user, 'i')}`, args),
     ]);
     return {
-      from,
+      from, minHours,
       assignments: assignments.rows[0].n,
       clients: clients.rows[0].n,
       districts: districts.rows[0].n,
       trainees: sums.rows[0].trainees,
-      stAppeared: st.rows[0].n,
+      stAppeared: minHours ? sums.rows[0].st_appeared : st.rows[0].n,
       byFy: byFy.rows,
     };
   });

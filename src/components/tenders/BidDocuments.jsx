@@ -5,6 +5,7 @@ import { StatusChip, Button } from '../ui/kit.jsx';
 import { fileStatus, endsBeforeDeadline } from '../../utils/fileStatus.js';
 import { FISCAL_YEARS } from '../../constants/data.js';
 import { inBidYears } from './checklistStatus.js';
+import PrintMark from './PrintMark.jsx';
 
 /** The firm documents a bid carries, in the order a notice usually asks for them. `kinds` are file types from the Files store. */
 export const BID_GROUPS = [
@@ -37,9 +38,10 @@ const docStatus = (d, deadline) => {
  * Firm documents for the bid as a whole: experience letters, NSTB, tax clearance, audit, CTEVT, registration, VAT and
  * anything else, picked from the bidding firms' Files. They are not tied to a checklist line.
  */
-export default function BidDocuments({ tenderId, token, canWrite, docs = [], deadline, onAttach, onRemoveDoc, years = [], onYears }) {
+export default function BidDocuments({ tenderId, token, canWrite, docs = [], deadline, onAttach, onRemoveDoc, years = [], onYears, onPrintMode }) {
   const [picking, setPicking] = useState(false);
   const [viewing, setViewing] = useState(null);
+  const [editYears, setEditYears] = useState(false);
   const groups = groupBidDocs(docs);
   const own = docs.filter(d => d.requirement_id == null);
   const options = [...new Set([...(FISCAL_YEARS || []), ...years])].sort().reverse().slice(0, 12);
@@ -59,14 +61,22 @@ export default function BidDocuments({ tenderId, token, canWrite, docs = [], dea
         {canWrite && <Button kind="secondary" size="sm" onClick={() => setPicking(true)}>Add from Files</Button>}
       </div>
       <div style={{ marginBottom: 10 }}>
-        <div style={{ fontWeight: 600, fontSize: 13 }}>Fiscal years for this bid <span className="tw-hint">Experience letters, NSTB letters, tax clearance and audit reports are limited to these years</span></div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
-          {options.map(y => (
-            <button key={y} type="button" disabled={!canWrite} aria-pressed={years.includes(y)} onClick={() => flip(y)}
-              style={{ padding: '3px 10px', borderRadius: 100, fontSize: 12, cursor: canWrite ? 'pointer' : 'default', border: '1px solid var(--border)', background: years.includes(y) ? 'var(--primary)' : 'var(--bg)', color: years.includes(y) ? '#fff' : 'var(--text)' }}>{y}</button>
-          ))}
+        <div style={{ fontSize: 13 }}>
+          <span style={{ fontWeight: 600 }}>Fiscal years for this bid:</span>{' '}
+          {years.length ? [...years].sort().join(', ') : 'every year'}
+          {canWrite && <button type="button" className="tw-link" style={{ marginLeft: 8 }} onClick={() => setEditYears(v => !v)}>{editYears ? 'Done' : 'Change'}</button>}
         </div>
-        {!years.length && <div className="tw-hint" style={{ marginTop: 6 }}>No years chosen: every year’s documents can be added.</div>}
+        {editYears && (
+          <>
+            <div className="tw-hint" style={{ marginTop: 4 }}>Experience letters, NSTB letters, tax clearance and audit reports are limited to these years.</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+              {options.map(y => (
+                <button key={y} type="button" disabled={!canWrite} aria-pressed={years.includes(y)} onClick={() => flip(y)}
+                  style={{ padding: '3px 10px', borderRadius: 100, fontSize: 12, cursor: canWrite ? 'pointer' : 'default', border: '1px solid var(--border)', background: years.includes(y) ? 'var(--primary)' : 'var(--bg)', color: years.includes(y) ? '#fff' : 'var(--text)' }}>{y}</button>
+              ))}
+            </div>
+          </>
+        )}
       </div>
       {!own.length ? (
         <p className="tw-hint" style={{ margin: 0 }}>Experience letters, NSTB letters, tax clearance, audit reports, CTEVT affiliation and renewal, firm registration and renewal, VAT and date extensions. Add them from the bidding firms’ Files.</p>
@@ -85,6 +95,7 @@ export default function BidDocuments({ tenderId, token, canWrite, docs = [], dea
                   </button>
                   {!inBidYears(d.kind, d.fiscal_years, years) && <span title="Outside the fiscal years chosen for this bid" style={{ color: 'var(--warning)', fontWeight: 700, fontSize: 11, whiteSpace: 'nowrap' }}>Outside years</span>}
                   {st && <StatusChip status={st} />}
+                  <PrintMark doc={d} canWrite={canWrite} onChange={onPrintMode} />
                   {canWrite && <button type="button" aria-label={`Remove ${d.label}`} onClick={() => onRemoveDoc(d.id)}
                     style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text3)', padding: '0 8px 0 2px', display: 'inline-flex' }}>
                     <span className="material-icons-round" style={{ fontSize: 14 }}>close</span></button>}

@@ -22,12 +22,12 @@ export const partFromSlug = (seg) => Object.keys(PART_URL).find(k => PART_URL[k]
  * /settings is Bid details, /documents[/<part>] is the step that part became, no step is the team.
  */
 export const BIDDER_STEPS = [
+  { key: 'team', slug: 'team', label: 'Team' },
+  { key: 'cvs', slug: 'cvs', label: 'CVs' },
   { key: 'details', slug: 'details', label: 'Bid details' },
   { key: 'cover', slug: 'cover-page', label: 'Cover page' },
   { key: 'annex', slug: 'annex', label: 'Annex design' },
   { key: 'letters', slug: 'letters', label: 'Letters' },
-  { key: 'team', slug: 'team', label: 'Team' },
-  { key: 'cvs', slug: 'cvs', label: 'CVs' },
   { key: 'doc', slug: 'eoi-rfp', label: 'EOI / RFP' },
   { key: 'review', slug: 'review', label: 'Review' },
   { key: 'submit', slug: 'submit', label: 'Download and submit' },

@@ -21,7 +21,8 @@ function DateHint({ value }) {
 /** What sits behind "More from the notice" — counted so a fold is never silent. */
 const MORE_FIELDS = ['project_name', 'office_address', 'funding_agency', 'method', 'published_date',
   'document_deadline', 'submission_portal', 'client_website', 'weight_qualification',
-  'weight_experience', 'weight_capacity', 'minimum_score', 'notes'];
+  'weight_experience', 'weight_capacity', 'minimum_score', 'notes',
+  'short_name', 'fy', 'client_address', 'client_phone', 'client_fax', 'client_email', 'letter_to_title', 'letter_to_office', 'cv_format'];
 
 /**
  * Step 1 — the notice.
@@ -63,10 +64,10 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
 
   return (
     <>
-      <h2 className="tw-panel-title">The notice</h2>
+      <h2 className="tw-panel-title">The basics</h2>
       <p className="tw-panel-lede">
-        Who is asking, for what, and by when. Copy it as the notice prints it — an e-GP notice is in AD
-        while your fiscal year is BS, and nothing here is converted.
+        Who is asking, for what, and by when. Copy dates as the notice prints them; nothing is converted.
+        Everything else is under “More details”.
       </p>
       <ErrorBanner msg={err} onDismiss={() => setErr('')} />
 
@@ -75,15 +76,6 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
         <MdTextField label="Title of the assignment *" value={form.title}
           onChange={e => set('title', e.target.value)}
           placeholder="e.g. Skill Development Training in Assistant Tailor Occupation" />
-      </div>
-
-      <div className="form-group">
-        <MdTextField label="Short name for the web address" value={form.short_name || ''} maxLength={40}
-          onChange={e => set('short_name', e.target.value)}
-          placeholder="e.g. Assistant Tailor, Budhanilkantha" />
-        <div className="tw-hint" style={{ marginTop: 10 }}>
-          Address: {tenderPath({ id: form.id || 'N', short_name: form.short_name, title: form.title })}/notice (empty = from the title)
-        </div>
       </div>
 
       <div className="tw-grid-2">
@@ -124,12 +116,6 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
           <MdTextField label="Deadline time" value={form.submission_time || ''}
             onChange={e => set('submission_time', e.target.value)} placeholder="e.g. 12:00" />
         </div>
-        <div className="form-group">
-          <MdSelect label="Your fiscal year" value={form.fy || ''} onChange={e => set('fy', e.target.value)}>
-            <MdOption value="">— Not set —</MdOption>
-            {FISCAL_YEARS.map(f => <MdOption key={f} value={f}>{f}</MdOption>)}
-          </MdSelect>
-        </div>
       </div>
 
       <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
@@ -151,6 +137,28 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
         </span>
       </div>
 
+      <details className="tw-more">
+        {/* Folded to keep the first screen short, but never silently: saying
+            how many are filled tells someone reopening a bid that there is
+            something in here worth checking. */}
+        <summary>More details{moreFilled ? ` · ${moreFilled} filled` : ''}</summary>
+      <div className="form-group">
+        <MdTextField label="Short name for the web address" value={form.short_name || ''} maxLength={40}
+          onChange={e => set('short_name', e.target.value)}
+          placeholder="e.g. Assistant Tailor, Budhanilkantha" />
+        <div className="tw-hint" style={{ marginTop: 10 }}>
+          Address: {tenderPath({ id: form.id || 'N', short_name: form.short_name, title: form.title })}/notice (empty = from the title)
+        </div>
+      </div>
+
+      <div className="tw-grid-2">
+        <div className="form-group">
+          <MdSelect label="Your fiscal year" value={form.fy || ''} onChange={e => set('fy', e.target.value)}>
+            <MdOption value="">— Not set —</MdOption>
+            {FISCAL_YEARS.map(f => <MdOption key={f} value={f}>{f}</MdOption>)}
+          </MdSelect>
+        </div>
+      </div>
       <div className="form-group">
         <div className="tw-section-head"><h3 className="tw-section-title">Client’s address and contacts</h3></div>
         <div className="tw-grid-2">
@@ -187,11 +195,6 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
         </div>
       </div>
 
-      <details className="tw-more">
-        {/* Folded to keep the first screen short, but never silently: saying
-            how many are filled tells someone reopening a bid that there is
-            something in here worth checking. */}
-        <summary>More from the notice{moreFilled ? ` · ${moreFilled} filled` : ''}</summary>
         <div className="form-group">
           <MdTextField label="Project name" value={form.project_name || ''}
             onChange={e => set('project_name', e.target.value)}

@@ -39,3 +39,17 @@ describe('training duration minimum', () => {
     expect(inDuration({ occupations: [{ duration: '' }] }, '160')).toBe(false);
   });
 });
+
+import { readFileSync } from 'fs';
+describe('the dashboard training-hours filter', () => {
+  const route = readFileSync('backend/routes/dashboard.js', 'utf8');
+  const view = readFileSync('src/components/Dashboard.jsx', 'utf8');
+  it('is validated as a whole number and counts an assignment when any occupation runs that long', () => {
+    expect(route).toMatch(/min_hours must be a whole number/);
+    expect(route).toMatch(/hx\.duration_hours >= \$\{minHours\}/);
+  });
+  it('is sent from the dashboard with the year window', () => {
+    expect(view).toMatch(/min_hours=\$\{minHours\}/);
+    expect(view).toMatch(/<FyRangeSelect label="Figures for" withDuration\/>/);
+  });
+});

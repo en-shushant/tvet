@@ -9,7 +9,7 @@ const keys = (s) => s.map(x => x.key);
 
 describe('the steps of a bidder\'s page', () => {
   it('runs in the order the work is done', () => {
-    expect(keys(bidderSteps(tender(), bidder()))).toEqual(['details', 'cover', 'annex', 'letters', 'team', 'cvs', 'doc', 'review', 'submit']);
+    expect(keys(bidderSteps(tender(), bidder()))).toEqual(['team', 'cvs', 'details', 'cover', 'annex', 'letters', 'doc', 'review', 'submit']);
   });
   it('asks for the signatory of a single firm but not of a joint venture', () => {
     expect(bidderSteps(tender(), bidder()).gaps.some(g => g.step === 'details')).toBe(true);

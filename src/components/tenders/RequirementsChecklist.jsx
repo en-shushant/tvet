@@ -6,6 +6,7 @@ import { FileViewer } from '../ui/FileViewer.jsx';
 import { fileStatus, endsBeforeDeadline, expiryText } from '../../utils/fileStatus.js';
 import { StatusChip } from '../ui/kit.jsx';
 import { lineStatus } from './checklistStatus.js';
+import PrintMark from './PrintMark.jsx';
 
 /** A warning for an attached document that has ended, or ends before the notice's deadline. */
 const expiryWarning = (d, deadline) => {
@@ -20,7 +21,7 @@ const expiryWarning = (d, deadline) => {
  * What the notice requires, one line each, and what answers it. A mandatory
  * line that is not met shows on the tender's summary.
  */
-export default function RequirementsChecklist({ reqs, canWrite, onAdd, onUpdate, onRemove, templates = [], onSaveTemplate, onApplyTemplate, tenderId, token, docs = [], deadline, onAttach, onRemoveDoc }) {
+export default function RequirementsChecklist({ reqs, canWrite, onAdd, onUpdate, onRemove, templates = [], onSaveTemplate, onApplyTemplate, tenderId, token, docs = [], deadline, onAttach, onRemoveDoc, onPrintMode }) {
   const [picking, setPicking] = useState(null);   // the requirement being answered
   const [viewing, setViewing] = useState(null);   // { files, start }
   const docUrl = (d, download) => `/api/tenders/${tenderId}/requirement-docs/${d.id}/file${download ? '?download=1' : ''}`;
@@ -92,6 +93,7 @@ export default function RequirementsChecklist({ reqs, canWrite, onAdd, onUpdate,
                       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.label}</span>
                       {(() => { const w = expiryWarning(d, deadline); return w ? <span title={w.title} style={{ color: w.tone, fontWeight: 700, fontSize: 11, whiteSpace: 'nowrap' }}>· {w.text}</span> : null; })()}
                     </button>
+                    <PrintMark doc={d} canWrite={canWrite} onChange={onPrintMode} />
                     {canWrite && <button type="button" aria-label={`Detach ${d.label}`} onClick={() => onRemoveDoc(d.id)}
                       style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text3)', padding: '0 8px 0 2px', display: 'inline-flex' }}>
                       <span className="material-icons-round" style={{ fontSize: 14 }}>close</span></button>}

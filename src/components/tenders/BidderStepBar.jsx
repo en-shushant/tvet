@@ -2,9 +2,9 @@ import { Stepper } from '../ui/kit.jsx';
 
 /** The nine steps of a bidder's page, in three stages the way people think of the work. */
 export const BIDDER_STAGES = [
-  { id: 'details', label: 'Bid details', keys: ['details', 'cover', 'annex'] },
-  { id: 'letters', label: 'Letters and CVs', keys: ['letters', 'team', 'cvs', 'doc'] },
-  { id: 'review', label: 'Review and download', keys: ['review', 'submit'] },
+  { id: 'team', label: 'Team and CVs', keys: ['team', 'cvs'] },
+  { id: 'forms', label: 'Forms and letters', keys: ['details', 'cover', 'annex', 'letters', 'doc'] },
+  { id: 'review', label: 'Print and submit', keys: ['review', 'submit'] },
 ];
 
 /**
@@ -29,13 +29,13 @@ export function groupBidderSteps(steps, current) {
 }
 
 /** Stage bar on top; inside the open stage, its own steps as small pills. */
-export default function BidderStepBar({ steps, current, onStep }) {
+export default function BidderStepBar({ steps, current, onStep, pillsOnly = false }) {
   const stages = groupBidderSteps(steps, current);
   const open = stages.find(g => g.current) || stages[0];
   return (
     <div style={{ marginBottom: 14 }}>
-      <Stepper current={open.id} onStep={(id) => { const g = stages.find(x => x.id === id); if (g?.target) onStep(g.target); }}
-        steps={stages.map(g => ({ id: g.id, label: g.label, sum: g.sum, done: g.done, disabled: g.locked }))} />
+      {!pillsOnly && <Stepper current={open.id} onStep={(id) => { const g = stages.find(x => x.id === id); if (g?.target) onStep(g.target); }}
+        steps={stages.map(g => ({ id: g.id, label: g.label, sum: g.sum, done: g.done, disabled: g.locked }))} />}
       {open.steps.length > 1 && (
         <ol className="bs-bar" aria-label={`${open.label}: steps`} style={{ marginBottom: 0 }}>
           {open.steps.map((x, i) => (
