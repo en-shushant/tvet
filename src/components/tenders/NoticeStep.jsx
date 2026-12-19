@@ -57,7 +57,7 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
     if (!form.title.trim()) return setErr('Give the tender a title — it is how the bid is found later.');
     setErr(''); setSaving(true);
     try { await onSave(form); }
-    catch (e) { setErr(e.message || 'Could not save the notice.'); }
+    catch (e) { setErr(`${e.message || 'Could not save the notice.'} Your changes are kept on this page. Check your connection and press Save again.`); }
     finally { setSaving(false); }
   };
 
