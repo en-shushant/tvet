@@ -14,6 +14,7 @@ import { buildPackZip } from './packZip.js';
 import { letterPrintHTML, printDocument, fitSections, paginatePreview } from '../../utils/eoiLettersPrint.js';
 import { openPendingWindow, showHtml, printWhenReady } from '../../utils/safeWindow.js';
 import { toast } from '../ui/Feedback.jsx';
+import AdDateBox from '../ui/AdDateBox.jsx';
 
 /**
  * The POA, declarations and ethics letters for each bidder: worded from the notice and
@@ -152,7 +153,7 @@ export default function EoiLetters({ tender, bidders, forms, token, canWrite }) 
             <button type="button" aria-pressed={!dateBS} onClick={() => setDateBS(false)}>AD</button>
             <button type="button" aria-pressed={dateBS} onClick={() => setDateBS(true)}>BS</button>
           </span>
-          {dateBS ? <BsPicker value={date} onChange={setDate} /> : <input type="date" className="tw-in" style={{ width: 'auto' }} value={date} onChange={e => setDate(e.target.value)} aria-label="Letter date" />}
+          {dateBS ? <BsPicker value={date} onChange={setDate} /> : <AdDateBox ariaLabel="Letter date" value={date} onChange={setDate} />}
         </span>
         <label className="tw-hint" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={withSign} onChange={e => setWithSign(e.target.checked)} aria-label="Include signature" /> Signature</label>
         <label className="tw-hint" style={{ display: 'flex', gap: 6, alignItems: 'center' }} title="Show {who}, {tender}, {notice}, {attorney} and {grantors} in the preview instead of their values. Typing one in the wording fills it in."><input type="checkbox" checked={showFields} onChange={e => setShowFields(e.target.checked)} aria-label="Show fields" /> Show fields</label>
@@ -297,7 +298,7 @@ function LetterDetails({ t, setT, tender, kind, firms, date, dateBS, disabled })
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
           <span className="lt-label">Date of this letter</span>
           {dateBS ? <BsPicker value={shownDate} onChange={v => setT({ date: v })} />
-            : <input type="date" className="tw-in" value={shownDate || ''} disabled={disabled} onChange={e => setT({ date: e.target.value })} aria-label="Date of this letter" />}
+            : <AdDateBox ariaLabel="Date of this letter" value={shownDate || ''} disabled={disabled} onChange={v => setT({ date: v })} />}
           {t.date && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setT({ date: '' })}>Use the common date</button>}
         </div>
         {signers.map((s, i) => (

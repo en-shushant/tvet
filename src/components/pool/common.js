@@ -99,72 +99,8 @@ export const DEFAULT_LANGUAGES = () => [
   { language: 'English', speaking: 'Good', reading: 'Good', writing: 'Good' },
 ];
 
-/**
- * A BS date as it is typed: digits only, slashes put in for you.
- * "20580911" and "2058/9/11" both become "2058/09/11" once complete.
- */
-export function maskBsDate(raw) {
-  const v = String(raw || '');
-  // A complete date with single-digit parts is padded rather than re-read.
-  const parts = v.split('/');
-  if (parts.length === 3 && parts[0].length === 4 && parts[1] && parts[2] && parts.every(p => /^\d+$/.test(p))) {
-    return `${parts[0]}/${parts[1].padStart(2, '0').slice(-2)}/${parts[2].padStart(2, '0').slice(-2)}`;
-  }
-  const d = v.replace(/\D/g, '').slice(0, 8);
-  if (d.length <= 4) return d;
-  if (d.length <= 6) return `${d.slice(0, 4)}/${d.slice(4)}`;
-  return `${d.slice(0, 4)}/${d.slice(4, 6)}/${d.slice(6)}`;
-}
-
-/**
- * Typing an English (A.D.) date as YYYY-MM-DD, one key at a time. Digits alone are enough: 20240205 becomes
- * 2024-02-05, the hyphens going in as the year and month fill up. A separator typed by hand (2024-2-5, 2024/2/5)
- * closes the part before it, so a single-digit month or day is left as typed until normaliseAdDate pads it on
- * leaving the field. The field's own text is fed back in on every key, so this reads parts, not hyphens.
- */
-export function maskAdDate(raw) {
-  const max = [4, 2, 2];
-  const parts = [''];
-  for (const ch of String(raw || '')) {
-    const i = parts.length - 1;
-    if (/\d/.test(ch)) {
-      if (parts[i].length < max[i]) parts[i] += ch;
-      else if (i < 2) parts.push(ch);              // the part is full: this digit starts the next one
-    } else if (/[-/.\s]/.test(ch) && parts[i] !== '' && i < 2) {
-      parts.push('');                               // a typed separator closes the part before it
-    }
-  }
-  // A separator typed after a short part ("2019-1-") stays, so the next digit starts the next part; after a full
-  // part the hyphen would go in by itself, so it is dropped.
-  const last = parts.length - 1;
-  const keepTrailing = parts[last] === '' && last > 0 && parts[last - 1].length < max[last - 1];
-  return (keepTrailing ? parts : parts.filter(p => p !== '')).join('-');
-}
-
-/** "2024-2-5" → "2024-02-05" (year first only; anything else is returned as it is). */
-export function normaliseAdDate(v) {
-  const parts = String(v || '').split('-');
-  if (parts.length === 3 && parts[0].length === 4 && parts.every(p => /^\d+$/.test(p)) && parts[1].length <= 2 && parts[2].length <= 2) {
-    return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
-  }
-  return v;
-}
-
-/** A real calendar day: 2024-02-30 is not one, though Date.parse is lenient about it. */
-export function isRealAdDate(v) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v || ''))) return false;
-  const [y, m, d] = v.split('-').map(Number);
-  const t = new Date(Date.UTC(y, m - 1, d));
-  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
-}
-
-/** Whether a BS date string is complete and plausible: YYYY/MM/DD, month 1–12, day 1–32. */
-export function isBsDate(v) {
-  const m = /^(\d{4})\/(\d{2})\/(\d{2})$/.exec(String(v || ''));
-  if (!m) return false;
-  const mo = +m[2], d = +m[3];
-  return mo >= 1 && mo <= 12 && d >= 1 && d <= 32;
-}
+import { isBsDate, isRealAdDate } from '../../utils/dateInput.js';
+export { maskBsDate, maskAdDate, normaliseAdDate, isRealAdDate, isBsDate } from '../../utils/dateInput.js';
 
 /**
  * Days from start to end, inclusive — or null when it cannot be known.

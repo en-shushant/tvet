@@ -7,11 +7,23 @@ import { FISCAL_YEARS, NSTB_LEVELS, OCCUPATIONS } from '../constants/data.js';
 import { Btn, MdTextField, MdSelect, MdOption } from '../md.jsx';
 import { fyToAD } from '../utils/format.js';
 import Select from './ui/Select.jsx';
+import { bsDateField, firstDateError, countProblem } from '../utils/dateInput.js';
 
 
 // ─── NSTB FORM ───────────────────────────────────────────────────────────────
 
 const EMPTY_OCC_ROW = () => ({ _id: Date.now() + Math.random(), occupation:'', level:'Level 1', applied:'', appeared:'', pass:'' });
+
+/** The counts of one row make sense: whole numbers, and pass <= appeared <= applied. */
+function countsProblem(r, who) {
+  const pre = who ? `${who}: ` : '';
+  const bad = countProblem('Applied', r.applied) || countProblem('Appeared', r.appeared) || countProblem('Passed', r.pass);
+  if (bad) return pre + bad;
+  const a = Number(r.applied), p = Number(r.appeared), q = Number(r.pass);
+  if (r.appeared !== '' && r.applied !== '' && p > a) return `${pre}more candidates appeared (${p}) than applied (${a}).`;
+  if (r.pass !== '' && r.appeared !== '' && q > p) return `${pre}more candidates passed (${q}) than appeared (${p}).`;
+  return '';
+}
 
 // Edit modal — single record, keep as modal
 function NSTBEditModal({record, onSave, onClose}) {
@@ -23,6 +35,8 @@ function NSTBEditModal({record, onSave, onClose}) {
   const setR = (k,v) => { markDirty(); setRow(r=>({...r,[k]:v})); };
   const handleSave = async () => {
     if (!row.occupation.trim()) { setErr('Occupation is required.'); return; }
+    const bad = firstDateError([['Letter date', shared.letterDate]]) || countsProblem(row);
+    if (bad) { setErr(bad); return; }
     setErr('');
     try { markClean(); await onSave({ ...record, ...shared, ...row }); }
     catch(e) { markDirty(); setErr(e.message || 'Failed to save'); }
@@ -40,7 +54,7 @@ function NSTBEditModal({record, onSave, onClose}) {
           <MdTextField label="Letter no." value={shared.letterNo} onChange={e=>setS('letterNo',e.target.value)}/>
         </div>
         <div className="form-group">
-          <MdTextField label="Letter date" value={shared.letterDate} onChange={e=>setS('letterDate',e.target.value)} placeholder="YYYY/MM/DD"/>
+          <MdTextField label="Letter date" {...bsDateField(shared.letterDate, v=>setS('letterDate',v))}/>
         </div>
       </div>
       <div className="form-row form-row-2" style={{marginBottom:16}}>
@@ -65,15 +79,15 @@ function NSTBEditModal({record, onSave, onClose}) {
           </MdSelect>
         </div>
         <div className="form-group" style={{marginBottom:0}}>
-          <MdTextField type="number" label="Applied" value={row.applied}
+          <MdTextField type="number" min="0" step="1" label="Applied" value={row.applied}
             onChange={e=>setR('applied',e.target.value===''?'':parseInt(e.target.value))}/>
         </div>
         <div className="form-group" style={{marginBottom:0}}>
-          <MdTextField type="number" label="Appeared" value={row.appeared}
+          <MdTextField type="number" min="0" step="1" label="Appeared" value={row.appeared}
             onChange={e=>setR('appeared',e.target.value===''?'':parseInt(e.target.value))}/>
         </div>
         <div className="form-group" style={{marginBottom:0}}>
-          <MdTextField type="number" label="Pass" value={row.pass}
+          <MdTextField type="number" min="0" step="1" label="Pass" value={row.pass}
             onChange={e=>setR('pass',e.target.value===''?'':parseInt(e.target.value))}/>
         </div>
       </div>
@@ -96,6 +110,8 @@ function NSTBBulkPage({instituteName, onSave, onBack}) {
   const handleSave = async () => {
     const valid = rows.filter(r => r.occupation.trim());
     if (!valid.length) { setErr('Fill at least one occupation name.'); return; }
+    const bad = firstDateError([['Letter date', shared.letterDate]]) || valid.map(r => countsProblem(r, r.occupation)).find(Boolean);
+    if (bad) { setErr(bad); return; }
     setSaving(true); setErr('');
     try { await onSave(valid.map(row => ({ ...shared, ...row }))); }
     catch(e) { setErr(e.message || 'Failed to save'); }
@@ -133,7 +149,7 @@ function NSTBBulkPage({instituteName, onSave, onBack}) {
             <MdTextField label="Letter no." value={shared.letterNo} onChange={e=>setS('letterNo',e.target.value)} placeholder="Patra Sankhya"/>
           </div>
           <div className="form-group" style={{marginBottom:0}}>
-            <MdTextField label="Letter date" value={shared.letterDate} onChange={e=>setS('letterDate',e.target.value)} placeholder="YYYY/MM/DD"/>
+            <MdTextField label="Letter date" {...bsDateField(shared.letterDate, v=>setS('letterDate',v))}/>
           </div>
         </div>
         <div className="form-row form-row-2">
@@ -179,9 +195,9 @@ function NSTBBulkPage({instituteName, onSave, onBack}) {
                       {NSTB_LEVELS.map(l=><option key={l}>{l}</option>)}
                     </Select>
                   </td>
-                  <td style={tdS}><input aria-label="Applied" type="number" value={row.applied} onChange={e=>setOcc(row._id,'applied',e.target.value===''?'':parseInt(e.target.value))} style={{fontSize:12, width:'100%'}}/></td>
-                  <td style={tdS}><input aria-label="Appeared" type="number" value={row.appeared} onChange={e=>setOcc(row._id,'appeared',e.target.value===''?'':parseInt(e.target.value))} style={{fontSize:12, width:'100%'}}/></td>
-                  <td style={tdS}><input aria-label="Passed" type="number" value={row.pass} onChange={e=>setOcc(row._id,'pass',e.target.value===''?'':parseInt(e.target.value))} style={{fontSize:12, width:'100%'}}/></td>
+                  <td style={tdS}><input aria-label="Applied" type="number" min="0" step="1" value={row.applied} onChange={e=>setOcc(row._id,'applied',e.target.value===''?'':parseInt(e.target.value))} style={{fontSize:12, width:'100%'}}/></td>
+                  <td style={tdS}><input aria-label="Appeared" type="number" min="0" step="1" value={row.appeared} onChange={e=>setOcc(row._id,'appeared',e.target.value===''?'':parseInt(e.target.value))} style={{fontSize:12, width:'100%'}}/></td>
+                  <td style={tdS}><input aria-label="Passed" type="number" min="0" step="1" value={row.pass} onChange={e=>setOcc(row._id,'pass',e.target.value===''?'':parseInt(e.target.value))} style={{fontSize:12, width:'100%'}}/></td>
                   <td style={{...tdS, textAlign:'center', fontWeight:600, color: passRate>70?'var(--green)':passRate>50?'var(--accent)':'var(--red)'}}>
                     {passRate ? passRate+'%' : '—'}
                   </td>

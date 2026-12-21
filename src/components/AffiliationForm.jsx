@@ -6,6 +6,7 @@ import SearchableSelect from './ui/SearchableSelect.jsx';
 import { AFFILIATION_TYPES, OCCUPATIONS } from '../constants/data.js';
 import { Btn, MdTextField, MdSelect, MdOption } from '../md.jsx';
 import { uid } from '../utils/format.js';
+import { bsDateField, firstDateError, rangeOrderError } from '../utils/dateInput.js';
 
 
 function AffiliationForm({record, onSave, onClose}) {
@@ -21,12 +22,22 @@ function AffiliationForm({record, onSave, onClose}) {
   const setProg = (i,k,v) => set('programs', form.programs.map((p,idx)=>idx===i?{...p,[k]:v}:p));
   const removeProg = (i) => set('programs', form.programs.filter((_,idx)=>idx!==i));
 
+  const save = async () => {
+    const bad = firstDateError([['Affiliation date', form.affiliationDate, 'bs', true], ['Expiry date', form.expiryDate]])
+      || rangeOrderError('the affiliation date', form.affiliationDate, 'The expiry date', form.expiryDate);
+    if (bad) { setErr(bad); return; }
+    const yrs = Number(form.validityYears);
+    if (form.validityYears !== '' && (!Number.isInteger(yrs) || yrs < 1 || yrs > 50)) { setErr('Validity must be a whole number of years, from 1 to 50.'); return; }
+    setErr('');
+    try { markClean(); await onSave(form); } catch (e) { markDirty(); setErr(e.message || 'Failed to save'); }
+  };
+
   return (
     <>{UnsavedModal}
     <Modal title={record ? 'Edit Affiliation' : 'Add Affiliation'} onClose={handleClose} guard={false} size="lg"
       footer={<>
         <Btn className="btn btn-secondary" onClick={handleClose}>Cancel</Btn>
-        <Btn className="btn btn-primary" onClick={async()=>{setErr('');try{markClean();await onSave(form);}catch(e){markDirty();setErr(e.message||'Failed to save');}}}>Save affiliation</Btn>
+        <Btn className="btn btn-primary" onClick={save}>Save affiliation</Btn>
       </>}>
       <ErrorBanner msg={err} onDismiss={()=>setErr('')}/>
       <div className="form-row form-row-3">
@@ -35,8 +46,7 @@ function AffiliationForm({record, onSave, onClose}) {
             onChange={e=>set('chalaniNo',e.target.value)} placeholder="e.g. 3496"/>
         </div>
         <div className="form-group">
-          <MdTextField label="Affiliation date *" value={form.affiliationDate}
-            onChange={e=>set('affiliationDate',e.target.value)} placeholder="YYYY/MM/DD"/>
+          <MdTextField label="Affiliation date *" {...bsDateField(form.affiliationDate, v=>set('affiliationDate',v))}/>
         </div>
       </div>
       <div className="form-row form-row-3">
@@ -47,11 +57,10 @@ function AffiliationForm({record, onSave, onClose}) {
         </div>
         <div className="form-group">
           <MdTextField type="number" label="Validity (years)" value={form.validityYears}
-            onChange={e=>set('validityYears',parseInt(e.target.value))}/>
+            min="1" max="50" step="1" onChange={e=>set('validityYears',e.target.value===''?'':parseInt(e.target.value))}/>
         </div>
         <div className="form-group">
-          <MdTextField label="Expiry date" value={form.expiryDate}
-            onChange={e=>set('expiryDate',e.target.value)} placeholder="YYYY/MM/DD"/>
+          <MdTextField label="Expiry date" {...bsDateField(form.expiryDate, v=>set('expiryDate',v))}/>
         </div>
       </div>
       <div className="form-row form-row-2">

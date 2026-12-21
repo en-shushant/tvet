@@ -13,6 +13,11 @@ import { api } from '../../utils/api.js';
 import { getCurrentFY } from '../../constants/data.js';
 import { openShortlistLetter } from '../../utils/neaLetter.js';
 import { parseDocUrls, FYS, ACCEPT, uploadToR2 } from './common.jsx';
+import { adDateField, firstDateError, rangeOrderError } from '../../utils/dateInput.js';
+
+/** Shortlist date and validity read right, and in order. */
+const listDatesBad = (f) => firstDateError([['Shortlist date', f.list_date, 'ad', true], ['Valid until', f.valid_until, 'ad']])
+  || rangeOrderError('the shortlist date', f.list_date, 'The valid-until date', f.valid_until);
 import { safeHref } from '../../utils/safeWindow.js';
 import NepaliInput from '../ui/NepaliInput.jsx';
 import { useBackClose } from '../../utils/backClose.js';
@@ -97,7 +102,7 @@ export function StandingListModal({ list, onSave, onClose, saving }) {
     remarks:     list?.remarks || '',
   }));
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
-  const valid = !!f.client_name_manual.trim();
+  const valid = !!f.client_name_manual.trim() && !listDatesBad(f);
 
   // Build the live letter-address preview
   const addrLine1 = `श्री ${f.addressee.trim() || 'कार्यालय प्रमुख'} ज्यू,`;
@@ -179,10 +184,10 @@ export function StandingListModal({ list, onSave, onClose, saving }) {
         </div>
         <div className="form-row form-row-2">
           <div className="form-group">
-            <MdTextField type="date" label="Shortlist date" value={f.list_date} onChange={e=>set('list_date', e.target.value)}/>
+            <MdTextField label="Shortlist date" {...adDateField(f.list_date, v=>set('list_date', v))}/>
           </div>
           <div className="form-group">
-            <MdTextField type="date" label="Valid until (optional)" value={f.valid_until} onChange={e=>set('valid_until', e.target.value)}/>
+            <MdTextField label="Valid until (optional)" {...adDateField(f.valid_until, v=>set('valid_until', v))}/>
           </div>
         </div>
         <div className="form-group">
@@ -209,7 +214,7 @@ export function CopyListModal({ list, firms = [], onSave, onClose, saving }) {
   const [picked, setPicked] = useState(() => new Set(firms.map(x => x.institute_id)));
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
   const toggle = (id) => setPicked(p => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const valid = !!f.client_name_manual.trim();
+  const valid = !!f.client_name_manual.trim() && !listDatesBad(f);
   return (
     <Modal title="Copy shortlist to another organization" onClose={onClose} footer={<>
       <Btn className="btn btn-secondary" onClick={onClose}>Cancel</Btn>
@@ -252,11 +257,11 @@ export function CopyListModal({ list, firms = [], onSave, onClose, saving }) {
             </MdSelect>
           </div>
           <div className="form-group">
-            <MdTextField type="date" label="Shortlist date" value={f.list_date} onChange={e => set('list_date', e.target.value)} />
+            <MdTextField label="Shortlist date" {...adDateField(f.list_date, v => set('list_date', v))} />
           </div>
         </div>
         <div className="form-group">
-          <MdTextField type="date" label="Valid until (optional)" value={f.valid_until} onChange={e => set('valid_until', e.target.value)} />
+          <MdTextField label="Valid until (optional)" {...adDateField(f.valid_until, v => set('valid_until', v))} />
         </div>
         <div data-tour="copy-firms">
           <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6 }}>Firms to copy ({picked.size} of {firms.length})</div>

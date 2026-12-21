@@ -12,6 +12,8 @@ import { yearsText } from './ExperienceLetters.jsx';
 import { fileStatus, expiryText } from '../../utils/fileStatus.js';
 import { Button, Panel, Toolbar, FileCard, FileRow, AddTile, MoreMenu, Dialog } from '../ui/kit.jsx';
 import { EmptyState } from '../ui/primitives.jsx';
+import { bsDateInput, firstDateError, rangeOrderError } from '../../utils/dateInput.js';
+import DateProblem from '../ui/DateProblem.jsx';
 
 const MAX_BYTES = 14 * 1024 * 1024;
 const readBase64 = (file) => new Promise((resolve, reject) => {
@@ -56,6 +58,8 @@ function DetailsDialog({ institute, types, files, file, startType, onClose, onSa
   const flip = (set, setter, v) => { const n = new Set(set); n.has(v) ? n.delete(v) : n.add(v); setter(n); };
 
   const save = async () => {
+    const bad = firstDateError([['Issued date', issue], ['Valid until', expiry]]) || rangeOrderError('the issued date', issue, 'The valid-until date', expiry);
+    if (bad) { toast(bad, 'error'); return; }
     setBusy(true);
     try {
       const body = { type, fiscal_years: [...years], links: [...links], issue_date: issue || null, expiry_date: expiry || null };
@@ -88,8 +92,8 @@ function DetailsDialog({ institute, types, files, file, startType, onClose, onSa
             </div></div>)}
         {t.expires && (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <label className="form-group"><span className="form-label">Issued (BS, optional)</span><input className="form-input" placeholder="2081-04-15" value={issue} onChange={e => setIssue(e.target.value)} /></label>
-            <label className="form-group"><span className="form-label">Valid until (BS, optional)</span><input className="form-input" placeholder="2082-04-14" value={expiry} onChange={e => setExpiry(e.target.value)} /></label>
+            <label className="form-group"><span className="form-label">Issued (BS, optional)</span><input className="form-input" {...bsDateInput(issue, setIssue)} /><DateProblem value={issue} /></label>
+            <label className="form-group"><span className="form-label">Valid until (BS, optional)</span><input className="form-input" {...bsDateInput(expiry, setExpiry)} /><DateProblem value={expiry} /></label>
           </div>)}
         {items.length > 0 && (
           <div><div className="form-label">{t.links === 'nstb' ? 'Which skill test results' : 'Which assignments'} does it cover?</div>

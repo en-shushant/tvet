@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Btn } from '../../md.jsx';
 import { api } from '../../utils/api.js';
 import { toast } from '../ui/Feedback.jsx';
+import { adDateInput, firstDateError } from '../../utils/dateInput.js';
+import DateProblem from '../ui/DateProblem.jsx';
 
 /**
  * One firm's own settings for this bid, kept with the bidder: who signs for it, the date it
@@ -20,7 +22,10 @@ export default function BidderSettings({ tender, bidder, token, canWrite, footer
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }));
   const dirty = JSON.stringify(form) !== JSON.stringify({ signatory: '', designation: '', bidDate: '', letterDate: '', refNo: '', remarks: '', ...saved });
 
+  const setDate = (k) => (v) => setForm(f => ({ ...f, [k]: v }));
   const saveSettings = async () => {
+    const bad = firstDateError([['Bid date', form.bidDate, 'ad'], ['Letter date', form.letterDate, 'ad']]);
+    if (bad) { setErr(bad); return; }
     setBusy(true); setErr('');
     try {
       const r = await api('PUT', `/tenders/${tender.id}/bidders/${bidder.id}/settings`, form, token);
@@ -54,8 +59,8 @@ export default function BidderSettings({ tender, bidder, token, canWrite, footer
 
       <div className="tw-section-head"><span className="tw-section-title">Dates and reference</span></div>
       <div className="tw-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, margin: '12px 0 20px' }}>
-        {field('Bid date', 'bidDate', { type: 'date' }, tender.submission_date ? `The notice’s deadline is ${tender.submission_date}` : 'The day this firm submits')}
-        {field('Letter date', 'letterDate', { type: 'date' }, 'Printed on the POA, declaration and ethics letters')}
+        {field('Bid date', 'bidDate', adDateInput(form.bidDate, setDate('bidDate')), <>{tender.submission_date ? `The notice’s deadline is ${tender.submission_date}` : 'The day this firm submits'}<DateProblem kind="ad" value={form.bidDate} /></>)}
+        {field('Letter date', 'letterDate', adDateInput(form.letterDate, setDate('letterDate')), <>Printed on the POA, declaration and ethics letters<DateProblem kind="ad" value={form.letterDate} /></>)}
         {field('Our reference no.', 'refNo', { placeholder: 'This firm’s own letter number' })}
       </div>
 

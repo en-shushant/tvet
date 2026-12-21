@@ -1177,6 +1177,7 @@ fastify.all('/cap-api/*', async (request, reply) => {
 const PORT = process.env.PORT || 4000;
 
 fastify.addHook('onRequest', require('./lib/maintenance').maintenanceHook());
+fastify.addHook('preValidation', require('./lib/validate').validateWrites());
 fastify.register(require('./routes/maintenance'),     { prefix: '/api/maintenance' });
 fastify.register(require('./routes/auth'),            { prefix: '/api/auth' });
 fastify.register(require('./routes/users'),           { prefix: '/api/users' });

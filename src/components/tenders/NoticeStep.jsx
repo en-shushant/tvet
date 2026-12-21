@@ -8,6 +8,8 @@ import { BLANK_TENDER, METHODS, STAGES, WEIGHTS, noticeOf } from './common.js';
 import { CV_FORMATS } from '../../reports/cv.jsx';
 import { getSession } from '../../utils/auth.js';
 import { describeDate, normaliseDateText } from './kpis.js';
+import { noticeDateField, noticeDateProblem, firstDateError } from '../../utils/dateInput.js';
+import { timeProblem, problemProps } from '../../utils/fieldRules.js';
 
 /** Under a date field: how the typed date was read, or that it could not be. */
 function DateHint({ value }) {
@@ -15,7 +17,8 @@ function DateHint({ value }) {
   if (!d) return null;
   return d.ok
     ? <div className="tw-hint" style={{ margin: '2px 0 0' }}>{d.label}{d.bs ? ' (read as a BS date)' : ''}</div>
-    : <div role="alert" className="tw-hint" style={{ margin: '2px 0 0', color: 'var(--error)' }}>Could not read this date. Try 17-03-2026.</div>;
+    : noticeDateProblem(value) ? null
+      : <div role="alert" className="tw-hint" style={{ margin: '2px 0 0', color: 'var(--error)' }}>Could not read this date. Try 17-03-2026.</div>;
 }
 
 /** What sits behind "More from the notice" — counted so a fold is never silent. */
@@ -56,6 +59,9 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
 
   const save = async () => {
     if (!form.title.trim()) return setErr('Give the tender a title — it is how the bid is found later.');
+    const bad = firstDateError([['Submission deadline', form.submission_date, 'notice'], ['Notice date', form.published_date, 'notice'], ['Documents obtainable until', form.document_deadline, 'notice']])
+      || (timeProblem(form.submission_time) && `Deadline time: ${timeProblem(form.submission_time)}`);
+    if (bad) return setErr(bad);
     setErr(''); setSaving(true);
     try { await onSave(form); }
     catch (e) { setErr(`${e.message || 'Could not save the notice.'} Your changes are kept on this page. Check your connection and press Save again.`); }
@@ -108,12 +114,12 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
       <div className="tw-section-head"><h3 className="tw-section-title">Dates and stage</h3></div>
       <div className="tw-grid-3">
         <div className="form-group">
-          <MdTextField label="Submission deadline" value={form.submission_date || ''}
-            onChange={e => set('submission_date', e.target.value)} onBlur={e => set('submission_date', normaliseDateText(e.target.value))} placeholder="e.g. 17-03-2026" />
+          <MdTextField label="Submission deadline" {...noticeDateField(form.submission_date, v => set('submission_date', v))}
+            onBlur={e => set('submission_date', normaliseDateText(e.target.value))} placeholder="e.g. 17-03-2026" />
           <DateHint value={form.submission_date} />
         </div>
         <div className="form-group">
-          <MdTextField label="Deadline time" value={form.submission_time || ''}
+          <MdTextField label="Deadline time" value={form.submission_time || ''} {...problemProps(timeProblem(form.submission_time))}
             onChange={e => set('submission_time', e.target.value)} placeholder="e.g. 12:00" />
         </div>
       </div>
@@ -216,13 +222,13 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
             </MdSelect>
           </div>
           <div className="form-group">
-            <MdTextField label="Notice date" value={form.published_date || ''}
-              onChange={e => set('published_date', e.target.value)} onBlur={e => set('published_date', normaliseDateText(e.target.value))} placeholder="e.g. 26-02-2026" />
+            <MdTextField label="Notice date" {...noticeDateField(form.published_date, v => set('published_date', v))}
+              onBlur={e => set('published_date', normaliseDateText(e.target.value))} placeholder="e.g. 26-02-2026" />
           <DateHint value={form.published_date} />
           </div>
           <div className="form-group">
-            <MdTextField label="Documents obtainable until" value={form.document_deadline || ''}
-              onChange={e => set('document_deadline', e.target.value)} onBlur={e => set('document_deadline', normaliseDateText(e.target.value))} placeholder="e.g. 17-03-2026 12:00" />
+            <MdTextField label="Documents obtainable until" {...noticeDateField(form.document_deadline, v => set('document_deadline', v))}
+              onBlur={e => set('document_deadline', normaliseDateText(e.target.value))} placeholder="e.g. 17-03-2026 12:00" />
           <DateHint value={form.document_deadline} />
           </div>
           <div className="form-group">

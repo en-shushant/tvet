@@ -1,3 +1,4 @@
+import { maskYear, yearProblem } from '../../utils/dateInput.js';
 import { Fragment, useState, useMemo, useRef, useEffect } from 'react';
 import { ErrorBanner } from '../ui/Modal.jsx';
 import { Btn } from '../../md.jsx';
@@ -369,7 +370,8 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
                       </Field>
                       <Field label="Passed (BS)">
                         <input className="tw-in num" value={q.passed_year || ''} placeholder="2072" inputMode="numeric"
-                          onChange={e => setRow('qualifications', i, 'passed_year', e.target.value)} />
+                          maxLength={4} aria-invalid={!!q.passed_year && !!yearProblem(q.passed_year) || undefined}
+                          onChange={e => setRow('qualifications', i, 'passed_year', maskYear(e.target.value))} />
                       </Field>
                       <Field label="Division / %">
                         <input className="tw-in" value={q.division || ''} placeholder="First"
@@ -453,7 +455,8 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
                     </Field>
                     <Field label="Passed (BS)">
                       <input className="tw-in num" value={q.passed_year || ''} placeholder="2074" inputMode="numeric"
-                        onChange={e => setRow('qualifications', i, 'passed_year', e.target.value)} />
+                        maxLength={4} aria-invalid={!!q.passed_year && !!yearProblem(q.passed_year) || undefined}
+                          onChange={e => setRow('qualifications', i, 'passed_year', maskYear(e.target.value))} />
                     </Field>
                     <RemoveBtn label="this certificate" onClick={() => delRow('qualifications', i)} />
                   </div>
@@ -608,7 +611,8 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
                   </Field>
                   <Field label="Year (BS)">
                     <input className="tw-in num" value={q.passed_year || ''} placeholder="2076" inputMode="numeric"
-                      onChange={e => setRow('qualifications', i, 'passed_year', e.target.value)} />
+                      maxLength={4} aria-invalid={!!q.passed_year && !!yearProblem(q.passed_year) || undefined}
+                          onChange={e => setRow('qualifications', i, 'passed_year', maskYear(e.target.value))} />
                   </Field>
                   <RemoveBtn label="this training" onClick={() => delRow('qualifications', i)} />
                 </div>

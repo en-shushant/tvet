@@ -6,6 +6,7 @@ import SearchableSelect from './ui/SearchableSelect.jsx';
 import { FISCAL_YEARS } from '../constants/data.js';
 import { Btn, MdTextField } from '../md.jsx';
 import { fyToAD } from '../utils/format.js';
+import { bsDateField, firstDateError } from '../utils/dateInput.js';
 
 
 function TaxForm({record, onSave, onClose}) {
@@ -17,12 +18,22 @@ function TaxForm({record, onSave, onClose}) {
   const set = (k,v) => { markDirty(); setForm(f=>({...f,[k]:v})); };
   const [err, setErr] = useState('');
 
+  const save = async () => {
+    const bad = firstDateError([['Certificate date', form.certDate, 'bs', true], ['Income statement date', form.incomeStatementDate]]);
+    if (bad) { setErr(bad); return; }
+    for (const [label, v] of [['Total turnover', form.turnover], ['Taxable income', form.taxableIncome], ['Tax paid', form.taxPaid]]) {
+      if (v !== '' && v != null && !(Number(v) >= 0)) { setErr(`${label} cannot be negative.`); return; }
+    }
+    setErr('');
+    try { markClean(); await onSave(form); } catch (e) { markDirty(); setErr(e.message || 'Failed to save'); }
+  };
+
   return (
     <>{UnsavedModal}
     <Modal title={record ? 'Edit Tax Clearance' : 'Add Tax Clearance'} onClose={handleClose} guard={false}
       footer={<>
         <Btn className="btn btn-secondary" onClick={handleClose}>Cancel</Btn>
-        <Btn className="btn btn-primary" onClick={async()=>{setErr('');try{markClean();await onSave(form);}catch(e){markDirty();setErr(e.message||'Failed to save');}}}>Save record</Btn>
+        <Btn className="btn btn-primary" onClick={save}>Save record</Btn>
       </>}>
       <ErrorBanner msg={err} onDismiss={()=>setErr('')}/>
       <div className="form-row form-row-2">
@@ -32,21 +43,20 @@ function TaxForm({record, onSave, onClose}) {
             options={FISCAL_YEARS.slice().reverse().map(fy=>({value:fy,label:`${fy}  (${fyToAD(fy)})`}))}/>
         </div>
         <div className="form-group">
-          <MdTextField label="Certificate date *" value={form.certDate}
-            onChange={e=>set('certDate',e.target.value)} placeholder="YYYY/MM/DD"/>
+          <MdTextField label="Certificate date *" {...bsDateField(form.certDate, v=>set('certDate',v))}/>
         </div>
       </div>
       <div className="form-row form-row-3">
         <div className="form-group">
-          <MdTextField type="number" step="0.01" label="Total turnover / Karobar (NPR) *"
+          <MdTextField type="number" min="0" step="0.01" label="Total turnover / Karobar (NPR) *"
             value={form.turnover} onChange={e=>set('turnover',parseFloat(e.target.value)||'')}/>
         </div>
         <div className="form-group">
-          <MdTextField type="number" step="0.01" label="Taxable income / Kar Yogya Aay (NPR) *"
+          <MdTextField type="number" min="0" step="0.01" label="Taxable income / Kar Yogya Aay (NPR) *"
             value={form.taxableIncome} onChange={e=>set('taxableIncome',parseFloat(e.target.value)||'')}/>
         </div>
         <div className="form-group">
-          <MdTextField type="number" step="0.01" label="Tax paid / Dakhila Gareko Kar (NPR) *"
+          <MdTextField type="number" min="0" step="0.01" label="Tax paid / Dakhila Gareko Kar (NPR) *"
             value={form.taxPaid} onChange={e=>set('taxPaid',parseFloat(e.target.value)||'')}/>
         </div>
       </div>
@@ -60,8 +70,7 @@ function TaxForm({record, onSave, onClose}) {
             onChange={e=>set('patraNo',e.target.value)}/>
         </div>
         <div className="form-group">
-          <MdTextField label="Income statement date" value={form.incomeStatementDate}
-            onChange={e=>set('incomeStatementDate',e.target.value)} placeholder="YYYY/MM/DD"/>
+          <MdTextField label="Income statement date" {...bsDateField(form.incomeStatementDate, v=>set('incomeStatementDate',v))}/>
         </div>
       </div>
       <div className="form-group">

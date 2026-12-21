@@ -14,6 +14,7 @@ import InlineReport from './InlineReport.jsx';
 import CvPeople from './CvPeople.jsx';
 import TenderCover from './TenderCover.jsx';
 import TenderSeparators from './TenderSeparators.jsx';
+import AdDateBox from '../ui/AdDateBox.jsx';
 
 const FIELD_TAG = { detailed_tasks: 'Tasks', key_qualifications: 'Qualifications', adequacy: 'Adequacy', activities: 'Activities' };
 
@@ -154,8 +155,8 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
                   <label className="tw-hint" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}
                     title="Printed on the signature line of every CV in the pack. Clear it to leave the line blank.">
                     CV date
-                    <input type="date" className="tw-in" style={{ width: 'auto' }} aria-label={`CV date for ${b.display_name}`}
-                      value={dateOf(b)} onChange={e => setCvDate(d => ({ ...d, [b.id]: e.target.value }))} />
+                    <AdDateBox ariaLabel={`CV date for ${b.display_name}`}
+                      value={dateOf(b)} onChange={v => setCvDate(d => ({ ...d, [b.id]: v }))} />
                     <Select className="tw-in" style={{ width: 'auto' }} aria-label="How the CV date is written"
                       value={cvDateStyle} onChange={e => setCvDateStyle(e.target.value)}>
                       <option value="bs">BS</option>

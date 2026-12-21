@@ -17,6 +17,7 @@ import { toast } from './ui/Feedback.jsx';
 import { useOccupations } from '../utils/useMasterData.js';
 import Select from './ui/Select.jsx';
 import { openFileViewer, openFileUrl } from '../utils/safeWindow.js';
+import { bsDateField, firstDateError, rangeOrderError, countProblem } from '../utils/dateInput.js';
 
 
 
@@ -368,6 +369,12 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
     if (!form.manualClient && !form.clientId) basic.push('Select a client, or switch to manual entry.');
     if (form.manualClient && !form.clientName?.trim()) basic.push('Enter the client name.');
     if (!form.assignmentName?.trim()) basic.push('Assignment name is required.');
+    const dateBad = firstDateError([['Contract start date', form.startDate], ['Contract end date', form.endDate]])
+      || rangeOrderError('the start date', form.startDate, 'The end date', form.endDate);
+    if (dateBad) basic.push(dateBad);
+    [['Contract amount', form.contractValue], ['Duration of assignment (months)', form.durationMonths], ['Number of staff', form.staffCount]]
+      .forEach(([l, v]) => { if (v !== '' && v != null && !(Number(v) >= 0)) basic.push(`${l} cannot be negative.`); });
+    if (countProblem('Number of staff', form.staffCount)) basic.push(countProblem('Number of staff', form.staffCount));
 
     const occ = [];
     if (form.occupations.some(o => !o.ctevtOccupationId)) occ.push('Every occupation row needs an occupation selected.');
@@ -597,7 +604,7 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
           </MdSelect>
         </div>
         <div className="form-group">
-          <MdTextField type="number" label="Contract amount (NPR)" value={form.contractValue} onChange={e=>set('contractValue',e.target.value)} placeholder="Optional"/>
+          <MdTextField type="number" min="0" label="Contract amount (NPR)" value={form.contractValue} onChange={e=>set('contractValue',e.target.value)} placeholder="Optional"/>
         </div>
         <div className="form-group">
           <MdTextField label="Remarks" value={form.remarks} onChange={e=>set('remarks',e.target.value)} placeholder="Optional"/>
@@ -652,7 +659,7 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
             </MdSelect>
           </div>
           <div style={{flex:1}}>
-            <MdTextField type="number" label="Number of JV Partners" value={form.jvPartners}
+            <MdTextField type="number" min="0" label="Number of JV Partners" value={form.jvPartners}
               onChange={e=>set('jvPartners', e.target.value)} placeholder="e.g. 3"/>
           </div>
         </div>
@@ -671,10 +678,10 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
       </div>
       <div className="form-row form-row-2">
         <div className="form-group">
-          <MdTextField label="Contract start date (BS)" value={form.startDate} onChange={e=>set('startDate',e.target.value)} placeholder="e.g. 2081/04/27"/>
+          <MdTextField label="Contract start date (BS)" {...bsDateField(form.startDate, v=>set('startDate',v))}/>
         </div>
         <div className="form-group">
-          <MdTextField label="Contract end date (BS)" value={form.endDate} onChange={e=>set('endDate',e.target.value)} placeholder="e.g. 2082/03/15"/>
+          <MdTextField label="Contract end date (BS)" {...bsDateField(form.endDate, v=>set('endDate',v))}/>
         </div>
       </div>
 
@@ -701,15 +708,15 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
                 <MdTextField label="Country" value={form.country} onChange={e=>set('country', e.target.value)} placeholder="Nepal"/>
               </div>
               <div className="form-group">
-                <MdTextField type="number" label="Duration of assignment (months)" value={form.durationMonths} onChange={e=>set('durationMonths', e.target.value)} placeholder="e.g. 8"/>
+                <MdTextField type="number" min="0" label="Duration of assignment (months)" value={form.durationMonths} onChange={e=>set('durationMonths', e.target.value)} placeholder="e.g. 8"/>
               </div>
             </div>
             <div className="form-row form-row-2">
               <div className="form-group">
-                <MdTextField type="number" label="Total person-months of assignment" value={form.totalPersonMonths} onChange={e=>set('totalPersonMonths', e.target.value)} placeholder="e.g. 24"/>
+                <MdTextField type="number" min="0" label="Total person-months of assignment" value={form.totalPersonMonths} onChange={e=>set('totalPersonMonths', e.target.value)} placeholder="e.g. 24"/>
               </div>
               <div className="form-group">
-                <MdTextField type="number" label="No. of staff" value={form.staffCount} onChange={e=>set('staffCount', e.target.value)} placeholder="e.g. 4"/>
+                <MdTextField type="number" min="0" label="No. of staff" value={form.staffCount} onChange={e=>set('staffCount', e.target.value)} placeholder="e.g. 4"/>
               </div>
             </div>
             <div className="form-row form-row-2">
@@ -723,7 +730,7 @@ function ExperienceForm({exp, clients, institute, onSave, onClose, onDuplicate, 
                   <MdTextField label="Name of JV partner(s) / sub-consultants" value={form.jvPartnerNames} onChange={e=>set('jvPartnerNames', e.target.value)} placeholder="e.g. ABC Consultants, XYZ Pvt. Ltd."/>
                 </div>
                 <div className="form-group">
-                  <MdTextField type="number" label="Person-months by JV partners / sub-consultants" value={form.jvPartnerPersonMonths} onChange={e=>set('jvPartnerPersonMonths', e.target.value)} placeholder="e.g. 10"/>
+                  <MdTextField type="number" min="0" label="Person-months by JV partners / sub-consultants" value={form.jvPartnerPersonMonths} onChange={e=>set('jvPartnerPersonMonths', e.target.value)} placeholder="e.g. 10"/>
                 </div>
               </div>
             )}

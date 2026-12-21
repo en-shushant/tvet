@@ -9,6 +9,8 @@ import { DESCRIPTION_VARIATIONS } from '../utils/descriptionTemplates.js';
 import { NARRATIVE_VARIATIONS, SERVICES_VARIATIONS } from '../utils/specificTemplates.js';
 import { getSession } from '../utils/auth.js';
 import CoverStyleEditor from './CoverStyleEditor.jsx';
+import { bsDateField, firstDateError } from '../utils/dateInput.js';
+import { panProblem, emailProblem, phoneProblem, mobileProblem, firstProblem, problemProps, maskDigits } from '../utils/fieldRules.js';
 
 
 function InstituteForm({institute, onSave, onClose, isSuperAdmin, focus}) {
@@ -72,7 +74,10 @@ function InstituteForm({institute, onSave, onClose, isSuperAdmin, focus}) {
     const e = {};
     if(!form.name.trim()) e.name = 'Enter the institute’s full official name.';
     if(!form.isShortlistingOnly && !form.regNo.trim()) e.regNo = 'Enter the registration number (optional only for shortlisting-only firms).';
+    const bad = firstDateError([['Registration date', form.regDate], ['Renewal due date', form.renewalDue]])
+      || firstProblem([['PAN / VAT', panProblem(form.pan)], ['Email', emailProblem(form.email)], ['Phone', phoneProblem(form.phone)], ['Mobile', mobileProblem(form.mobile)]]);
     setFieldErr(e);
+    if (!Object.keys(e).length && bad) { setErr(bad); return; }
     if (Object.keys(e).length) { setErr(`${Object.keys(e).length === 1 ? 'One required field is' : 'Required fields are'} missing — see the marked field${Object.keys(e).length === 1 ? '' : 's'}.`); return; }
     markClean();
     onSave(form);
@@ -137,12 +142,12 @@ function InstituteForm({institute, onSave, onClose, isSuperAdmin, focus}) {
             placeholder="e.g. XYZ/001/2065"/>
         </div>
         <div className="form-group">
-          <MdTextField label="Registration date" value={form.regDate}
-            onChange={e=>set('regDate',e.target.value)} placeholder="YYYY/MM/DD"/>
+          <MdTextField label="Registration date" {...bsDateField(form.regDate, v=>set('regDate',v))}/>
         </div>
         <div className="form-group">
-          <MdTextField label="PAN / VAT (Sthayee Lekha no.)" value={form.pan}
-            onChange={e=>set('pan',e.target.value)} placeholder="9-digit PAN"/>
+          <MdTextField label="PAN / VAT (Sthayee Lekha no.)" value={form.pan} inputMode="numeric" maxLength={9}
+            {...problemProps(panProblem(form.pan))}
+            onChange={e=>set('pan',maskDigits(e.target.value, 9))} placeholder="9-digit PAN"/>
         </div>
       </div>
       <div className="form-section-head">Contact</div>
@@ -152,18 +157,18 @@ function InstituteForm({institute, onSave, onClose, isSuperAdmin, focus}) {
             onChange={e=>set('contactPerson',e.target.value)}/>
         </div>
         <div className="form-group">
-          <MdTextField type="email" label="Email" value={form.email}
-            onChange={e=>set('email',e.target.value)}/>
+          <MdTextField type="email" label="Email" value={form.email} {...problemProps(emailProblem(form.email))}
+            onChange={e=>set('email',e.target.value.trim())}/>
         </div>
       </div>
       <div className="form-row form-row-2">
         <div className="form-group">
-          <MdTextField label="Phone" value={form.phone}
-            onChange={e=>set('phone',e.target.value)}/>
+          <MdTextField label="Phone" value={form.phone} inputMode="tel" {...problemProps(phoneProblem(form.phone))}
+            onChange={e=>set('phone',e.target.value.replace(/[^\d\s+()\-.,/]/g,''))}/>
         </div>
         <div className="form-group">
-          <MdTextField label="Mobile" value={form.mobile||''}
-            onChange={e=>set('mobile',e.target.value)}/>
+          <MdTextField label="Mobile" value={form.mobile||''} inputMode="tel" {...problemProps(mobileProblem(form.mobile))}
+            onChange={e=>set('mobile',e.target.value.replace(/[^\d\s+()\-.,/]/g,''))}/>
         </div>
       </div>
       <div className="form-group">
@@ -211,8 +216,7 @@ function InstituteForm({institute, onSave, onClose, isSuperAdmin, focus}) {
           </MdSelect>
         </div>
         <div className="form-group">
-          <MdTextField label="Renewal due date" value={form.renewalDue}
-            onChange={e=>set('renewalDue',e.target.value)} placeholder="YYYY/MM/DD"/>
+          <MdTextField label="Renewal due date" {...bsDateField(form.renewalDue, v=>set('renewalDue',v))}/>
         </div>
       </div>
       <div className="form-group">
