@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { formatBs } from '../utils/dateStyle.js';
 import { esc, fyYear, occLetterName, deliver } from './helpers.js';
 import {
   Document, Packer, Table, TableRow, TableCell, Paragraph, TextRun,
@@ -9,7 +10,18 @@ import { saveAs } from 'file-saver';
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 const fmt = (n) => n != null && n !== '' ? Number(n).toLocaleString('en-IN') : '—';
-const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }) : '—';
+/**
+ * Contract dates are kept in BS ("2081/01/21"). Reading them with Date treated them as a year 2081 AD date and
+ * printed "21 Jan 2081"; a BS date is shown in the style chosen on the Reports screen (see utils/dateStyle.js).
+ */
+export const fmtDate = (d) => {
+  if (!d) return '—';
+  const m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(String(d).trim());
+  if (m && +m[1] >= 2040 && +m[2] >= 1 && +m[2] <= 12) return formatBs(+m[1], +m[2], +m[3]) || formatBs(+m[1], +m[2], +m[3], 'bs-name');
+  if (!/^\d{4}-\d{2}-\d{2}/.test(String(d).trim())) return String(d);   // free text is shown as typed
+  const t = new Date(d);
+  return Number.isNaN(t.getTime()) ? String(d) : t.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+};
 
 function getClientName(exp, clients) {
   if (exp.manualClient) return exp.clientName || '—';

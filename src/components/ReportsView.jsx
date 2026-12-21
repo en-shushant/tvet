@@ -15,6 +15,7 @@ import { TOOL_COLUMN_OPTIONS, TOOL_TYPE_OPTIONS, DEFAULT_TOOL_COLS, keyExpertsFr
 import { PillTabs } from './ui/primitives.jsx';
 import { fetchToolsFor, countToolsFor } from '../utils/occupationTools.js';
 import Select from './ui/Select.jsx';
+import { DATE_STYLES, getDateStyle, setDateStyle } from '../utils/dateStyle.js';
 import { openSafeDocument } from '../utils/safeWindow.js';
 
 const FILTER_KEY = 'tvettrack_reports_filters_v1';
@@ -146,6 +147,7 @@ function ReportsView({ institutes, clients, embedded = false, onBackToTender }) 
   // selected firm here reloads its report the instant the page opens, before
   // the user has chosen anything this visit.
   const [selectedInst, setSelectedInst] = useState('');
+  const [dateStyle, setDateStyleState] = useState(getDateStyle);
   const [fullInst, setFullInst]         = useState(null);
   const [loadingInst, setLoadingInst]   = useState(false);
   const [reportId, setReportId]         = useState(f.reportId || REPORT_FAMILIES[0].reports[0].id);
@@ -997,6 +999,13 @@ function ReportsView({ institutes, clients, embedded = false, onBackToTender }) 
             <div style={{fontSize:12, fontWeight:600, color:'var(--text3)', marginBottom:5}}>REPORT TYPE</div>
             <Select className="form-input" style={{width:'auto', minWidth:260}} value={reportId} onChange={e => setReportId(e.target.value)}>
               {family.reports.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
+            </Select>
+          </div>
+          <div>
+            <div style={{fontSize:12, fontWeight:600, color:'var(--text3)', marginBottom:5}}>DATE FORMAT</div>
+            <Select className="form-input" style={{width:'auto', minWidth:190}} aria-label="Date format in reports" value={dateStyle}
+              onChange={e => { setDateStyle(e.target.value); setDateStyleState(e.target.value); }}>
+              {DATE_STYLES.map(d => <option key={d.id} value={d.id} title={d.hint}>{d.label}</option>)}
             </Select>
           </div>
         </div>
