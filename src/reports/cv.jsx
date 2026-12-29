@@ -207,8 +207,8 @@ const CELL_MARGIN = { top: 60, bottom: 60, left: 100, right: 100 };
 /** Paragraph shape inside a table cell: a small gap after each line, and a bullet that sits close to the text
  *  (the default bullet indents 1.27cm, which eats a third of a narrow column). */
 const inCell = (l) => /^[•\-*]/.test(l)
-  ? { bullet: { level: 0 }, indent: { left: 260, hanging: 200 }, spacing: { after: 50 } }
-  : { spacing: { after: 50 } };
+  ? { bullet: { level: 0 }, indent: { left: 227, hanging: 227 }, spacing: { after: 30 } }
+  : { spacing: { after: 30 } };
 
 const cell = (text, opts = {}) => new TableCell({
   borders: ALL_BORDERS, margins: CELL_MARGIN, verticalAlign: VerticalAlign.TOP,
@@ -465,7 +465,7 @@ function cvModelCore(format, cv, tender) {
     blocks: [
       { label: 'Education:', table: { headers: ['Qualification', 'Institute/School/College', 'Year of Completion'], widths: [38, 44, 18],
         rows: educationOf(cv).map(q => [q.title, dash(q.institute), dash(q.year)]) } },
-      { label: 'Employment Record:', table: { headers: ['Duration and Position', 'Employer', 'Major Tasks Performed'], widths: [24, 30, 46],
+      { label: 'Employment Record:', table: { headers: ['Duration and Position', 'Employer', 'Major Tasks Performed'], widths: [18, 22, 60],
         rows: exp.map(e => [joinLines(period(e), e.position && `${e.position}${e.employment_type ? ` (${e.employment_type})` : ''}`),
           joinLines(dash(e.organisation), e.project_name && `Project: ${e.project_name}`, e.country), asProse(e.summary ?? e.description)]) } },
       { label: 'Training:', table: { headers: ['Training', 'Institute', 'Duration and Date'], widths: [40, 34, 26],
