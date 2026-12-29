@@ -1419,6 +1419,10 @@ async function plugin(fastify, opts) {
          FROM tender_occupations x JOIN occupations o ON o.id = x.occupation_id
         WHERE x.tender_id = $1 ORDER BY x.sort_order, o.name`, [id]);
     const aliasOf = (n) => aliases[String(n || '').trim().toLowerCase()] || n;
+    // A trade is held under its standard name on assignments, but a person's record may carry the name this notice
+    // calls it ("Tailoring" for "Tailor"). Match on the standard name either way, or a trainer's events count as none.
+    const stdOfCalled = Object.fromEntries(calledRows.map(r => [String(r.called).trim().toLowerCase(), r.std]));
+    const stdTrade = (n) => { const k = String(n || '').trim().toLowerCase(); return stdOfCalled[k] || k; };
     const tender = {
       ...row,
       occupation_aliases: aliases,
@@ -1528,8 +1532,8 @@ async function plugin(fastify, opts) {
       // Their trades, for counting a trainer's assignments: certificates and jobs.
       const trades = new Set([
         ...forPerson(quals.rows, tp.person_id).filter(q => q.stream === 'Vocational' && q.occupation_name)
-          .map(q => q.occupation_name.trim().toLowerCase()),
-        ...(tp.occupation_name ? [tp.occupation_name.trim().toLowerCase()] : []),
+          .map(q => stdTrade(q.occupation_name)),
+        ...(tp.occupation_name ? [stdTrade(tp.occupation_name)] : []),
       ]);
       const trainerLike = person.person_type !== 'Support Staff';
       const tradeNames = new Set([
@@ -1543,7 +1547,7 @@ async function plugin(fastify, opts) {
         if (from == null || to == null) return e;
         const ran = firmAssignments.filter(a => a.institute_id === e.institute_id
           && overlaps(assignmentSpan(a, nowMonth), [from, to])
-          && (!trainerLike || !trades.size || !a.trades.length || a.trades.some(t => trades.has(t))));
+          && (!trainerLike || !trades.size || !a.trades.length || a.trades.some(t => [...trades].some(m => m === t || m.includes(t) || t.includes(m)))));
         const typed = parseInt(e.events_count, 10);
         const events = Math.min(Number.isInteger(typed) ? typed : ran.length, ran.length, Math.floor((to - from) / 3));
         const clients = String(e.clients || '').trim()
