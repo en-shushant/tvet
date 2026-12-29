@@ -228,7 +228,7 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
                   <Btn className="btn btn-secondary btn-sm" onClick={() => openBuilder(tender, tender.stage, b, 'firmwise')}>Firm-wise summary</Btn>
                 </div>
                 {!view && <TenderCover tender={tender} bidder={b} token={token} canWrite={canWrite !== false} />}
-                {!view && <TenderSeparators bidder={b} lead={lead} tender={tender} token={token} />}
+                {!view && <TenderSeparators bidder={b} lead={lead} tender={tender} token={token} collapsed />}
               </>
             )}
 

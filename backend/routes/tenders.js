@@ -8,6 +8,7 @@ const { readBytes, linksFor } = require('./files');
 const { assignmentScope } = require('../middleware/visibility');
 const { authenticate, requireTenderAccess, requireWriter, requireSuperAdmin } = require('../middleware/auth');
 const { cleanCoverStyle } = require('../lib/coverStyle');
+const { SEPARATOR_THEME_KEYS } = require('../lib/separatorThemes');
 
 /**
  * A tender is a bid being put together: which firm is bidding, what the notice
@@ -568,7 +569,7 @@ async function plugin(fastify, opts) {
     const b = request.body || {};
     const pick = (v, list, d) => (list.includes(v) ? v : d);
     const clean = {
-      theme: pick(b.theme, ['frame', 'block', 'geo', 'minimal', 'motif', 'band', 'diag', 'badge', 'stripes', 'grid', 'wave'], 'minimal'),
+      theme: pick(b.theme, SEPARATOR_THEME_KEYS, 'minimal'),
       style: pick(b.style, ['annex', 'annexure', 'annexTo', 'annexureTo'], 'annex'),
       numbering: pick(b.numbering, ['num', 'alpha', 'roman'], 'num'),
       titles: (Array.isArray(b.titles) ? b.titles : []).map(t => String(t || '').trim().slice(0, 160)).filter(Boolean).slice(0, 60),
@@ -576,7 +577,7 @@ async function plugin(fastify, opts) {
       showFirm: b.showFirm !== false,
       showAssignment: b.showAssignment !== false,
     };
-    const { rows } = await pool.query('UPDATE tender_bidders SET separators=$1::jsonb WHERE id=$2 AND tender_id=$3 RETURNING id, separators', [JSON.stringify(clean), request.params.bidderId, request.params.id, '{}']);
+    const { rows } = await pool.query('UPDATE tender_bidders SET separators=$1::jsonb WHERE id=$2 AND tender_id=$3 RETURNING id, separators', [JSON.stringify(clean), request.params.bidderId, request.params.id]);
     if (!rows.length) return reply.code(404).send({ error: 'Not found' });
     return rows[0];
   });

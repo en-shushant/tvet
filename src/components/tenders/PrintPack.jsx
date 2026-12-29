@@ -13,14 +13,11 @@ export default function PrintPack({ docs = [] }) {
     </div>
   );
   return (
-    <section className="tw-pack" aria-label="What to print" style={{ marginTop: 18 }}>
-      <div className="tw-section-head" style={{ marginBottom: 6 }}>
-        <h3 className="tw-section-title" style={{ fontWeight: 600 }}>What to print</h3>
-        <span className="tw-hint">{s.print.length} to print</span>
-      </div>
+    <details className="tw-pack" aria-label="What to print" style={{ marginTop: 18 }}>
+      <summary style={{ cursor: 'pointer', fontSize: 14, fontWeight: 600 }}>What to print <span className="tw-hint">{s.print.length} to print</span></summary>
       {group('Print these', 'go into the pack', s.print)}
       {group('Checked, not printed', 'kept out of the pack, still checked for expiry', s.check)}
       {group('Do not print', 'left out of the pack', s.skip)}
-    </section>
+    </details>
   );
 }

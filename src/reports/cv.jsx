@@ -134,7 +134,7 @@ function cvHTML(cv, tender, index) {
       : '<p class="muted">Not recorded.</p>')}
 
     ${section('VII', LABELS.certification, `
-      <p>${esc(CERTIFY)}</p>
+      <p style="text-align:justify">${esc(CERTIFY)}</p>
       <div class="sign">
         <div class="sign-line"></div>
         <div class="sign-line"></div>
@@ -296,7 +296,7 @@ function cvChildren(cv, tender, index) {
     : prose('')[0]);
 
   out.push(heading('VII', LABELS.certification));
-  out.push(new Paragraph({ children: [new TextRun({ text: CERTIFY, size: sz(19) })], spacing: { after: 400 } }));
+  out.push(new Paragraph({ children: [new TextRun({ text: CERTIFY, size: sz(19) })], alignment: AlignmentType.JUSTIFIED, spacing: { after: 400 } }));
   out.push(new Paragraph({
     children: [new TextRun({ text: `_______________________          _______________________          Date: ${signDateText(dateText)}`, size: sz(19) })],
   }));
@@ -500,9 +500,9 @@ function modelHTML(m, index) {
     ${htmlTable(null, m.kv.map(([k, v]) => [`<strong>${esc(k)}</strong>`, esc(v)]))}
     ${m.blocks.map(block).join('')}
     <p class="lbl">Certification:</p>
-    <p>${esc(m.certIntro)}</p>
-    ${m.certList ? `<ol class="cert" type="i">${m.certList.map(c => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}
-    ${m.certOutro ? `<p>${esc(m.certOutro)}</p>` : ''}
+    <p style="text-align:justify">${esc(m.certIntro)}</p>
+    ${m.certList ? `<ol class="cert" type="i" style="text-align:justify">${m.certList.map(c => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}
+    ${m.certOutro ? `<p style="text-align:justify">${esc(m.certOutro)}</p>` : ''}
     ${m.sign.map(r => `<div class="sign"><div class="sign-line"></div><div class="sign-date">${esc(m.dateText ? 'Date:' : r.right)} ${esc(signDateText(m.dateText))}</div></div>
       <p class="sign-note">${esc(r.left)}</p>`).join('')}
     <div class="tail">${m.tail.map(([k, v]) => `<p>${esc(k)}: <strong>${esc(v) || '______________________'}</strong></p>`).join('')}</div>
@@ -544,10 +544,10 @@ function modelChildren(m, index) {
     }
   }
   out.push(new Paragraph({ children: [run('Certification:', { bold: true })], spacing: { before: 240, after: 60 } }));
-  out.push(new Paragraph({ children: [run(m.certIntro)], spacing: { after: 80 } }));
+  out.push(new Paragraph({ children: [run(m.certIntro)], alignment: AlignmentType.JUSTIFIED, spacing: { after: 80 } }));
   (m.certList || []).forEach((c, i) => out.push(new Paragraph({
-    children: [run(`(${['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii'][i]}) ${c}`)], indent: { left: 360 }, spacing: { after: 40 } })));
-  if (m.certOutro) out.push(new Paragraph({ children: [run(m.certOutro)], spacing: { before: 80 } }));
+    children: [run(`(${['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii'][i]}) ${c}`)], indent: { left: 360 }, alignment: AlignmentType.JUSTIFIED, spacing: { after: 40 } })));
+  if (m.certOutro) out.push(new Paragraph({ children: [run(m.certOutro)], alignment: AlignmentType.JUSTIFIED, spacing: { before: 80 } }));
   for (const r of m.sign) {
     // The signature line runs from the left margin to the date, and the date ends at the right margin.
     out.push(new Paragraph({

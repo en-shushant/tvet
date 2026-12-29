@@ -35,6 +35,11 @@ export default function RequirementsChecklist({ reqs, canWrite, onAdd, onUpdate,
   const [naming, setNaming] = useState(false);
   const [tplName, setTplName] = useState('');
   const f = packFigures([], reqs);
+  const [show, setShow] = useState('all');
+  const [editing, setEditing] = useState(null);   // the line whose settings are open
+  const isTodo = (r) => { const st = lineStatus(r, docs, deadline); return st ? st !== 'ready' : !r.met; };
+  const todo = reqs.filter(isTodo);
+  const listed = show === 'todo' ? todo : show === 'done' ? reqs.filter(r => !isTodo(r)) : reqs;
   const add = async () => { const v = label.trim(); if (!v) return; await onAdd([{ label: v }]); setLabel(''); };
   return (
     <section className="tw-pack" aria-label="Notice requirements checklist">
@@ -70,19 +75,22 @@ export default function RequirementsChecklist({ reqs, canWrite, onAdd, onUpdate,
             Add the standard Bolpatra items</button>
         </p>
       )}
+      {reqs.length > 3 && (
+        <div className="tw-seg" role="group" aria-label="Show requirements" style={{ marginBottom: 8 }}>
+          {[['all', 'All', reqs.length], ['todo', 'To do', todo.length], ['done', 'Done', reqs.length - todo.length]].map(([k, l, n]) => (
+            <button key={k} type="button" aria-pressed={show === k} onClick={() => setShow(k)}>{l}<span className="tw-seg-n">{n}</span></button>))}
+        </div>
+      )}
       <ul className="tw-pack-list">
-        {reqs.map(r => (
-          <li key={r.id} className={`tw-pack-row${r.met ? ' is-done' : ''}`}>
+        {listed.map(r => (
+          <li key={r.id} className={`tw-pack-row${r.met ? ' is-done' : ''}`} style={{ flexWrap: 'wrap' }}>
             <label className="tw-pack-on">
               <input type="checkbox" checked={!!r.met} disabled={!canWrite}
                 onChange={e => onUpdate(r.id, { met: e.target.checked })} aria-label={`${r.label} is met`} />
             </label>
             <div className="tw-pack-name">
               <span>{r.label}</span>
-              <span className="tw-hint">
-                <label><input type="checkbox" checked={!!r.mandatory} disabled={!canWrite}
-                  onChange={e => onUpdate(r.id, { mandatory: e.target.checked })} /> Mandatory</label>
-              </span>
+              {(r.mandatory || r.answered_by) && <span className="tw-hint">{[r.mandatory && 'Mandatory', r.answered_by].filter(Boolean).join(' · ')}</span>}
             {(docs.filter(d => d.requirement_id === r.id)).length > 0 && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
                 {docs.filter(d => d.requirement_id === r.id).map((d, i, all) => (
@@ -103,14 +111,21 @@ export default function RequirementsChecklist({ reqs, canWrite, onAdd, onUpdate,
             )}
             </div>
             {(() => { const st = lineStatus(r, docs, deadline); return st ? <StatusChip status={st} /> : null; })()}
-            <Select className="tw-in" style={{ width: 'auto', minWidth: 120 }} aria-label={`Answered by for ${r.label}`}
-              value={r.answered_by || ''} disabled={!canWrite}
-              onChange={e => onUpdate(r.id, { answered_by: e.target.value || null })}>
-              <option value="">Answered by…</option>
-              {ANSWERED_BY.map(a => <option key={a} value={a}>{a}</option>)}
-            </Select>
-            {canWrite && tenderId && <button type="button" className="tw-link" onClick={() => setPicking(r)}>Attach documents</button>}
-            {canWrite && <button type="button" className="tw-link tw-link-danger" onClick={() => onRemove(r.id)}>Remove</button>}
+            {canWrite && tenderId && <button type="button" className="tw-link" onClick={() => setPicking(r)}>Attach</button>}
+            {canWrite && <button type="button" className="tw-x" aria-label={`Settings for ${r.label}`} aria-expanded={editing === r.id}
+              onClick={() => setEditing(editing === r.id ? null : r.id)}><span className="material-icons-round" style={{ fontSize: 18 }}>more_horiz</span></button>}
+            {editing === r.id && (
+              <div style={{ flexBasis: '100%', gridColumn: '1 / -1', display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center', paddingLeft: 28, fontSize: 13 }}>
+                <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={!!r.mandatory}
+                  onChange={e => onUpdate(r.id, { mandatory: e.target.checked })} /> Mandatory</label>
+                <Select className="tw-in" style={{ width: 'auto', minWidth: 160 }} aria-label={`Answered by for ${r.label}`}
+                  value={r.answered_by || ''} onChange={e => onUpdate(r.id, { answered_by: e.target.value || null })}>
+                  <option value="">Answered by…</option>
+                  {ANSWERED_BY.map(a => <option key={a} value={a}>{a}</option>)}
+                </Select>
+                <button type="button" className="tw-link tw-link-danger" onClick={() => onRemove(r.id)}>Remove this line</button>
+              </div>
+            )}
           </li>
         ))}
       </ul>

@@ -6,6 +6,7 @@ const { cleanCoverStyle } = require('../lib/coverStyle');
 const { authenticate, requireAdmin, requireWriter } = require('../middleware/auth');
 const { assignmentScope, instituteScope } = require('../middleware/visibility');
 const { canWriteInstitutes } = require('../lib/instituteAccess');
+const { SEPARATOR_THEME_KEYS } = require('../lib/separatorThemes');
 
 async function plugin(fastify, opts) {
   fastify.addHook('preHandler', authenticate);
@@ -242,8 +243,8 @@ async function plugin(fastify, opts) {
   /** The design of this firm's annex separator sheets and the annex titles on them. */
   fastify.put('/:id/separators', { preHandler: requireWriter }, async (request, reply) => {
     const theme = String(request.body?.theme ?? '');
-    if (theme && !/^(frame|block|geo|minimal|motif|band|diag|badge|stripes|grid|wave)$/.test(theme)) return reply.code(400).send({ error: 'Unknown design' });
-    const titles = (Array.isArray(request.body?.titles) ? request.body.titles : []).map(t => String(t || '').trim().slice(0, 160)).filter(Boolean).slice(0, 40);
+    if (theme && !SEPARATOR_THEME_KEYS.includes(theme)) return reply.code(400).send({ error: 'Unknown design' });
+    const titles = (Array.isArray(request.body?.titles) ? request.body.titles : []).map(t => String(t || '').trim().slice(0, 160)).filter(Boolean).slice(0, 60);
     const style = ['annex', 'annexure', 'annexTo', 'annexureTo'].includes(request.body?.style) ? request.body.style : 'annex';
     const numbering = ['num', 'alpha', 'roman'].includes(request.body?.numbering) ? request.body.numbering : 'num';
     if (!(await canWriteInstitutes(request.user, [request.params.id]))) return reply.code(403).send({ error: 'You are not assigned to this firm.' });

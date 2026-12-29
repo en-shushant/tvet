@@ -715,10 +715,10 @@ describe('the steps run in the order the work does', () => {
   });
 
   it('keeps a row being ticked from moving under the pointer', () => {
-    // Chips above the trade list pushed every checkbox down on each tick, so
-    // the next tick landed on the wrong trade.
-    const req = read('src/components/tenders/RequirementsStep.jsx');
-    expect(req.indexOf('<OccupationPicker')).toBeLessThan(req.indexOf('selectedOccupations.map(o => (\n              <span'));
+    // Anything inserted above the trade results shifted them, so the next pick
+    // landed on the wrong trade. The results now float over the page.
+    const adder = read('src/components/tenders/TradeAdder.jsx');
+    expect(adder).toMatch(/position: 'absolute'/);
   });
 
   it('never sends the whole tender back in a save', async () => {

@@ -3,6 +3,8 @@ import { coverSvg, COVER_LAYOUTS, COVER_PALETTES, COVER_FONTS, coverThemeOf, sty
 import { COVER_KINDS, COVER_COPIES, coverModel, coverDocument, defaultKind, clientLinesOf } from '../reports/coverPage.js';
 
 const lbl = { fontSize: 12, fontWeight: 600, color: 'var(--text2)', display: 'block', marginBottom: 4 };
+const head = { fontSize: 13, fontWeight: 600, color: 'var(--text)', margin: '4px 0 8px' };
+const pair = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12, alignItems: 'start' };
 const box = { width: '100%', boxSizing: 'border-box', fontFamily: 'var(--font)', fontSize: 13, padding: '7px 9px', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--bg)', color: 'var(--text)' };
 
 /**
@@ -47,58 +49,25 @@ export default function CoverOptions({ value, onChange, firms, tender, assets, o
         </span>
       </button>
       {open && (
-        <div style={{ padding: '0 14px 14px', display: 'flex', gap: 18, flexWrap: 'wrap' }}>
-          <div style={{ flex: '1 1 300px', display: 'grid', gap: 10, alignContent: 'start' }}>
+        <div style={{ padding: '0 14px 14px', display: 'flex', gap: 28, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+          <div style={{ flex: '1 1 380px', minWidth: 0, display: 'grid', gap: 10, alignContent: 'start' }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
               <input type="checkbox" checked={include} onChange={e => set({ include: e.target.checked })} />
               Start the document with a cover page
             </label>
             {include && (<>
-              <div>
-                <label style={lbl} htmlFor="cv-kind">Document</label>
-                <select id="cv-kind" style={box} value={kind} onChange={e => set({ kind: e.target.value })}>
-                  {COVER_KINDS.map(k => <option key={k} value={k}>{k}</option>)}
-                </select>
-              </div>
-              <div>
-                <label style={lbl} htmlFor="cv-copy">Marked as</label>
-                <select id="cv-copy" style={box} value={v.copy || ''} onChange={e => set({ copy: e.target.value })}>
-                  {COVER_COPIES.map(c => <option key={c} value={c}>{c || 'Not marked'}</option>)}
-                </select>
-              </div>
-              {(tender?.trades || []).length > 0 && (
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                  <input type="checkbox" checked={v.trades !== false} onChange={e => set({ trades: e.target.checked })} />
-                  List the notice’s trades on the cover, named as the client names them
-                </label>
-              )}
-              <div>
-                <label style={lbl} htmlFor="cv-lines">Package or lot lines (one line each; replaces the trade list if filled)</label>
-                <textarea id="cv-lines" rows={3} style={box} value={v.lines || ''} placeholder={'Package 1: Koshi and Bagmati Provinces\nBuilding Electrician – 390 hrs'}
-                  onChange={e => set({ lines: e.target.value })} />
-              </div>
-              <div>
-                <label style={lbl} htmlFor="cv-client">Client heading (one line each)</label>
-                <textarea id="cv-client" rows={3} style={box} value={v.clientLines ?? ''} placeholder={defaultClient || 'Government of Nepal\nMinistry of Youth and Sports\nNational Youth Council'}
-                  onChange={e => set({ clientLines: e.target.value })} />
-                <div className="input-hint" style={{ marginTop: 4 }}>Left empty, this is the client’s name and address from the tender.</div>
-              </div>
-              <div>
-                <label style={lbl} htmlFor="cv-date">Date shown</label>
-                <input id="cv-date" style={box} value={v.date || ''} placeholder="This month, e.g. April 2026" onChange={e => set({ date: e.target.value })} />
-              </div>
               {shown && (
                 <div>
-                  <span style={lbl}>Design</span>
-                  <div role="group" aria-label="Cover page layout" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
-                    <button type="button" style={{ ...chip(!design.layout), width: 70 }} aria-pressed={!design.layout} onClick={() => setDesign({ layout: '' })}>
-                      <div style={{ fontSize: 11, fontWeight: 600, padding: '22px 0 4px' }}>Firm’s own</div>
+                  <div style={head}>Design</div>
+                  <div role="group" aria-label="Cover page layout" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: 8, marginBottom: 12 }}>
+                    <button type="button" style={{ ...chip(!design.layout) }} aria-pressed={!design.layout} onClick={() => setDesign({ layout: '' })}>
+                      <div style={{ fontSize: 11, fontWeight: 600, padding: '40px 0 4px' }}>Firm’s own</div>
                     </button>
                     {COVER_LAYOUTS.map(l => (
-                      <button key={l.id} type="button" style={{ ...chip(design.layout === l.id), width: 70 }} aria-pressed={design.layout === l.id} aria-label={l.label} title={l.label} onClick={() => setDesign({ layout: l.id })}>
-                        <div style={{ width: 44, height: 62, margin: '0 auto', border: '1px solid var(--border)' }}
-                          dangerouslySetInnerHTML={{ __html: coverSvg({ ...shown, layout: l.id, watermark: false }).replace('<svg ', '<svg width="44" height="62" ') }} />
-                        <div style={{ fontSize: 9.5, marginTop: 3, lineHeight: 1.15 }}>{l.label}</div>
+                      <button key={l.id} type="button" style={{ ...chip(design.layout === l.id) }} aria-pressed={design.layout === l.id} aria-label={l.label} title={l.label} onClick={() => setDesign({ layout: l.id })}>
+                        <div style={{ width: 72, height: 102, margin: '0 auto', border: '1px solid var(--border)' }}
+                          dangerouslySetInnerHTML={{ __html: coverSvg({ ...shown, layout: l.id, watermark: false }).replace('<svg ', '<svg width="72" height="102" ') }} />
+                        <div style={{ fontSize: 11, marginTop: 4, lineHeight: 1.15 }}>{l.label}</div>
                       </button>
                     ))}
                   </div>
@@ -124,6 +93,44 @@ export default function CoverOptions({ value, onChange, firms, tender, assets, o
                   )}
                 </div>
               )}
+              <div style={head}>What it says</div>
+              <div style={pair}>
+              <div>
+                <label style={lbl} htmlFor="cv-kind">Document</label>
+                <select id="cv-kind" style={box} value={kind} onChange={e => set({ kind: e.target.value })}>
+                  {COVER_KINDS.map(k => <option key={k} value={k}>{k}</option>)}
+                </select>
+              </div>
+              <div>
+                <label style={lbl} htmlFor="cv-copy">Marked as</label>
+                <select id="cv-copy" style={box} value={v.copy || ''} onChange={e => set({ copy: e.target.value })}>
+                  {COVER_COPIES.map(c => <option key={c} value={c}>{c || 'Not marked'}</option>)}
+                </select>
+              </div>
+              </div>
+              {(tender?.trades || []).length > 0 && (
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                  <input type="checkbox" checked={v.trades !== false} onChange={e => set({ trades: e.target.checked })} />
+                  List the notice’s trades on the cover, named as the client names them
+                </label>
+              )}
+              <div style={pair}>
+              <div>
+                <label style={lbl} htmlFor="cv-lines">Package or lot lines (one line each; replaces the trade list if filled)</label>
+                <textarea id="cv-lines" rows={3} style={box} value={v.lines || ''} placeholder={'Package 1: Koshi and Bagmati Provinces\nBuilding Electrician – 390 hrs'}
+                  onChange={e => set({ lines: e.target.value })} />
+              </div>
+              <div>
+                <label style={lbl} htmlFor="cv-client">Client heading (one line each)</label>
+                <textarea id="cv-client" rows={3} style={box} value={v.clientLines ?? ''} placeholder={defaultClient || 'Government of Nepal\nMinistry of Youth and Sports\nNational Youth Council'}
+                  onChange={e => set({ clientLines: e.target.value })} />
+                <div className="input-hint" style={{ marginTop: 4 }}>Left empty, this is the client’s name and address from the tender.</div>
+              </div>
+              </div>
+              <div>
+                <label style={lbl} htmlFor="cv-date">Date shown</label>
+                <input id="cv-date" style={box} value={v.date || ''} placeholder="This month, e.g. April 2026" onChange={e => set({ date: e.target.value })} />
+              </div>
               <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
                 <input type="checkbox" checked={!!notOpen && hasDeadline} disabled={!hasDeadline} onChange={e => set({ doNotOpen: e.target.checked })} />
                 “Do not open before” the submission deadline{hasDeadline ? '' : ' (the tender has no deadline set)'}
@@ -131,7 +138,7 @@ export default function CoverOptions({ value, onChange, firms, tender, assets, o
             </>)}
           </div>
           {include && model && (
-            <div style={{ flex: '0 0 auto' }}>
+            <div style={{ flex: '0 0 auto', position: 'sticky', top: 12 }}>
               <div style={{ ...lbl, textTransform: 'uppercase', letterSpacing: '.4px', color: 'var(--text3)' }}>Preview</div>
               <div style={{ width: 300, height: 424, border: '1px solid var(--border)', boxShadow: '0 2px 10px rgba(0,0,0,.12)', overflow: 'hidden', background: '#fff' }}>
                 <iframe title="Cover page preview" srcDoc={coverDocument(model)} sandbox="" tabIndex={-1}

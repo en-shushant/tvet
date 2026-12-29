@@ -1,7 +1,7 @@
 import { useState, Fragment } from 'react';
 import { ErrorBanner } from '../ui/Modal.jsx';
 import { Btn } from '../../md.jsx';
-import { OccupationPicker } from '../TrainerPool.jsx';
+import TradeAdder from './TradeAdder.jsx';
 import { GENERAL_LEVELS, VOCATIONAL_LEVELS, labelOfGeneral, labelOfVocational } from '../../constants/education.js';
 import { acceptedOf, describeAccepted, requiredTrainings, requiresTot } from '../../utils/hrFit.js';
 import { useProgress, ProgressNote } from './useProgress.jsx';
@@ -120,28 +120,14 @@ export default function RequirementsStep({ tender, occupations, variants = [], a
           <h3 className="tw-section-title">Trades</h3>
           {selectedOccupations.length > 0 && <span className="tw-count">{selectedOccupations.length}</span>}
         </div>
-        <OccupationPicker occupations={occupations} selected={occIds} height={160} onToggle={toggleOcc} />
-        {/* Below the list, never above it: a row inserted above shifts every
-            checkbox down, and the next tick lands on the wrong trade. */}
-        {selectedOccupations.length > 0 && (
-          <div className="tw-people">
-            {selectedOccupations.map(o => (
-              <span key={o.id} className="tw-person">
-                {o.name}
-                <button type="button" aria-label={`Remove ${o.name}`} onClick={() => toggleOcc(o.id)}>
-                  <span className="material-icons-round" style={{ fontSize: 15 }}>close</span>
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
+        <TradeAdder occupations={occupations} selected={occIds} onAdd={toggleOcc} />
         {selectedOccupations.length > 0 && (
           <div style={{ marginTop: 12 }}>
             <div className="tw-hint" style={{ marginBottom: 6 }}>
               Trades are kept in the order the notice lists them — use the arrows to match it; every document for this bid follows it.
               If the notice calls a trade something else, type that name and the documents use it too (CVs, the EOI’s tools and descriptions, the cover). Left blank, the standard name is used.
             </div>
-            <div style={{ display: 'grid', gap: 6, gridTemplateColumns: 'auto minmax(140px, 220px) 1fr', alignItems: 'center' }}>
+            <div style={{ display: 'grid', gap: 6, gridTemplateColumns: 'auto minmax(140px, 220px) 1fr auto', alignItems: 'center' }}>
               {selectedOccupations.map((o, i) => (
                 <Fragment key={o.id}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
@@ -158,6 +144,9 @@ export default function RequirementsStep({ tender, occupations, variants = [], a
                   <label htmlFor={`called-${o.id}`} style={{ fontSize: 13 }}>{o.name}</label>
                   <input id={`called-${o.id}`} className="tw-in" value={occNames[o.id] || ''} placeholder={`e.g. as the notice words ${o.name}`}
                     onChange={e => setOccNames(m => ({ ...m, [o.id]: e.target.value }))} maxLength={200} />
+                  <button type="button" className="tw-x" aria-label={`Remove ${o.name}`} onClick={() => toggleOcc(o.id)}>
+                    <span className="material-icons-round" style={{ fontSize: 16 }}>close</span>
+                  </button>
                 </Fragment>
               ))}
             </div>

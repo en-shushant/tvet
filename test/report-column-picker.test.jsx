@@ -40,7 +40,7 @@ async function openToolTable() {
 describe('column picker renders as a table', () => {
   it('shows every column as a heading with a sample row', async () => {
     await openToolTable();
-    for (const label of ['S. No', 'Description', 'Detail', 'Unit', 'Quantity', 'Ownership', 'Type', 'Specification/Remarks']) {
+    for (const label of ['S. No', 'Description', 'Detail', 'Unit', 'Quantity', 'Ownership', 'Type', 'Specification / Remarks']) {
       expect(head(label), `${label} heading`).toBeTruthy();
     }
     // a sample row makes it read as a table rather than a header strip

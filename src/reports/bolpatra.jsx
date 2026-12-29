@@ -539,7 +539,7 @@ const TOOL_COLUMNS = [
   { key: 'quantity',    label: 'Quantity',              width: 1400 },
   { key: 'ownership',   label: 'Ownership',             width: 1400 },
   { key: 'type',        label: 'Type',                  width: 1600 },
-  { key: 'remarks',     label: 'Specification/Remarks', width: 2366 },
+  { key: 'remarks',     label: 'Specification / Remarks', width: 2366 },
 ];
 export const TOOL_COLUMN_OPTIONS = TOOL_COLUMNS.map(({ key, label }) => ({ key, label }));
 /** The occupation_tools.type values, in the order 4(B) groups them. */
