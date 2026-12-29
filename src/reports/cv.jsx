@@ -203,7 +203,12 @@ function buildPrintHTML(pack, { letters = true, only = '' } = {}) {
 
 const BORDER = { style: BorderStyle.SINGLE, size: 4, color: '000000' };
 const ALL_BORDERS = { top: BORDER, bottom: BORDER, left: BORDER, right: BORDER };
-const CELL_MARGIN = { top: 40, bottom: 40, left: 80, right: 80 };
+const CELL_MARGIN = { top: 60, bottom: 60, left: 100, right: 100 };
+/** Paragraph shape inside a table cell: a small gap after each line, and a bullet that sits close to the text
+ *  (the default bullet indents 1.27cm, which eats a third of a narrow column). */
+const inCell = (l) => /^[•\-*]/.test(l)
+  ? { bullet: { level: 0 }, indent: { left: 260, hanging: 200 }, spacing: { after: 50 } }
+  : { spacing: { after: 50 } };
 
 const cell = (text, opts = {}) => new TableCell({
   borders: ALL_BORDERS, margins: CELL_MARGIN, verticalAlign: VerticalAlign.TOP,
@@ -212,7 +217,7 @@ const cell = (text, opts = {}) => new TableCell({
   children: lines(text).length
     ? lines(text).map(l => new Paragraph({
         children: [new TextRun({ text: l.replace(/^[•\-*]\s*/, ''), bold: !!opts.bold, size: sz(17) })],
-        bullet: /^[•\-*]/.test(l) ? { level: 0 } : undefined,
+        ...inCell(l),
       }))
     : [new Paragraph({ children: [new TextRun({ text: String(text ?? '') || '—', bold: !!opts.bold, size: sz(17) })] })],
 });
@@ -510,7 +515,7 @@ const proseCell = (c, width) => new TableCell({
   width: width ? { size: width, type: WidthType.PERCENTAGE } : undefined,
   children: (lines(c.prose).length ? lines(c.prose) : ['—']).map(l => new Paragraph({
     children: [new TextRun({ text: l.replace(/^[•\-*]\s*/, ''), size: sz(17) })],
-    bullet: /^[•\-*]/.test(l) ? { level: 0 } : undefined,
+    ...inCell(l),
   })),
 });
 const anyCell = (c, width, opts = {}) => (c && typeof c === 'object' && 'prose' in c ? proseCell(c, width) : cell(String(c ?? ''), { ...opts, width }));
