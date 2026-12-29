@@ -16,7 +16,17 @@ import { PillTabs } from './ui/primitives.jsx';
 import { fetchToolsFor, countToolsFor } from '../utils/occupationTools.js';
 import Select from './ui/Select.jsx';
 import { DATE_STYLES, getDateStyle, setDateStyle } from '../utils/dateStyle.js';
-import { openSafeDocument } from '../utils/safeWindow.js';
+import { downloadHtmlAsPdf } from '../utils/htmlToPdf.js';
+import { openPendingWindow, showHtml, printWhenReady } from '../utils/safeWindow.js';
+
+/** Show a built page in its own tab (a real page that scrolls and saves as PDF) and open the print dialog once it has loaded. */
+const printInTab = (html, win = openPendingWindow()) => { if (win) { showHtml(win, html); printWhenReady(win); } };
+
+/** Save a built page as a PDF file in one click; if that fails, fall back to the print view. */
+const savePdf = async (html, name) => {
+  try { await downloadHtmlAsPdf(html, `${String(name || 'report').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') || 'report'}.pdf`); }
+  catch (e) { console.error('PDF download failed', e); printInTab(html); }
+};
 
 const FILTER_KEY = 'tvettrack_reports_filters_v1';
 function loadFilters() {
@@ -771,9 +781,9 @@ function ReportsView({ institutes, clients, embedded = false, onBackToTender }) 
   useEffect(() => { setRenderedSig(null); }, [reportId, familyId]);
   useEffect(() => { setSavedToTender(false); }, [renderedSig]);
 
-  const handlePrint = () => {
-    const w = openSafeDocument(family.buildPrintHTML(reportInst, activeExps, clients, report.id, fyRangeLabel, opts));
-    if (w) setTimeout(() => w.print(), 300);
+  const handlePrint = (mode = 'pdf') => {
+    const html = family.buildPrintHTML(reportInst, activeExps, clients, report.id, fyRangeLabel, opts);
+    if (mode === 'print') printInTab(html); else savePdf(html, `${report.label || report.id}_${reportInst?.name || ''}`);
   };
 
   const handleCSV = () => {
@@ -855,11 +865,12 @@ function ReportsView({ institutes, clients, embedded = false, onBackToTender }) 
     return result;
   };
 
-  const handlePrintTools = async () => {
+  const handlePrintTools = async (mode = 'pdf') => {
+    const win = mode === 'print' ? openPendingWindow() : null;   // opened inside the click; the data arrives later
     const data = await fetchToolsDataForPrint();
     const printOpts = { ...opts, toolsData: data };
-    const w = openSafeDocument(family.buildPrintHTML(null, [], clients, report.id, null, printOpts));
-    if (w) setTimeout(() => w.print(), 300);
+    const html = family.buildPrintHTML(null, [], clients, report.id, null, printOpts);
+    if (mode === 'print') printInTab(html, win); else savePdf(html, report.label || report.id);
   };
 
   const handleReset = () => {
@@ -1959,9 +1970,10 @@ function ReportsView({ institutes, clients, embedded = false, onBackToTender }) 
                   disabled={fwInstIds.length === 0 || isStale}
                   title={isStale ? 'Rebuild first — settings have changed since this was built' : undefined}>Export Word</Btn>
               )}
-              <Btn className="btn btn-primary" onClick={() => {
-                if (noInstitute) { handlePrintTools(); return; }
-                if (!isMultiInst) { handlePrint(); return; }
+              {[['print', 'Print', 'btn btn-secondary'], ['pdf', 'Export PDF', 'btn btn-primary']].map(([mode, label, cls]) => (
+              <Btn key={mode} className={cls} onClick={() => {
+                if (noInstitute) { handlePrintTools(mode); return; }
+                if (!isMultiInst) { handlePrint(mode); return; }
                 const firms = fwSelectedFirms();
                 if (!firms.length) return;
                 let combined;
@@ -1979,10 +1991,10 @@ function ReportsView({ institutes, clients, embedded = false, onBackToTender }) 
                   combined = docs[0].replace(/<body[^>]*>[\s\S]*<\/body>/i,
                     `<body>${bodyParts.join('<div style="page-break-before:always"></div>')}</body>`);
                 }
-                const w = openSafeDocument(combined);
-                if (w) setTimeout(() => w.print(), 300);
+                if (mode === 'print') printInTab(combined); else savePdf(combined, `${report.label || report.id}_combined`);
               }} disabled={!canExport || isStale}
-                title={isStale ? 'Rebuild first — settings have changed since this was built' : undefined}>Export PDF</Btn>
+                title={isStale ? 'Rebuild first — settings have changed since this was built' : (mode === 'pdf' ? 'Download as a PDF file' : 'Open the print dialog')}>{label}</Btn>
+              ))}
             </div>
           </>
         )}

@@ -475,9 +475,15 @@ function model4a(inst, opts = {}) {
     ? bestThree.reduce((s, n) => s + n, 0) / bestThree.length
     : null;
 
+  const used = Math.min(bestN, amounts.length);
+  const basis = !amounts.length ? ''
+    : opts.turnoverBestN === 'all' ? `Average of all ${amounts.length} year${amounts.length === 1 ? '' : 's'}`
+    : `Average of the best ${used} year${used === 1 ? '' : 's'} out of ${amounts.length}`;
+
   return {
     rows: records.map(t => [t.fy, fmtNrs(t.turnover)]),
     average: average != null ? fmtNrs(Math.round(average)) : '',
+    basis,
   };
 }
 
@@ -502,7 +508,7 @@ function model4bInfra(inst) {
       ? `Office building with training halls at office premise, ${inst.address}`
       : '',
     columns: ['SN', 'Particular', 'Description', 'Size', 'Unit (Number)', 'Ownership', 'Remarks'],
-    widths:  [600, 1900, 2400, 1300, 1200, 1100, 1466],
+    widths:  [600, 1900, 2400, 1300, 1200, 1100, 1466],   // replaced by content-based widths below
     rows: (inst?.infrastructure || [])
       .slice()
       .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
@@ -511,6 +517,11 @@ function model4bInfra(inst) {
         dash(r.size), dash(r.unit), dash(r.ownership), dash(r.remark),
       ]),
   };
+}
+
+/** The infrastructure table with its columns sized to what is in them (S.N narrow, text columns wide). */
+function infraWidths(infra) {
+  return fitWidths(infra.columns.map((label, i) => ({ label, key: i === 0 ? 'sn' : String(i) })), infra.rows);
 }
 
 /**
@@ -739,9 +750,10 @@ function Cell({ pairs }) {
  */
 function Section4B({ firms, opts = {} }) {
   const tools = model4bTools(opts);
-  const Plain = ({ columns, rows, empty }) => rows.length ? (
+  const Plain = ({ columns, rows, empty, widths }) => rows.length ? (
     <div>
       <table style={{borderCollapse:'collapse', width:'100%', tableLayout:'fixed'}}>
+        {widths && <colgroup>{widths.map((w, i) => <col key={i} style={{width:`${(w / widths.reduce((a, b) => a + b, 0) * 100).toFixed(2)}%`}} />)}</colgroup>}
         <thead><tr>{columns.map(c => <th key={c} style={TH}>{c}</th>)}</tr></thead>
         <tbody>{rows.map((r, i) => (
           <tr key={i}>{r.map((v, j) => <td key={j} style={TD}>{v || '—'}</td>)}</tr>
@@ -762,7 +774,7 @@ function Section4B({ firms, opts = {} }) {
                 : 'Service Delivery Space'}
             </div>
             {infra.premises && <div style={{fontSize:12, marginBottom:8}}>{infra.premises}</div>}
-            <Plain columns={infra.columns} rows={infra.rows}
+            <Plain columns={infra.columns} rows={infra.rows} widths={infraWidths(infra)}
               empty="No infrastructure recorded for this firm." />
           </div>
         );
@@ -796,7 +808,7 @@ function Section4B({ firms, opts = {} }) {
                           {g.letter}. {g.label}
                         </div>
                       )}
-                      <Plain columns={tools.columns} rows={g.rows} empty="" />
+                      <Plain columns={tools.columns} rows={g.rows} empty="" widths={tools.widths} />
                     </div>
                   ))}
             </div>
@@ -910,7 +922,9 @@ function SectionBody({ section, inst, exps, clients, opts }) {
       <div style={{display:'flex', alignItems:'stretch', marginTop:16}}>
         <div style={{flex:1, display:'flex', alignItems:'center', gap:10, paddingLeft:14}}>
           <span style={{color:'var(--text2)'}}>-</span>
-          <span style={{fontWeight:700, fontSize:12.5}}>Average Annual Turnover</span>
+          <span style={{fontWeight:700, fontSize:12.5}}>Average Annual Turnover
+            {m.basis && <span style={{display:'block', fontWeight:400, fontSize:11, color:'var(--text2)'}}>({m.basis})</span>}
+          </span>
         </div>
         <div style={{flex:1, border:'1px solid #8ba3bd', minHeight:62, display:'flex',
           alignItems:'center', justifyContent:'flex-end', padding:'8px 12px',
@@ -994,6 +1008,7 @@ function renderMultiAggregate(firms, clients, reportId, opts = {}) {
 
 const htmlGrid = (model) => `
   <table>
+    ${htmlColgroup(model.widths)}
     <thead><tr>${model.columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>
     <tbody>${model.rows.length
       ? model.rows.map(r => `<tr>${r.map(v => `<td>${esc(v) || '&mdash;'}</td>`).join('')}</tr>`).join('')
@@ -1005,8 +1020,12 @@ const htmlCell = (pairs) => `<td>${pairs.map(p =>
     p.block ? `<div class="block">${esc(p.value) || '&mdash;'}</div>` : `<b>${esc(p.value) || '&mdash;'}</b>`
   }</div>`).join('')}</td>`;
 
-const htmlGridPlain = (columns, rows, empty) => rows.length ? `
+const htmlColgroup = (widths) => widths && widths.length
+  ? `<colgroup>${widths.map(w => `<col style="width:${(w / widths.reduce((a, b) => a + b, 0) * 100).toFixed(2)}%">`).join('')}</colgroup>` : '';
+
+const htmlGridPlain = (columns, rows, empty, widths) => rows.length ? `
   <table>
+    ${htmlColgroup(widths)}
     <thead><tr>${columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(r => `<tr>${r.map(v => `<td>${esc(v) || '&mdash;'}</td>`).join('')}</tr>`).join('')}</tbody>
   </table>` : (empty ? `<p class="muted">${esc(empty)}</p>` : '');
@@ -1023,7 +1042,7 @@ function html4B(firms, opts = {}) {
       <div class="office-block">
         <div class="sub-h">${esc(heading)}</div>
         ${infra.premises ? `<p class="premises">${esc(infra.premises)}</p>` : ''}
-        ${htmlGridPlain(infra.columns, infra.rows, 'No infrastructure recorded for this firm.')}
+        ${htmlGridPlain(infra.columns, infra.rows, 'No infrastructure recorded for this firm.', infraWidths(infra))}
       </div>`;
   }).join('');
 
@@ -1037,7 +1056,7 @@ function html4B(firms, opts = {}) {
             ? `<p class="muted">No tools recorded for this occupation at the selected level.</p>`
             : o.groups.map(g => `
                 ${g.label ? `<div class="grp">${esc(g.letter)}. ${esc(g.label)}</div>` : ''}
-                ${htmlGridPlain(tools.columns, g.rows, '')}`).join('')}
+                ${htmlGridPlain(tools.columns, g.rows, '', tools.widths)}`).join('')}
         </div>`).join('');
 
   return `${offices}${occHtml}`;
@@ -1108,7 +1127,7 @@ function htmlSection(section, inst, exps, clients, opts) {
         : `<tr><td colspan="2">No turnover records in range.</td></tr>`}</tbody>
     </table>
     <div class="avg">
-      <div class="avg-label"><span class="dash">-</span><b>Average Annual Turnover</b></div>
+      <div class="avg-label"><span class="dash">-</span><span><b>Average Annual Turnover</b>${m.basis ? `<span class="basis">(${esc(m.basis)})</span>` : ''}</span></div>
       <div class="avg-box">${esc(m.average)}</div>
     </div>
     <p class="note-i">(Note: Supporting documents for Average Turnover should be submitted for the above.)</p>`;
@@ -1134,7 +1153,11 @@ const printShell = (title, bodyHtml) => `<!DOCTYPE html><html><head><meta charse
   th, td { border: 1px solid #000; padding: 5px 7px; vertical-align: top;
            font-size: 11px; word-wrap: break-word; overflow-wrap: break-word; }
   th { font-weight: bold; text-align: left; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  thead { display: table-header-group; }
   .ctr { text-align: center; } .rt { text-align: right; }
+  .letter { font-size: 12.5px; line-height: 1.45; }
+  .letter li { margin-bottom: 9px; }
   .info { margin: 0 0 14px 22px; padding: 0; }
   .info li { margin-bottom: 12px; padding-left: 4px; line-height: 1.5; text-align: justify; }
   p { text-align: justify; }
@@ -1156,6 +1179,7 @@ const printShell = (title, bodyHtml) => `<!DOCTYPE html><html><head><meta charse
   .avg { display: flex; align-items: stretch; margin-top: 14px; width: 100%; }
   .avg-label { flex: 1; display: flex; align-items: center; gap: 10px; padding-left: 14px; }
   .dash { font-weight: normal; }
+  .basis { display: block; font-size: 10px; color: #444; }
   .avg-box { flex: 1; border: 1px solid #000; min-height: 52px; padding: 6px 10px;
              display: flex; align-items: center; justify-content: flex-end; font-weight: bold; }
   .muted { color: #666; }
@@ -1312,10 +1336,11 @@ function docx4B(D, kit, firms, opts = {}) {
   const grid = (columns, widths, dataRows) => {
     const w = scaleWidths(widths);
     const head = new TableRow({
-      tableHeader: true,
+      tableHeader: true, cantSplit: true,
       children: columns.map((c, i) => cell(p(c, { bold: true }), { width: w[i] })),
     });
     const body = dataRows.map(r => new TableRow({
+      cantSplit: true,
       children: r.map((v, i) => cell(lines(v || '—'), { width: w[i] })),
     }));
     return new Table({ width: { size: CONTENT_W, type: WidthType.DXA }, columnWidths: w, layout: D.TableLayoutType.FIXED, rows: [head, ...body] });
@@ -1328,7 +1353,7 @@ function docx4B(D, kit, firms, opts = {}) {
       : 'Service Delivery Space';
     out.push(p(heading, { bold: true, spacing: { before: fi === 0 ? 60 : 240, after: 80 } }));
     if (infra.premises) out.push(p(infra.premises, { spacing: { after: 100 } }));
-    if (infra.rows.length) out.push(grid(infra.columns, infra.widths, infra.rows));
+    if (infra.rows.length) out.push(grid(infra.columns, infraWidths(infra), infra.rows));
     else out.push(p('No infrastructure recorded for this firm.', { italic: true }));
   });
 
@@ -1482,7 +1507,7 @@ function docxSection(D, kit, section, inst, exps, clients, opts) {
     rows: [new TableRow({
       height: { value: 900, rule: HeightRule.ATLEAST },
       children: [
-        cell(p('-\tAverage Annual Turnover', { bold: true }), { width: half, noBorder: true }),
+        cell([p('-\tAverage Annual Turnover', { bold: true }), ...(m.basis ? [p(`\t(${m.basis})`, { size: 17 })] : [])], { width: half, noBorder: true }),
         cell(p(m.average || '', { align: AlignmentType.RIGHT }), { width: half }),
       ],
     })],
