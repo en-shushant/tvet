@@ -363,10 +363,8 @@ const SECTION2_NOTE = '(Provide Company Profile with description of the backgrou
 
 // Section 3A → { columns, widths, rows }
 function model3a(exps, clients, inst) {
-  return {
-    columns: ['S. N.', 'Name of assignment', 'Location', 'Value of Contract', 'Year Completed', 'Client', 'Description of work carried out'],
-    widths:  [400, 1500, 1300, 1350, 1100, 1750, 2238],
-    rows: exps.map((exp, i) => [
+  const columns = ['S. N.', 'Name of assignment', 'Location', 'Value of Contract', 'Year Completed', 'Client', 'Description of work carried out'];
+  const rows = exps.map((exp, i) => [
       String(i + 1),
       dash(exp.assignmentName),
       locationOf(exp),
@@ -374,8 +372,9 @@ function model3a(exps, clients, inst) {
       dash(exp.endFY || exp.fy),
       clientNameOf(exp, clients),
       narrativeFor(exp, inst, clients, DESCRIPTION_SLOT),
-    ]),
-  };
+    ]);
+  // Columns sized to their content so no district or client name is cut mid-word; the description takes what is left.
+  return { columns, widths: fitWidths(columns.map((label, i) => ({ label, key: i === 0 ? 'sn' : String(i) })), rows), rows };
 }
 
 // Section 3B → [{ caption, rows: [[leftCell, rightCell]], footer }]
@@ -434,22 +433,20 @@ function model3b(exps, clients, inst) {
 
 // Section 3C → { columns, widths, rows }
 function model3c(exps) {
-  return {
-    columns: ['No', 'Name of the Project', 'Location (Country/ Region)', 'Execution Year and Duration'],
-    widths:  [700, 4500, 2400, 2038],
-    rows: exps.map((exp, i) => {
+  const columns = ['No', 'Name of the Project', 'Location (Country/ Region)', 'Execution Year and Duration'];
+  const rows = exps.map((exp, i) => {
       const loc = locationOf(exp);
       const country = dash(exp.country) || 'Nepal';
       const span = `${dash(exp.fy)}${exp.endFY && exp.endFY !== exp.fy ? `–${exp.endFY}` : ''}`;
-      const dur = exp.durationMonths ? ` (${exp.durationMonths} months)` : '';
+      const dur = exp.durationMonths ? ` (${exp.durationMonths} month${Number(exp.durationMonths) === 1 ? '' : 's'})` : '';
       return [
         String(i + 1),
         dash(exp.assignmentName),
         loc ? `${country} — ${loc}` : country,
         `${span}${dur}`,
       ];
-    }),
-  };
+    });
+  return { columns, widths: fitWidths(columns.map((label, i) => ({ label, key: i === 0 ? 'sn' : String(i) })), rows), rows };
 }
 
 // Section 4A → { rows: [[year, amount]], average }
@@ -686,12 +683,11 @@ function model4bTools(opts = {}) {
  * The S. No column never takes extra. Widths sum to the same 9638 grid the other tables use.
  */
 function fitWidths(cols, rows, total = 9638) {
-  const CH = 125, PAD = 260;                       // twips per character at table size, and cell padding
+  const CH = 110, CH_HEAD = 125, PAD = 300;        // twips per character (body, bold header) at table size, and cell padding
+  const longestWord = (texts) => Math.max(...texts.flatMap(t => String(t ?? '').split(/\s+/).map(w => w.length)), 1);
   const mins = [], weight = [];
   cols.forEach((c, i) => {
-    const cells = [c.label, ...rows.map(r => String(r[i] ?? ''))];
-    const longest = Math.max(...cells.flatMap(t => t.split(/\s+/).map(w => w.length)), 1);
-    mins.push(longest * CH + PAD);
+    mins.push(Math.max(longestWord(rows.map(r => r[i])) * CH, longestWord([c.label]) * CH_HEAD) + PAD);
     const avg = rows.length ? rows.reduce((n, r) => n + String(r[i] ?? '').length, 0) / rows.length : 0;
     weight.push(c.key === 'sn' ? 0 : Math.min(avg, 40));
   });
@@ -1256,7 +1252,7 @@ function buildCSVRow(exp, clients, reportId, i) {
     'No': i + 1,
     'Name of the Project': exp.assignmentName || '',
     'Location (Country/Region)': `${exp.country || 'Nepal'}${location ? ` — ${location}` : ''}`,
-    'Execution Year and Duration': `${exp.fy || ''}${exp.durationMonths ? ` (${exp.durationMonths} months)` : ''}`,
+    'Execution Year and Duration': `${exp.fy || ''}${exp.durationMonths ? ` (${exp.durationMonths} month${Number(exp.durationMonths) === 1 ? '' : 's'})` : ''}`,
   };
 
   return {
@@ -1296,6 +1292,11 @@ function docxKit(D) {
   // border — the opposite of what's wanted. Suppressing one needs saying so.
   const N = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
   const NO_BORDERS = { top: N, bottom: N, left: N, right: N };
+  // A grid table draws each line once: every cell owns its top and left edge, and the table adds the
+  // outer right and bottom. Four borders on every cell draw each inner line twice, which a converter
+  // renders as a thicker vertical line than horizontal.
+  const CELL_EDGES = { top: B, left: B };
+  const GRID = { right: B, bottom: B, top: N, left: N, insideHorizontal: N, insideVertical: N };
 
   const p = (text, o = {}) => new Paragraph({
     alignment: o.align ?? (String(text ?? '').length > 90 ? D.AlignmentType.JUSTIFIED : undefined),
@@ -1317,20 +1318,20 @@ function docxKit(D) {
   const cell = (children, o = {}) => new TableCell({
     columnSpan: o.colspan,
     width: { size: o.width || HALF, type: WidthType.DXA },
-    borders: o.noBorder ? NO_BORDERS : BORDERS,
+    borders: o.noBorder ? NO_BORDERS : o.full ? BORDERS : CELL_EDGES,
     shading: o.shade ? { fill: o.shade, type: ShadingType.CLEAR } : undefined,
     verticalAlign: VerticalAlign.TOP,
     margins: { top: 60, bottom: 60, left: 110, right: 110 },
     children: Array.isArray(children) ? children : [children],
   });
 
-  return { p, lines, cell, BORDERS };
+  return { p, lines, cell, BORDERS, GRID };
 }
 
 /** 4(B) for Word: every firm's office setup, then one shared tools list. */
 function docx4B(D, kit, firms, opts = {}) {
   const { Table, TableRow, WidthType } = D;
-  const { p, lines, cell } = kit;
+  const { p, lines, cell, GRID } = kit;
   const out = [];
 
   const grid = (columns, widths, dataRows) => {
@@ -1343,7 +1344,7 @@ function docx4B(D, kit, firms, opts = {}) {
       cantSplit: true,
       children: r.map((v, i) => cell(lines(v || '—'), { width: w[i] })),
     }));
-    return new Table({ width: { size: CONTENT_W, type: WidthType.DXA }, columnWidths: w, layout: D.TableLayoutType.FIXED, rows: [head, ...body] });
+    return new Table({ borders: GRID, width: { size: CONTENT_W, type: WidthType.DXA }, columnWidths: w, layout: D.TableLayoutType.FIXED, rows: [head, ...body] });
   };
 
   firms.forEach(({ inst }, fi) => {
@@ -1399,14 +1400,14 @@ function docx1(D, kit, firms, opts = {}) {
 
 function docxSection(D, kit, section, inst, exps, clients, opts) {
   const { Table, TableRow, WidthType, AlignmentType, HeightRule } = D;
-  const { p, lines, cell } = kit;
+  const { p, lines, cell, GRID } = kit;
   const out = [];
 
   if (section === '1') return docx1(D, kit, [{ inst }], opts);
   if (section === '5') {
     const m = model5(inst, opts);
     const w = scaleWidths(m.widths);
-    out.push(new Table({ width: { size: CONTENT_W, type: WidthType.DXA }, columnWidths: w, layout: D.TableLayoutType.FIXED, rows: [
+    out.push(new Table({ borders: GRID, width: { size: CONTENT_W, type: WidthType.DXA }, columnWidths: w, layout: D.TableLayoutType.FIXED, rows: [
       new TableRow({ tableHeader: true, children: m.columns.map((c, i) => cell(p(c, { bold: true }), { width: w[i] })) }),
       ...m.rows.map(r => new TableRow({ children: r.map((v, i) => cell(p(v || ''), { width: w[i] })) })),
     ] }));
@@ -1440,7 +1441,7 @@ function docxSection(D, kit, section, inst, exps, clients, opts) {
     const body = m.rows.length
       ? m.rows.map(r => new TableRow({ children: r.map((v, i) => cell(lines(v || '—'), { width: w[i] })) }))
       : [new TableRow({ children: [cell(p('No assignments in range.'), { colspan: m.columns.length, width: CONTENT_W })] })];
-    out.push(new Table({ width: { size: CONTENT_W, type: WidthType.DXA }, columnWidths: w, layout: D.TableLayoutType.FIXED, rows: [header, ...body] }));
+    out.push(new Table({ borders: GRID, width: { size: CONTENT_W, type: WidthType.DXA }, columnWidths: w, layout: D.TableLayoutType.FIXED, rows: [header, ...body] }));
     return out;
   }
 
@@ -1449,22 +1450,25 @@ function docxSection(D, kit, section, inst, exps, clients, opts) {
     if (!items.length) { out.push(p('No assignments in range.')); return out; }
     items.forEach((item, idx) => {
       // Caption sits above and outside the bordered table.
-      out.push(p(item.caption, { spacing: { before: idx === 0 ? 0 : 240, after: 80 }, size: 20 }));
+      out.push(p(item.caption, { spacing: { before: idx === 0 ? 0 : 240, after: 80 }, size: 20, keepNext: true }));
 
+      // Each assignment stays on one page: rows never split, and every paragraph is kept with the next, so the
+      // block moves whole to the next page instead of breaking part-way down its table.
       const rows = item.rows.map(row => new TableRow({
+        cantSplit: true,
         children: row.map(pairs => cell(
-          pairs.flatMap(pr => [p(`${pr.label}:`), ...lines(pr.value || '—', { bold: !pr.block })]),
+          pairs.flatMap(pr => [p(`${pr.label}:`, { keepNext: true }), ...lines(pr.value || '—', { bold: !pr.block, keepNext: true })]),
           { width: HALF }
         )),
       }));
 
-      rows.push(new TableRow({ children: [cell([
+      rows.push(new TableRow({ cantSplit: true, children: [cell([
         p(`${item.footer.label}:`, { keepNext: true }),
         p(item.footer.note, { bold: true, keepNext: true }),
-        ...lines(item.footer.value || '—').map(par => par),
+        ...lines(item.footer.value || '—', { keepNext: true }).map(par => par),
       ], { colspan: 2, width: CONTENT_W })] }));
 
-      out.push(new Table({ width: { size: CONTENT_W, type: WidthType.DXA }, columnWidths: [HALF, HALF], rows }));
+      out.push(new Table({ borders: GRID, width: { size: CONTENT_W, type: WidthType.DXA }, columnWidths: [HALF, HALF], rows }));
       // Outside the table, as printed on the form. keepNext on the preceding
       // paragraphs binds the table's last row to this line, so a tall box
       // running to the foot of a page takes the firm name with it rather than
@@ -1498,7 +1502,7 @@ function docxSection(D, kit, section, inst, exps, clients, opts) {
   } else {
     rows.push(new TableRow({ children: [cell(p('No turnover records in range.'), { colspan: 2, width: t4w })] }));
   }
-  out.push(new Table({ width: { size: t4w, type: WidthType.DXA }, columnWidths: w4, rows }));
+  out.push(new Table({ borders: GRID, width: { size: t4w, type: WidthType.DXA }, columnWidths: w4, rows }));
   out.push(p(''));
   // Dashed bullet + bold label on the left with no border, tall bordered box on
   // the right, both aligned to the turnover table above — as printed on the form.
@@ -1508,7 +1512,7 @@ function docxSection(D, kit, section, inst, exps, clients, opts) {
       height: { value: 900, rule: HeightRule.ATLEAST },
       children: [
         cell([p('-\tAverage Annual Turnover', { bold: true }), ...(m.basis ? [p(`\t(${m.basis})`, { size: 17 })] : [])], { width: half, noBorder: true }),
-        cell(p(m.average || '', { align: AlignmentType.RIGHT }), { width: half }),
+        cell(p(m.average || '', { align: AlignmentType.RIGHT }), { width: half, full: true }),
       ],
     })],
   }));

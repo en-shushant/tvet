@@ -423,7 +423,7 @@ export function coverDocx(D, m, assets = {}) {
   // Each part of the cover is a row of one borderless table, and the rows add up to the page, so the
   // cover fills it whatever the content (Word has no "spread evenly"). A row grows if its content needs more.
   // Page height less what is not in a row: the anchor line, the line after the table, and the paragraph Word needs to hold the section break.
-  const PAGE_USABLE = 15250 - 950;
+  const PAGE_USABLE = 15250 - 1900;   // a little slack, so a converter with slightly different line heights does not push the date onto a second page
   const K = 0.85;
   const spare = Math.max(0, PAGE_USABLE - K * groups.reduce((n, x) => n + x.h, 0));
   const none = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
