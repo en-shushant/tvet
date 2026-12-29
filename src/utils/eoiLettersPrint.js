@@ -44,11 +44,11 @@ export function letterPrintHTML({ letter, tender, firms, date, dateBS = false, s
 const CSS = `@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .lt{position:relative;width:210mm;break-after:page}.lt:last-child{break-after:auto}
 .frame{width:210mm;border-collapse:collapse}.frame td{padding:0}
-p{margin:0 0 7pt;line-height:1.4}.j{text-align:justify}.r{text-align:right}.t{margin:0;font-style:inherit}
-.sub{text-align:center;font-weight:bold;text-decoration:underline;margin:14pt 0 12pt}.h{font-weight:bold;margin:9pt 0 4pt}
-ul{margin:0 0 7pt;padding-left:22pt}li{margin-bottom:4pt;text-align:justify;line-height:1.4}
-.lt p,.lt li{margin:0 0 7pt}.lt ul{margin:0 0 7pt;padding-left:7mm}.sig{width:100%;margin-top:18pt;break-inside:avoid}.sig td{vertical-align:top;padding:4pt}.sig p{margin:0 0 3pt}
-.marks{min-height:26mm}.sg{height:20mm;width:auto;max-width:40mm}.st{height:20mm;width:auto;max-width:40mm;margin-left:-6mm}.u{text-decoration:underline}`;
+p{margin:0 0 5pt;line-height:1.3}.j{text-align:justify}.r{text-align:right}.t{margin:0;font-style:inherit}
+.sub{text-align:center;font-weight:bold;text-decoration:underline;margin:10pt 0 8pt}.h{font-weight:bold;margin:7pt 0 3pt}
+ul{margin:0 0 5pt;padding-left:22pt}li{margin-bottom:3pt;text-align:justify;line-height:1.3}
+.lt p,.lt li{margin:0 0 5pt}.lt ul{margin:0 0 5pt;padding-left:7mm}.sig{width:100%;margin-top:12pt;break-inside:avoid}.sig td{vertical-align:top;padding:4pt}.sig p{margin:0 0 3pt}
+.marks{min-height:22mm}.sg{height:20mm;width:auto;max-width:40mm}.st{height:20mm;width:auto;max-width:40mm;margin-left:-6mm}.u{text-decoration:underline}`;
 
 /** A whole printable document of one or more letters. */
 export function printDocument(sections, title = 'Letters') {

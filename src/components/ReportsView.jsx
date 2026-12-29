@@ -158,6 +158,7 @@ function ReportsView({ institutes, clients, embedded = false, onBackToTender }) 
   // ask for a different span of accounts than of work (see bolpatra 4(A)).
   const [turnFromFY, setTurnFromFY]     = useState(f.turnFromFY || '');
   const [turnToFY, setTurnToFY]         = useState(f.turnToFY || '');
+  const [turnBestN, setTurnBestN]       = useState(f.turnBestN || '3');   // best N years averaged in 4(A); 'all' = every year
   // Portfolio years (bagmati B.1) are also independent — a "current portfolio"
   // window doesn't have to match the experience tables' FY range.
   const [portfolioFromFY, setPortfolioFromFY] = useState(f.portfolioFromFY || '');
@@ -354,8 +355,8 @@ function ReportsView({ institutes, clients, embedded = false, onBackToTender }) 
   const [activeSection, setActiveSection] = useState('firms');
 
   // Persist key filter state to sessionStorage
-  useEffect(() => { saveFilters({ familyId, selectedInst, reportId, fromFY, toFY, turnFromFY, turnToFY, portfolioFromFY, portfolioToFY, eoiToolsLevel, eoiLevelByOcc, eoiEventsByOcc, eoiToolCols, eoiToolTypes, eoiSpecificOccs, eoiCombineTools, eoiSingleTable, filterDuration, enssureOccIds, enssureToolsOccId, enssureToolsLevel, enssureEvents }); },
-    [familyId, selectedInst, reportId, fromFY, toFY, turnFromFY, turnToFY, portfolioFromFY, portfolioToFY, eoiToolsLevel, eoiLevelByOcc, eoiEventsByOcc, eoiToolCols, eoiToolTypes, eoiSpecificOccs, eoiCombineTools, eoiSingleTable, filterDuration, enssureOccIds, enssureToolsOccId, enssureToolsLevel, enssureEvents]);
+  useEffect(() => { saveFilters({ familyId, selectedInst, reportId, fromFY, toFY, turnFromFY, turnToFY, turnBestN, portfolioFromFY, portfolioToFY, eoiToolsLevel, eoiLevelByOcc, eoiEventsByOcc, eoiToolCols, eoiToolTypes, eoiSpecificOccs, eoiCombineTools, eoiSingleTable, filterDuration, enssureOccIds, enssureToolsOccId, enssureToolsLevel, enssureEvents }); },
+    [familyId, selectedInst, reportId, fromFY, toFY, turnFromFY, turnToFY, turnBestN, portfolioFromFY, portfolioToFY, eoiToolsLevel, eoiLevelByOcc, eoiEventsByOcc, eoiToolCols, eoiToolTypes, eoiSpecificOccs, eoiCombineTools, eoiSingleTable, filterDuration, enssureOccIds, enssureToolsOccId, enssureToolsLevel, enssureEvents]);
 
   // Fetch tools for explicitly selected D2/D3 occupation + level
   useEffect(() => {
@@ -703,7 +704,7 @@ function ReportsView({ institutes, clients, embedded = false, onBackToTender }) 
     return () => { live = false; };
   }, [familyId, fullInst, fwFullInsts, tenderView]);
 
-  const opts = { fromFY, toFY, turnoverFromFY: turnFromFY, turnoverToFY: turnToFY,
+  const opts = { fromFY, toFY, turnoverFromFY: turnFromFY, turnoverToFY: turnToFY, turnoverBestN: turnBestN,
     portfolioFromFY, portfolioToFY,
     bolpatraTools: eoiTools, eoiToolsLevel, eoiLevelByOcc, eoiEventsByOcc, eoiToolCols, eoiToolTypes, selectedOccs,
     specificOccs: eoiSpecificOccs, eoiCombineTools, eoiSingleTable, occupations, sortBy,
@@ -752,7 +753,7 @@ function ReportsView({ institutes, clients, embedded = false, onBackToTender }) 
   // renderedSig to show whether what is on screen still matches the controls.
   const filterSig = JSON.stringify([
     reportId, familyId, selectedInst, fwInstIds, fwLeadId,
-    fromFY, toFY, turnFromFY, turnToFY, portfolioFromFY, portfolioToFY,
+    fromFY, toFY, turnFromFY, turnToFY, turnBestN, portfolioFromFY, portfolioToFY,
     selectedOccs, eoiSpecificOccs, filterDuration, filterDonorTypes, filterTrainingTypes, sortBy, arrangeBy,
     // Without this, flipping it would silently leave a stale preview on screen
     // that still contained the assignments it was meant to drop.
@@ -1536,6 +1537,20 @@ function ReportsView({ institutes, clients, embedded = false, onBackToTender }) 
                       <Btn className="btn btn-ghost btn-sm" onClick={() => { setTurnFromFY(''); setTurnToFY(''); }}><span className="material-icons-round" style={{fontSize:16}}>close</span></Btn>
                     )}
                   </div>
+                  {(() => {
+                    const inRange = allFYs.filter(fy => (!turnFromFY || fy >= turnFromFY) && (!turnToFY || fy <= turnToFY)).length || allFYs.length;
+                    return (
+                      <div style={{display:'flex', alignItems:'center', gap:8, marginTop:8}} title="The Average Annual Turnover is taken over the best years only">
+                        <span style={{fontSize:12, color:'var(--text3)'}}>Average of best</span>
+                        <Select className="form-input" style={{width:'auto', minWidth:70}} aria-label="Best years to average" value={turnBestN} onChange={e => setTurnBestN(e.target.value)}>
+                          {Array.from({length: inRange}, (_, i) => i + 1).map(n => <option key={n} value={String(n)}>{n}</option>)}
+                          {Number(turnBestN) > inRange && <option value={turnBestN}>{turnBestN}</option>}
+                          <option value="all">All</option>
+                        </Select>
+                        <span style={{fontSize:12, color:'var(--text3)'}}>out of {inRange} year{inRange === 1 ? '' : 's'}</span>
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
 

@@ -365,7 +365,7 @@ const SECTION2_NOTE = '(Provide Company Profile with description of the backgrou
 function model3a(exps, clients, inst) {
   return {
     columns: ['S. N.', 'Name of assignment', 'Location', 'Value of Contract', 'Year Completed', 'Client', 'Description of work carried out'],
-    widths:  [450, 1600, 1050, 1000, 800, 1100, 3638],
+    widths:  [400, 1500, 1300, 1350, 1100, 1750, 2238],
     rows: exps.map((exp, i) => [
       String(i + 1),
       dash(exp.assignmentName),
@@ -464,12 +464,13 @@ function model4a(inst, opts = {}) {
     .slice()
     .sort((a, b) => String(a.fy).localeCompare(String(b.fy)));
 
-  // "Average Annual Turnover" is the average of the best three years within the
-  // selected range, not every year in it — a firm with a weak early year
-  // shouldn't have that year drag down a figure the form asks to be the best
-  // three. Fewer than three years just averages what's there.
+  // "Average Annual Turnover" is the average of the best N years within the
+  // selected range (3 unless chosen otherwise), not every year in it — a firm with a
+  // weak early year shouldn't have that year drag down a figure the form asks to be the
+  // best N. Fewer than N years just averages what's there; 'all' averages every year.
   const amounts = records.map(t => Number(t.turnover)).filter(n => !isNaN(n) && n > 0);
-  const bestThree = amounts.slice().sort((a, b) => b - a).slice(0, 3);
+  const bestN = opts.turnoverBestN === 'all' ? amounts.length : (parseInt(opts.turnoverBestN, 10) || 3);
+  const bestThree = amounts.slice().sort((a, b) => b - a).slice(0, bestN);
   const average = bestThree.length
     ? bestThree.reduce((s, n) => s + n, 0) / bestThree.length
     : null;
@@ -658,18 +659,44 @@ function model4bTools(opts = {}) {
   return {
     level: opts.eoiToolsLevel || '',
     columns: active.map(c => c.label),
-    widths:  active.map(c => c.width),
+    widths:  fitWidths(active, [...(opts.eoiCombineTools ? combined() : perOccupation())].flatMap(o => o.groups.flatMap(g => g.rows))),
     combined: !!opts.eoiCombineTools,
     singleTable,
     occupations: opts.eoiCombineTools ? combined() : perOccupation(),
   };
 }
 
+
+/**
+ * Column widths for the tools tables, sized to what is in them rather than fixed.
+ * Every column is first made wide enough for its longest single word (header included), so a word
+ * is never cut mid-way; the rest of the page width is then shared out by how much text each column
+ * holds, so long descriptions get the room and short columns (S. No, Unit, Quantity) stay narrow.
+ * The S. No column never takes extra. Widths sum to the same 9638 grid the other tables use.
+ */
+function fitWidths(cols, rows, total = 9638) {
+  const CH = 125, PAD = 260;                       // twips per character at table size, and cell padding
+  const mins = [], weight = [];
+  cols.forEach((c, i) => {
+    const cells = [c.label, ...rows.map(r => String(r[i] ?? ''))];
+    const longest = Math.max(...cells.flatMap(t => t.split(/\s+/).map(w => w.length)), 1);
+    mins.push(longest * CH + PAD);
+    const avg = rows.length ? rows.reduce((n, r) => n + String(r[i] ?? '').length, 0) / rows.length : 0;
+    weight.push(c.key === 'sn' ? 0 : Math.min(avg, 40));
+  });
+  const need = mins.reduce((a, b) => a + b, 0);
+  if (need >= total) return mins.map(m => Math.floor(m * total / need));
+  const spare = total - need, wsum = weight.reduce((a, b) => a + b, 0);
+  const out = mins.map((m, i) => Math.floor(m + (wsum ? spare * weight[i] / wsum : spare / cols.length)));
+  out[out.length - 1] += total - out.reduce((a, b) => a + b, 0);
+  return out;
+}
+
 // ─── On-screen rendering ─────────────────────────────────────────────────────
 
-const TH = { wordBreak:'break-word', overflowWrap:'anywhere', background:'#dce6f1', border:'1px solid #8ba3bd', padding:'6px 8px',
+const TH = { overflowWrap:'break-word', background:'#dce6f1', border:'1px solid #8ba3bd', padding:'6px 8px',
              fontSize:11, fontWeight:600, textAlign:'left', color:'#111' };
-const TD = { wordBreak:'break-word', overflowWrap:'anywhere', border:'1px solid #8ba3bd', padding:'6px 8px', fontSize:11,
+const TD = { overflowWrap:'break-word', border:'1px solid #8ba3bd', padding:'6px 8px', fontSize:11,
              verticalAlign:'top', color:'var(--text1)' };
 
 function GridTable({ model }) {
