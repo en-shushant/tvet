@@ -469,7 +469,7 @@ describe('what a tender notice actually states', () => {
     // The weights say where the effort belongs — the question every later step
     // is answering — so they sit in the summary above the steps, not behind a disclosure.
     const summary = read('src/components/tenders/TenderSummary.jsx');
-    expect(view).toMatch(/<TenderSummary compact=\{step !== 0\} tender=\{tender\}/);
+    expect(view).toMatch(/<TenderSummary compact tender=\{tender\}/);
     expect(summary).toMatch(/pass mark \$\{t\.minimum_score\}/);
     expect(summary).toMatch(/\['Scored on', s\.scoring\]/);
     expect(summary).toMatch(/Not allowed by this notice/);
@@ -702,7 +702,7 @@ describe('the steps run in the order the work does', () => {
   it('gives every step in the rail a name a screen reader can say', () => {
     // The buttons hold only spans; without a label they were announced as "button".
     expect(read('src/components/ui/kit.jsx')).toMatch(/className=\{cx\('k-step'/);
-    expect(view).toMatch(/<Stepper current=\{cur\?\.id\}/);
+    expect(view).toMatch(/<Stepper current=\{items\.find/);
   });
 
   it('never folds the notice\u2019s details away silently', () => {

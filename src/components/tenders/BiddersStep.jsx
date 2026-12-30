@@ -15,14 +15,10 @@ export default function BiddersStep({ tender, institutes, busy, onAddBidder, onR
 
   return (
     <>
-      <h2 className="tw-panel-title">Who is bidding</h2>
-      <p className="tw-panel-lede">
-        Each bidder has its own page that takes it from bid details to submission; open it from here once it is added. Tick one firm to bid alone, or
-        several to bid together as a joint venture.
-        {tender.association_allowed === false && (
-          <strong style={{ color: 'var(--amber)' }}> This notice does not allow consultants to associate.</strong>
-        )}
-      </p>
+      <h2 className="tw-panel-title sr-only">Who is bidding</h2>
+      {tender.association_allowed === false && (
+        <p className="tw-warn" style={{ margin: '0 0 12px' }}>This notice does not allow consultants to associate.</p>
+      )}
 
       {bidders.length > 0 && (
         <section className="tw-section">

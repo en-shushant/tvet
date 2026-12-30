@@ -6,15 +6,21 @@ import { api, normInst } from '../../utils/api.js';
 import { SEPARATOR_THEMES, THEME_KEYS, SEPARATOR_CSS, LABEL_STYLES, NUMBERINGS, annexTitles, sheetsFor, separatorsPrintHTML, annexItems, separatorHTML, labelFor, shown } from '../../utils/separators.js';
 import { buildSeparatorsDocx } from '../../utils/separatorsDocx.js';
 import { openPendingWindow, showHtml, printWhenReady } from '../../utils/safeWindow.js';
+import AnnexList from '../AnnexList.jsx';
+import { filled } from '../../utils/annexRows.js';
 import { Thumb } from '../institute/AnnexSeparatorsCard.jsx';
 
 /**
  * Annex separator sheets for one bidder: the lead firm's design and annex list to start from,
  * changeable here for this tender without touching the firm's own saved choice.
  */
-export default function TenderSeparators({ bidder, lead, tender, token, collapsed }) {
+export default function TenderSeparators({ bidder, lead, tender, token, collapsed, checklist = [] }) {
   const [theme, setTheme] = useState('minimal');
-  const [text, setText] = useState(annexTitles([]).join('\n'));
+  const [list, setList] = useState(annexTitles([]));
+  const [load, setLoad] = useState('loading');   // loading | ready | failed
+  const [retry, setRetry] = useState(0);
+  const [base, setBase] = useState(null);        // what is on the server, to tell unsaved edits
+  const [asStandard, setAsStandard] = useState(false);
   const [msg, setMsg] = useState('');
   const [style, setStyle] = useState('annex');
   const [numbering, setNumbering] = useState('num');
@@ -24,7 +30,7 @@ export default function TenderSeparators({ bidder, lead, tender, token, collapse
   const [saved, setSaved] = useState(false);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [page, setPage] = useState(0);
+  const [row, setRow] = useState(0);        // the list row the preview shows
   const [open, setOpen] = useState(!collapsed);
   const opts = { style, numbering, showFirm, showAssignment };
   // A joint venture's sheets name every partner, lead first.
@@ -36,11 +42,12 @@ export default function TenderSeparators({ bidder, lead, tender, token, collapse
     const mine = bidder.separators;
     if (mine?.theme) {
       setTheme(mine.theme); setStyle(mine.style || 'annex'); setNumbering(mine.numbering || 'num');
-      setText(annexTitles(mine.titles).join('\n')); if (mine.assignment) setAssignment(mine.assignment);
-      setShowFirm(mine.showFirm !== false); setShowAssignment(mine.showAssignment !== false); setSaved(true);
+      setList(annexTitles(mine.titles)); if (mine.assignment) setAssignment(mine.assignment);
+      setShowFirm(mine.showFirm !== false); setShowAssignment(mine.showAssignment !== false); setSaved(true); setLoad('ready');
       return undefined;
     }
-    if (!lead?.institute_id) return undefined;
+    if (!lead?.institute_id) { setLoad('ready'); return undefined; }
+    setLoad('loading');
     api('GET', `/institutes/${lead.institute_id}`, null, token).then(r => {
       if (!live) return;
       const f = normInst(r);
@@ -48,12 +55,16 @@ export default function TenderSeparators({ bidder, lead, tender, token, collapse
       if (f.separatorOpts?.style) setStyle(f.separatorOpts.style);
       if (f.separatorOpts?.numbering) setNumbering(f.separatorOpts.numbering);
       setShowFirm(f.separatorOpts?.showFirm !== false); setShowAssignment(f.separatorOpts?.showAssignment !== false);
-      setText(annexTitles(f.separatorTitles).join('\n'));
-    }).catch(() => {});
+      setList(annexTitles(f.separatorTitles)); setLoad('ready');
+    }).catch(() => { if (live) setLoad('failed'); });
     return () => { live = false; };
-  }, [lead?.institute_id, token, bidder.id]);
+  }, [lead?.institute_id, token, bidder.id, retry]);
 
-  const titles = text.split('\n').map(t => t.trim()).filter(Boolean);
+  const titles = filled(list);
+  const current = JSON.stringify({ theme, style, numbering, titles, assignment, showFirm, showAssignment });
+  useEffect(() => { if (load === 'ready' && base === null) setBase(current); }, [load, base, current]);
+  const dirty = base !== null && base !== current;
+  useEffect(() => { if (dirty) setMsg(''); }, [current]);
   const line = tender?.title || '';
   const pdf = () => {
     const w = openPendingWindow(); if (!w) { setMsg('Allow pop-ups to get the PDF.'); return; }
@@ -65,11 +76,13 @@ export default function TenderSeparators({ bidder, lead, tender, token, collapse
       const body = { theme, style, numbering, titles, assignment, showFirm, showAssignment };
       await api('PUT', `/tenders/${tender.id}/bidders/${bidder.id}/separators`, body, token);
       Object.assign(bidder, { separators: body });   // so it is still there when the step is reopened
-      setSaved(true);
-      // The finished design is also the lead firm's standard, so the next tender starts from it.
-      let kept = false;
-      if (lead?.institute_id) { try { await api('PUT', `/institutes/${lead.institute_id}/separators`, body, token); kept = true; } catch { /* not assigned to the firm */ } }
-      setMsg(kept ? `Saved with this bidder’s ${tender?.stage || 'EOI'}, and kept as ${lead?.acronym || lead?.name}’s standard design.` : `Saved with this bidder’s ${tender?.stage || 'EOI'}.`);
+      setSaved(true); setBase(current);
+      const done = `Saved with this bidder’s ${tender?.stage || 'EOI'}.`;
+      // Only when asked: the firm's standard is shared by its other tenders.
+      if (asStandard && lead?.institute_id) {
+        try { await api('PUT', `/institutes/${lead.institute_id}/separators`, body, token); setAsStandard(false); setMsg(`${done} Also kept as ${lead?.acronym || lead?.name}’s standard.`); }
+        catch (e) { setFailed(true); setMsg(`${done} The firm’s standard was not changed${e.status === 403 ? ': you are not assigned to that firm' : ''}.`); }
+      } else setMsg(done);
     } catch (e) {
       setFailed(true);
       setMsg(e.status >= 500 ? 'Could not save. Your choices are still on screen; try again.' : (e.message || 'Could not save.'));
@@ -82,7 +95,10 @@ export default function TenderSeparators({ bidder, lead, tender, token, collapse
 
   // The preview is the real sheet, one annex at a time.
   const items = titles.length ? annexItems(titles, numbering) : [];
-  const at = Math.min(page, Math.max(items.length - 1, 0));
+  // The preview follows the row being edited; blank rows have no page.
+  // Worked out from the row on every render, so a row shows as soon as it is typed.
+  const printed = list.flatMap((s, i) => (filled([s]).length ? [i] : []));
+  const at = Math.max(Math.min(printed.filter(i => i <= row).length, items.length) - 1, 0);
   const sheet = () => {
     const w = shown(opts, firm, line, assignment);
     const it = items[at];
@@ -114,9 +130,11 @@ export default function TenderSeparators({ bidder, lead, tender, token, collapse
           </div>
 
           <h4 className="ts-sub">Annexes <span>{items.length}</span></h4>
-          <textarea id={`annex-${bidder.id}`} className="tw-in ts-list" aria-label="Annexes for this tender, one per line"
-            rows={Math.min(Math.max(text.split('\n').length + 1, 8), 16)} value={text} onChange={e => setText(e.target.value)} />
-          <p className="tw-hint">One per line. Start a line with “-” for a sub-annex (3.1, 3.2). Changes here stay with this tender.</p>
+          {load === 'loading' && <p className="tw-hint">Loading {lead?.acronym || lead?.name}’s list…</p>}
+          {load === 'failed' && <p className="ts-error" role="alert">Could not load {lead?.acronym || lead?.name}’s annex list.{' '}
+            <button type="button" className="tw-link" onClick={() => setRetry(n => n + 1)}>Try again</button></p>}
+          {load === 'ready' && <AnnexList value={list} onChange={setList} numbering={numbering} checklist={checklist} onFocusRow={setRow} />}
+          <p className="tw-hint">Press Enter for the next annex. You can paste a whole list.</p>
 
           <h4 className="ts-sub">Wording</h4>
           <div className="ts-row">
@@ -142,16 +160,19 @@ export default function TenderSeparators({ bidder, lead, tender, token, collapse
               : <p className="tw-empty">Add an annex to see the page.</p>}
           </div>
           {items.length > 0 && <div className="ts-pager">
-            <Btn className="btn btn-secondary btn-sm" aria-label="Previous annex" disabled={at === 0} onClick={() => setPage(at - 1)}>‹</Btn>
+            <Btn className="btn btn-secondary btn-sm" aria-label="Previous annex" disabled={at === 0} onClick={() => setRow(printed[at - 1])}>‹</Btn>
             <span className="tw-hint">Page {at + 1} of {items.length}</span>
-            <Btn className="btn btn-secondary btn-sm" aria-label="Next annex" disabled={at >= items.length - 1} onClick={() => setPage(at + 1)}>›</Btn>
+            <Btn className="btn btn-secondary btn-sm" aria-label="Next annex" disabled={at >= items.length - 1} onClick={() => setRow(printed[at + 1])}>›</Btn>
           </div>}
-          <Btn className="btn btn-primary btn-sm" disabled={busy || !titles.length} onClick={save}>{busy ? 'Saving…' : 'Save with this bidder'}</Btn>
+          <Btn className="btn btn-primary btn-sm" disabled={busy || load !== 'ready' || !titles.length} onClick={save}>{busy ? 'Saving…' : 'Save for this tender'}</Btn>
+          {lead?.institute_id && <label className="tw-hint" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <input type="checkbox" checked={asStandard} onChange={e => setAsStandard(e.target.checked)} /> Also make this {lead.acronym || lead.name}’s standard</label>}
           <div className="ts-pair">
-            <Btn className="btn btn-secondary btn-sm" disabled={!titles.length} onClick={pdf}>Print / PDF</Btn>
-            <Btn className="btn btn-secondary btn-sm" disabled={!titles.length} onClick={word}>Word</Btn>
+            <Btn className="btn btn-secondary btn-sm" disabled={load !== 'ready' || !titles.length} onClick={pdf}>Print / PDF</Btn>
+            <Btn className="btn btn-secondary btn-sm" disabled={load !== 'ready' || !titles.length} onClick={word}>Word</Btn>
           </div>
-          {saved && !msg && <p className="tw-hint">Saved with this bidder.</p>}
+          {!msg && (dirty ? <p className="tw-hint" role="status" style={{ color: 'var(--warning)' }}>Unsaved changes</p>
+            : saved && <p className="tw-hint">Saved with this bidder.</p>)}
           {msg && <p className={failed ? 'ts-error' : 'tw-hint'} role={failed ? 'alert' : 'status'}>{msg}</p>}
         </div>
       </div>}
@@ -174,7 +195,6 @@ const PANEL_CSS = `
 .ts-design{display:flex;justify-content:center;padding:3px;border:2px solid transparent;border-radius:8px;background:none;cursor:pointer}
 .ts-design:hover{background:var(--primary-light)}
 .ts-design[aria-checked="true"]{border-color:var(--primary);background:var(--primary-light)}
-.ts .tw-in.ts-list{height:auto;padding:9px 11px;line-height:1.7;resize:vertical}
 .ts-row{display:grid;grid-template-columns:2fr 1fr;gap:12px}
 .ts-row label,.ts-field{display:flex;flex-direction:column;gap:4px}
 .ts-field{margin-top:10px}

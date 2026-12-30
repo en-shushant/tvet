@@ -108,11 +108,7 @@ export default function RequirementsStep({ tender, occupations, variants = [], a
 
   return (
     <>
-      <h2 className="tw-panel-title">What the notice asks for</h2>
-      <p className="tw-panel-lede">
-        The trades it covers and the team it wants. Every bidder answers this same list, and the
-        Team step checks the pool against it. Experience is counted from the year the qualifying degree was passed.
-      </p>
+      <h2 className="tw-panel-title sr-only">What the notice asks for</h2>
       <ErrorBanner msg={err} onDismiss={() => setErr('')} />
 
       <section className="tw-section">
@@ -124,8 +120,7 @@ export default function RequirementsStep({ tender, occupations, variants = [], a
         {selectedOccupations.length > 0 && (
           <div style={{ marginTop: 12 }}>
             <div className="tw-hint" style={{ marginBottom: 6 }}>
-              Trades are kept in the order the notice lists them — use the arrows to match it; every document for this bid follows it.
-              If the notice calls a trade something else, type that name and the documents use it too (CVs, the EOI’s tools and descriptions, the cover). Left blank, the standard name is used.
+              List them in the notice’s order. Type a name only if the notice words a trade differently.
             </div>
             <div style={{ display: 'grid', gap: 6, gridTemplateColumns: 'auto minmax(140px, 220px) 1fr auto', alignItems: 'center' }}>
               {selectedOccupations.map((o, i) => (

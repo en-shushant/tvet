@@ -497,9 +497,6 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
   const thisBidder = bidderId ? bidders.find(b => b.id === bidderId) : null;
   const bidderMode = !!thisBidder;
   const toTender = () => onOpen(tender.id, 3);
-  // One sequence for the whole job, shown the same on the tender page and on a bidder's page.
-  const wizBidder = thisBidder || bidders.find(b => b.id === activeBidder) || bidders[0] || null;
-  const wizSteps = wizBidder ? bidderSteps(tender, wizBidder, docs, forms) : null;
 
   /** The bar at the foot of every step: back, a note, and the way on. */
   const bSteps = bidderMode ? bidderSteps(tender, thisBidder, docs, forms) : [];
@@ -597,29 +594,25 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
         )}
       </div>
 
-      {saved && !bidderMode && <TenderSummary compact={step !== 0} tender={tender} docs={docs} forms={forms} reqs={reqs} firmGaps={firmFacts && bidderFirms(tender, firmFacts).length ? tenderGapCount(tender, firmFacts) : null} onGo={(n, bidderId) => goTo(n, bidderId ? bidders.find(b => b.id === bidderId) : null)} />}
+      {saved && !bidderMode && <TenderSummary compact tender={tender} docs={docs} forms={forms} reqs={reqs} firmGaps={firmFacts && bidderFirms(tender, firmFacts).length ? tenderGapCount(tender, firmFacts) : null} onGo={(n, bidderId) => goTo(n, bidderId ? bidders.find(b => b.id === bidderId) : null)} />}
 
       {copying && (
         <CopyTender tender={tender} token={token} onClose={() => setCopying(false)}
           onCopied={(id) => { setCopying(false); onListChanged(); toast('Copied. Add the new notice’s reference number and deadline.'); onOpen(id, 1); }} />
       )}
 
-      {saved && (() => {
-        const items = wizardItems({ railList: steps, bSteps: wizSteps, reqs, reqDocs, deadline: tender.submission_date, current: bidderMode ? { bTab } : { step } });
-        const cur = items.find(x => x.current);
-        const open = (it) => {
-          if (it.tender) { if (bidderMode) onOpen(tender.id, it.tender); else go(it.tender); return; }
-          if (!wizBidder) return;
-          if (bidderMode) toBStep(it.target); else if (onOpenBidder) onOpenBidder(tender.id, bidderSlugs(bidders).get(wizBidder.id), it.target);
-        };
-        return (
-          <div style={{ marginBottom: 14 }}>
-            <Stepper current={cur?.id} onStep={(id) => open(items.find(x => x.id === id))}
-              steps={items.map(x => ({ id: x.id, label: x.label, sum: x.sum, done: x.done, disabled: x.locked }))} />
-            {bidderMode && <BidderStepBar steps={bSteps} current={bTab} onStep={toBStep} pillsOnly />}
-          </div>
-        );
-      })()}
+      {/* The tender's header holds only what every bid shares; a bid's team, forms and print pack are on the bidder's page. */}
+      {saved && (bidderMode
+        ? <BidderStepBar steps={bSteps} current={bTab} onStep={toBStep} />
+        : (() => {
+            const items = wizardItems({ railList: steps, bSteps: null, reqs, reqDocs, deadline: tender.submission_date, current: { step } }).filter(x => x.tender);
+            return (
+              <div style={{ marginBottom: 14 }}>
+                <Stepper current={items.find(x => x.current)?.id} onStep={(id) => go(items.find(x => x.id === id).tender)}
+                  steps={items.map(x => ({ id: x.id, label: x.label, sum: x.sum, done: x.done, disabled: x.locked }))} />
+              </div>
+            );
+          })())}
 
       <div className="tw tw-solo">
 
@@ -655,12 +648,13 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
           )}
           {step === 3 && saved && (
             <BiddersStep tender={tender} institutes={institutes} busy={busy}
-              onAddBidder={addBidder} onRemoveBidder={removeBidder} onOpenBidder={onOpenBidder ? (b, tab = 'team') => onOpenBidder(tender.id, bidderSlugs(bidders).get(b.id), tab) : null} footer={footer} />
+              onAddBidder={addBidder} onRemoveBidder={removeBidder} onOpenBidder={onOpenBidder ? (b, tab = 'team') => onOpenBidder(tender.id, bidderSlugs(bidders).get(b.id), tab) : null}
+              footer={(o) => footer({ ...o, primary: <Btn className="btn btn-primary" disabled={o.primaryDisabled} onClick={() => go(DOCS_STEP)}>Continue to documents →</Btn> })} />
           )}
           {step === DOCS_STEP && saved && !bidderMode && (
             <DocumentsStep reqs={reqs} canWrite={canWrite} onAdd={addReqs} onUpdate={updateReq} onRemove={removeReq} templates={templates} onSaveTemplate={saveTemplate} onApplyTemplate={applyTemplate}
               tenderId={tender.id} token={token} docs={reqDocs} deadline={tender.submission_date} onAttach={attachDocs} onAttachBid={attachBidDocs} years={tender.bid_fiscal_years || []} onYears={setBidYears} onRemoveDoc={detachDoc} onPrintMode={setPrintMode}
-              footer={footer({ primary: <Btn className="btn btn-primary" disabled={!bidders.length} onClick={() => go(4)}>Fill the team →</Btn>, note: !bidders.length ? 'Add a bidder to go on to the team.' : null })} />
+              footer={footer({ primary: <Btn className="btn btn-primary" disabled={!bidders.length} onClick={() => go(4)}>Prepare the bid →</Btn>, note: !bidders.length ? 'Add a bidder to go on to the bid.' : null })} />
           )}
           {bidderMode && thisBidder && bTab === 'details' && (
             <BidderSettings key={thisBidder.id} tender={tender} bidder={thisBidder} token={token} canWrite={canWrite} footer={footer} />

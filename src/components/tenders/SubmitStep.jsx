@@ -97,7 +97,7 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
 
   return (
     <div className="jx jx-docs">
-      <h2 className="tw-panel-title">{view ? (BIDDER_STEPS.find(x => x.key === view)?.label || 'Submit') : 'Submit'}</h2>
+      <h2 className="tw-panel-title sr-only">{view ? (BIDDER_STEPS.find(x => x.key === view)?.label || 'Submit') : 'Submit'}</h2>
       {shownBidders.map(b => {
         const lead = leadOf(b);
         const n = cvCount(b);
@@ -135,7 +135,7 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
 
             {here === 'forms' && formsPack}
             {here === 'cover' && <TenderCover tender={tender} bidder={b} token={token} canWrite={canWrite !== false} />}
-            {here === 'annex' && <TenderSeparators bidder={b} lead={lead} tender={tender} token={token} />}
+            {here === 'annex' && <TenderSeparators bidder={b} lead={lead} tender={tender} token={token} checklist={reqs.map(r => r.label)} />}
 
             {here === 'cvs' && (
               <>
@@ -228,7 +228,7 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
                   <Btn className="btn btn-secondary btn-sm" onClick={() => openBuilder(tender, tender.stage, b, 'firmwise')}>Firm-wise summary</Btn>
                 </div>
                 {!view && <TenderCover tender={tender} bidder={b} token={token} canWrite={canWrite !== false} />}
-                {!view && <TenderSeparators bidder={b} lead={lead} tender={tender} token={token} collapsed />}
+                {!view && <TenderSeparators bidder={b} lead={lead} tender={tender} token={token} checklist={reqs.map(r => r.label)} collapsed />}
               </>
             )}
 

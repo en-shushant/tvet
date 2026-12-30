@@ -78,7 +78,7 @@ const click = async (el) => { await act(async () => { el.click(); }); await flus
 const pill = (re) => [...container.querySelectorAll('.bs-step')].find(b => re.test(b.textContent));
 const openPart = async (re) => {
   if (!pill(re)) {
-    for (const st of [...container.querySelectorAll('.k-step')].slice(4)) { await click(st); if (pill(re)) break; }
+    for (const st of [...container.querySelectorAll('.k-step')]) { await click(st); if (pill(re)) break; }
   }
   return click(pill(re));
 };
@@ -111,7 +111,7 @@ describe('opening a tender', () => {
     expect(container.textContent).toContain('Skill training, Budhanilkantha');
     expect(container.querySelector('.k-stepper')).not.toBeNull();
     expect([...container.querySelectorAll('.k-stepper .k-step-label')].map(e => e.textContent))
-      .toEqual(['Basics', 'Requirements', 'Bidders', 'Documents', 'Team and CVs', 'Forms and letters', 'Print and submit']);
+      .toEqual(['Basics', 'Requirements', 'Bidders', 'Documents']);
     assertNoConsoleErrors();
   });
 
@@ -209,7 +209,7 @@ describe('the summary above every step, and the saved EOI', () => {
       expect(window.location.pathname).toMatch(/^\/tenders\/1-skill-training-budhanilkantha\/bidders\/wltti\/details/);
       expect(container.querySelector('.k-stepper')).not.toBeNull();
       expect(container.querySelector('.tw-title').textContent).toBe('WLTTI');
-      expect(container.querySelectorAll('.k-step')).toHaveLength(7);
+      expect([...container.querySelectorAll('.k-step-label')].map(x => x.textContent)).toEqual(['Team and CVs', 'Forms and letters', 'Print and submit']);
       expect(container.textContent).toContain('Generate all');
       await click(container.querySelector('.tw-back'));
       await click(container.querySelector('.tw-summary-head .tw-link'));   // away from the overview the summary is one line

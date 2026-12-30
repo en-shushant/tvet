@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { saveAs } from 'file-saver';
 import { Btn } from '../../md.jsx';
 import Select from '../ui/Select.jsx';
+import AnnexList from '../AnnexList.jsx';
+import { filled } from '../../utils/annexRows.js';
 import { api } from '../../utils/api.js';
 import { SEPARATOR_THEMES, THEME_KEYS, SEPARATOR_CSS, DEFAULT_ANNEXES, LABEL_STYLES, NUMBERINGS, annexTitles, separatorHTML, sheetsFor, separatorsPrintHTML } from '../../utils/separators.js';
 import { buildSeparatorsDocx } from '../../utils/separatorsDocx.js';
@@ -25,7 +27,7 @@ export function Thumb({ themeKey, firm, big }) {
 export default function AnnexSeparatorsCard({ institute, token, canEdit }) {
   const firm = institute.name || institute.acronym || 'The firm';
   const [theme, setTheme] = useState(institute.separatorTheme || 'minimal');
-  const [text, setText] = useState(annexTitles(institute.separatorTitles).join('\n'));
+  const [list, setList] = useState(annexTitles(institute.separatorTitles));
   const [tender, setTender] = useState('');
   const [style, setStyle] = useState(institute.separatorOpts?.style || 'annex');
   const [numbering, setNumbering] = useState(institute.separatorOpts?.numbering || 'num');
@@ -35,7 +37,7 @@ export default function AnnexSeparatorsCard({ institute, token, canEdit }) {
   const opts = { style, numbering, showFirm, showAssignment };
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  const titles = text.split('\n').map(t => t.trim()).filter(Boolean);
+  const titles = filled(list);
 
   const save = async () => {
     setBusy(true); setMsg('');
@@ -84,8 +86,8 @@ export default function AnnexSeparatorsCard({ institute, token, canEdit }) {
         <label className="tw-hint" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={showFirm} disabled={!canEdit} onChange={e => setShowFirm(e.target.checked)} /> Show the firm name</label>
         <label className="tw-hint" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={showAssignment} disabled={!canEdit} onChange={e => setShowAssignment(e.target.checked)} /> Show the assignment name</label>
       </div>
-      <label className="tw-hint" htmlFor="annex-titles" style={{ display: 'block', marginBottom: 4 }}>Annexes, one per line, in order. Start a line with “-” for a sub-annex (3.1, 3.2 …)</label>
-      <textarea id="annex-titles" className="tw-in" rows={8} style={{ width: '100%' }} value={text} disabled={!canEdit} onChange={e => setText(e.target.value)} />
+      <div className="tw-hint" style={{ marginBottom: 4 }}>Annexes, in order. Press Enter for the next one, or paste a whole list.</div>
+      <AnnexList value={list} onChange={setList} numbering={numbering} disabled={!canEdit} />
       <label className="tw-hint" htmlFor="annex-tender" style={{ display: 'block', margin: '10px 0 4px' }}>Assignment name under the firm name (optional, for example “15 days Skill Development Training”)</label>
       <input id="annex-tender" className="tw-in" style={{ width: '100%' }} value={tender} onChange={e => setTender(e.target.value)} />
 
@@ -93,7 +95,7 @@ export default function AnnexSeparatorsCard({ institute, token, canEdit }) {
         <Btn className="btn btn-secondary btn-sm" disabled={busy || !titles.length} onClick={pdf}>Print / PDF</Btn>
         <Btn className="btn btn-secondary btn-sm" disabled={busy || !titles.length} onClick={word}>Word</Btn>
         {canEdit && <Btn className="btn btn-primary btn-sm" disabled={busy} onClick={save}>Save design</Btn>}
-        {canEdit && text.trim() !== DEFAULT_ANNEXES.join('\n') && <button type="button" className="tw-link" onClick={() => setText(DEFAULT_ANNEXES.join('\n'))}>Use the standard list</button>}
+        {canEdit && titles.join('\n') !== DEFAULT_ANNEXES.join('\n') && <button type="button" className="tw-link" onClick={() => setList(DEFAULT_ANNEXES)}>Use the standard list</button>}
         {msg && <span className="tw-hint" role="status">{msg}</span>}
       </div>
     </div>

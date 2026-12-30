@@ -437,11 +437,7 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
 
   return (
     <div className="jx">
-      <h2 className="tw-panel-title">Team</h2>
-      <p className="tw-panel-lede">
-        Fill each post the notice lists. Assign shows only the people who meet that post&apos;s bar and
-        are not already promised to another bidder on this notice.
-      </p>
+      <h2 className="tw-panel-title sr-only">Team</h2>
       {!canAccessPool && (
         <div className="tw-hint" role="note" style={{ margin: '0 0 12px', padding: '8px 12px',
           border: '1px solid var(--border)', borderRadius: 8, background: 'var(--t-amber-soft)' }}>

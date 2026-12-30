@@ -44,11 +44,9 @@ export default function BidderSettings({ tender, bidder, token, canWrite, footer
 
   return (
     <div className="tw-panel jx">
-      <h2 className="tw-panel-title">Bid settings</h2>
-      <p className="tw-panel-lede">What is particular to {bidder.display_name} on this bid. The letters start from these.</p>
+      <h2 className="tw-panel-title sr-only">Bid settings</h2>
       {err && <div role="alert" style={{ color: 'var(--error)', fontSize: 13, marginBottom: 10 }}>{err}</div>}
 
-      <div className="tw-section-head"><span className="tw-section-title">Who signs</span></div>
       <div className="tw-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, margin: '12px 0 20px' }}>
         {field('Signatory', 'signatory', { placeholder: 'Defaults to the firm’s contact person' })}
         {field('Designation', 'designation', { placeholder: 'e.g. Managing Director' })}
@@ -57,14 +55,12 @@ export default function BidderSettings({ tender, bidder, token, canWrite, footer
         <p className="tw-hint" style={{ marginTop: -10 }}>This bidder is a joint venture, so each firm keeps its own signatory in its letters; these two apply to a single firm only.</p>
       )}
 
-      <div className="tw-section-head"><span className="tw-section-title">Dates and reference</span></div>
       <div className="tw-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, margin: '12px 0 20px' }}>
         {field('Bid date', 'bidDate', adDateInput(form.bidDate, setDate('bidDate')), <>{tender.submission_date ? `The notice’s deadline is ${tender.submission_date}` : 'The day this firm submits'}<DateProblem kind="ad" value={form.bidDate} /></>)}
         {field('Letter date', 'letterDate', adDateInput(form.letterDate, setDate('letterDate')), <>Printed on the POA, declaration and ethics letters<DateProblem kind="ad" value={form.letterDate} /></>)}
         {field('Our reference no.', 'refNo', { placeholder: 'This firm’s own letter number' })}
       </div>
 
-      <div className="tw-section-head"><span className="tw-section-title">Notes</span></div>
       <label style={{ display: 'block', margin: '12px 0 20px' }}>
         <textarea className="tw-in" rows={3} style={{ width: '100%' }} value={form.remarks} onChange={set('remarks')} disabled={!canWrite}
           placeholder="Anything to remember about this firm’s bid" aria-label="Notes" />

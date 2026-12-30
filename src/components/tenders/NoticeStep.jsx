@@ -70,14 +70,9 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
 
   return (
     <>
-      <h2 className="tw-panel-title">The basics</h2>
-      <p className="tw-panel-lede">
-        Who is asking, for what, and by when. Copy dates as the notice prints them; nothing is converted.
-        Everything else is under “More details”.
-      </p>
+      <h2 className="tw-panel-title sr-only">The basics</h2>
       <ErrorBanner msg={err} onDismiss={() => setErr('')} />
 
-      <div className="tw-section-head" style={{ marginTop: 6 }}><h3 className="tw-section-title">The bid</h3></div>
       <div className="form-group">
         <MdTextField label="Title of the assignment *" value={form.title}
           onChange={e => set('title', e.target.value)}
@@ -104,19 +99,19 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
             onChange={e => set('client_name_manual', e.target.value)}
             placeholder="e.g. Budhanilkantha Municipality Office" />
           <div className="tw-hint" style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
-            <span>New office? Typing it is fine — or add it so the next bid can pick it.</span>
+            <span>Typing it is fine, or add it to the list.</span>
             <Btn className="btn btn-secondary btn-sm" disabled={!form.client_name_manual?.trim()}
               onClick={() => setNewClient(form.client_name_manual.trim())}><span className="material-icons-round">add</span>Add to client list</Btn>
           </div>
         </div>
       )}
 
-      <div className="tw-section-head"><h3 className="tw-section-title">Dates and stage</h3></div>
       <div className="tw-grid-3">
         <div className="form-group">
           <MdTextField label="Submission deadline" {...noticeDateField(form.submission_date, v => set('submission_date', v))}
             onBlur={e => set('submission_date', normaliseDateText(e.target.value))} placeholder="e.g. 17-03-2026" />
           <DateHint value={form.submission_date} />
+          <div className="tw-hint">As the notice prints it; nothing is converted.</div>
         </div>
         <div className="form-group">
           <MdTextField label="Deadline time" value={form.submission_time || ''} {...problemProps(timeProblem(form.submission_time))}
@@ -134,13 +129,9 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
             </button>
           ))}
         </div>
-        <span className="tw-hint">
-          {form.stage === 'EOI'
-            ? 'Shortlisted bidders can be taken on to an RFP later, without retyping any of this.'
-            : tender?.parent_tender_id
-              ? 'Taken on from the EOI — its trades, posts and teams came with it. Add this notice’s own reference and deadline.'
-              : 'Use this when the proposal was invited without an EOI round of yours.'}
-        </span>
+        {form.stage === 'RFP' && <span className="tw-hint">{tender?.parent_tender_id
+          ? 'Taken on from the EOI, with its trades, posts and teams.'
+          : 'Invited without an EOI round of yours.'}</span>}
       </div>
 
       <details className="tw-more">
