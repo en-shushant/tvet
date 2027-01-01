@@ -47,9 +47,10 @@ export default function BidderSettings({ tender, bidder, token, canWrite, footer
       <h2 className="tw-panel-title sr-only">Bid settings</h2>
       {err && <div role="alert" style={{ color: 'var(--error)', fontSize: 13, marginBottom: 10 }}>{err}</div>}
 
+      <p className="tw-hint" style={{ margin: '0 0 4px' }}>Leave the signatory blank to use the firm’s own.</p>
       <div className="tw-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, margin: '12px 0 20px' }}>
-        {field('Signatory', 'signatory', { placeholder: 'Defaults to the firm’s contact person' })}
-        {field('Designation', 'designation', { placeholder: 'e.g. Managing Director' })}
+        {field('Signatory', 'signatory', { placeholder: bidder.firms?.[0]?.signatory || 'Set a contact person on the firm' })}
+        {field('Designation', 'designation', { placeholder: bidder.firms?.[0]?.designation || 'e.g. Managing Director' })}
       </div>
       {(bidder.firms || []).length > 1 && (
         <p className="tw-hint" style={{ marginTop: -10 }}>This bidder is a joint venture, so each firm keeps its own signatory in its letters; these two apply to a single firm only.</p>

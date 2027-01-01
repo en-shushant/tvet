@@ -4,7 +4,7 @@ import { useProgress, ProgressNote } from './useProgress.jsx';
 import Modal, { ErrorBanner } from '../ui/Modal.jsx';
 import { Btn, MdTextField, MdSelect, MdOption } from '../../md.jsx';
 import { FISCAL_YEARS, CLIENT_TYPES } from '../../constants/data.js';
-import { BLANK_TENDER, METHODS, STAGES, WEIGHTS, noticeOf } from './common.js';
+import { BLANK_TENDER, METHODS, STAGES, WEIGHTS, noticeOf, fillFromClient } from './common.js';
 import { CV_FORMATS } from '../../reports/cv.jsx';
 import { getSession } from '../../utils/auth.js';
 import { describeDate, normaliseDateText } from './kpis.js';
@@ -88,7 +88,11 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
       <div className="tw-grid-2">
         <div className="form-group">
           <MdSelect label="Employer / office" value={form.client_id || ''}
-            onChange={e => set('client_id', e.target.value)}>
+            onChange={e => {
+              const id = e.target.value;
+              setForm(f => fillFromClient(f, clients.find(c => String(c.id) === String(id)) || (id ? { id } : null),
+                clients.find(c => String(c.id) === String(f.client_id))));
+            }}>
             <MdOption value="">— Not in the client list —</MdOption>
             {clients.map(c => <MdOption key={c.id} value={c.id}>{c.fullName || c.shortName}</MdOption>)}
           </MdSelect>
@@ -295,7 +299,7 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
             const created = await onAddClient(c);
             // Selected straight away, and the typed copy dropped — leaving both
             // would show the bid as unlinked despite the client now existing.
-            setForm(f => ({ ...f, client_id: created.id, client_name_manual: '' }));
+            setForm(f => ({ ...fillFromClient(f, created, clients.find(c => String(c.id) === String(f.client_id))), client_name_manual: '' }));
             setNewClient(null);
           }} />
       )}

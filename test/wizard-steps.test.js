@@ -7,7 +7,7 @@ const tender = { id: 1, title: 'T', client_name_manual: 'C', submission_date: '1
 
 describe('the tender wizard', () => {
   it('is one sequence of seven steps', () => {
-    expect(WIZARD.map(w => w.label)).toEqual(['Basics', 'Requirements', 'Bidders', 'Documents', 'Team and CVs', 'Forms and letters', 'Print and submit']);
+    expect(WIZARD.map(w => w.label)).toEqual(['Basics', 'Requirements', 'Bidders', 'Documents', 'Team and CVs', 'Forms and letters', 'Download']);
   });
   it('locks the bidder steps until there is a bidder', () => {
     const items = wizardItems({ railList: railSteps({ ...tender, bidders: [] }), bSteps: null, current: { step: 1 } });
@@ -20,6 +20,6 @@ describe('the tender wizard', () => {
     const cur = (tab) => wizardItems({ railList: railSteps(tender), bSteps: bs, current: { bTab: tab } }).find(x => x.current)?.id;
     expect(cur('team')).toBe('team'); expect(cur('cvs')).toBe('team');
     expect(cur('letters')).toBe('forms'); expect(cur('doc')).toBe('forms');
-    expect(cur('review')).toBe('review'); expect(cur('submit')).toBe('review');
+    expect(cur('submit')).toBe('review');
   });
 });

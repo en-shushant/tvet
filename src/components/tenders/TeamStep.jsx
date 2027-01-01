@@ -2,10 +2,11 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useProgress, ProgressNote } from './useProgress.jsx';
 import { Btn } from '../../md.jsx';
 import { api } from '../../utils/api.js';
-import { checkAgainstPosition, experienceYears, highestEducation, fitsTrainerLevel, criteriaChecks, isMainTrainerRole } from '../../utils/hrFit.js';
+import { checkAgainstPosition, experienceYears, highestEducation, criteriaChecks } from '../../utils/hrFit.js';
 import { useOccupations } from '../../utils/useMasterData.js';
 import { groupPositions, positionBar, need, teamProgress, leadOf } from './common.js';
 import { toast } from '../ui/Feedback.jsx';
+import { fitForPost, suggestTeam } from './suggest.js';
 import Select from '../ui/Select.jsx';
 import { maskBsDate, maxEvents } from '../pool/common.js';
 
@@ -114,19 +115,7 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
    * who can cover a trade the notice asks for.
    */
   const matching = useMemo(() => {
-    if (targetPosition) {
-      const occ = allOccupations.find(o => o.id === targetPosition.occupation_id)
-        || (targetPosition.occupation_id ? { id: targetPosition.occupation_id } : null);
-      // Whoever may lead a trade may also assist in it, so a co-trainer post also accepts
-      // anyone who meets the main trainer post of the same trade.
-      const posts = isMainTrainerRole(targetPosition.title) ? [targetPosition]
-        : [targetPosition, ...positions.filter(x => x.id !== targetPosition.id && x.occupation_id === targetPosition.occupation_id
-            && isMainTrainerRole(x.title))];
-      return available.filter(p => posts.some(post => {
-        const c = checkAgainstPosition(p, post);
-        return (c.ok || c.onlyTraining) && fitsTrainerLevel(p, occ, allOccupations, post.title);
-      }));
-    }
+    if (targetPosition) return available.filter(p => fitForPost(p, targetPosition, positions, allOccupations));
     if (!wanted.length) return available;
     return available.filter(p => (p.eligible_occupations || []).some(o => wanted.includes(o.id)));
   }, [available, tender, targetPosition, allOccupations]);
@@ -164,6 +153,20 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
       return hit ? hit.from_date.trim() : '';
     } catch { return ''; }
   };
+  // One press fills every empty post with the best person who meets it; each can then be swapped or removed.
+  const suggest = async () => {
+    const picks = suggestTeam({ positions, pool, rows, taken: takenOnThisTender.keys(), elsewhere, allOccupations });
+    if (!picks.length) { toast('Nobody else in the pool meets the empty posts.'); return; }
+    setOpenSlot(null); setEditing(null);
+    const added = picks.map(({ person: p, position: pos }) => ({ person_id: p.id, full_name: p.full_name, person_type: p.person_type,
+      bidder_id: activeBidder, position_id: pos.id,
+      occupation_id: pos.occupation_id || (p.eligible_occupations || []).find(o => wanted.includes(o.id))?.id || null,
+      proposed_position: pos.title }));
+    const joined = await Promise.all(added.map(r => joiningFromProfile(r.person_id)));
+    save([...rows, ...added.map((r, i) => (joined[i] ? { ...r, joining_date: joined[i] } : r))]);
+    toast(`${added.length} added. Check them, and set each one’s joining date.`);
+  };
+
   const unassign = (idx) => { setEditing(null); save(rows.filter((_, i) => i !== idx)); };
 
   // A JV can draw on either member firm's wording, plus the shared library.
@@ -457,6 +460,13 @@ export default function TeamStep({ tender, pool, canAccessPool = true, variants,
         <div className="tw-empty" style={{ marginBottom: 12 }}>
           The notice lists no posts yet. Add them on the Requirements step to fill them one by one —
           or add people freely under Other staff.
+        </div>
+      )}
+
+      {canAccessPool && active && positions.some(p => rows.filter(r => r.position_id === p.id).length < need(p)) && (
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
+          <Btn className="btn btn-secondary btn-sm" disabled={busy || !pool.length} onClick={suggest}>Suggest team</Btn>
+          <span className="tw-hint">Fills the empty posts with people who meet them. Change any you like.</span>
         </div>
       )}
 

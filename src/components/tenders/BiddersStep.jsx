@@ -36,7 +36,7 @@ export default function BiddersStep({ tender, institutes, busy, onAddBidder, onR
                   </div>
                 </div>
                 {onOpenBidder && <>
-                  <Btn className="btn btn-secondary btn-sm" onClick={() => onOpenBidder(b, 'details')}>Prepare bid →</Btn>
+                  <Btn className="btn btn-secondary btn-sm" onClick={() => onOpenBidder(b, 'team')}>Prepare bid →</Btn>
                 </>}
                 <button type="button" className="tw-x" disabled={busy}
                   aria-label={`Remove ${b.display_name}`} onClick={() => onRemoveBidder(b)}>

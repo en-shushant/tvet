@@ -4,7 +4,8 @@
  * on one long step, and every line goes straight to its own step.
  */
 import { Btn } from '../../md.jsx';
-import { need } from './common.js';
+import { need, teamProgress } from './common.js';
+import { bidderSteps } from './bidderFlow.js';
 
 /** What is still missing in each step, as short sentences. */
 export function todosFor(t, railSteps) {
@@ -31,7 +32,7 @@ export function todosFor(t, railSteps) {
 
 const PLAIN = { Notice: 'The notice', Requirements: 'What it asks for', Bidders: 'Who is bidding', Team: 'Pick the people', Submit: 'Get the documents' };
 
-export default function ChecklistHome({ tender, steps, onOpen, advanced, onAdvanced, problems: openProblems = [] }) {
+export default function ChecklistHome({ tender, steps, onOpen, advanced, onAdvanced, problems: openProblems = [], docs = [], forms = [], onOpenBidder }) {
   const todos = todosFor(tender, steps);
   // Once every bidder has a result recorded the bid is out: what the document pack lacked no longer blocks anything.
   const sent = (tender.bidders || []).length > 0 && (tender.bidders || []).every(b => b.status && b.status !== 'Preparing');
@@ -58,6 +59,28 @@ export default function ChecklistHome({ tender, steps, onOpen, advanced, onAdvan
           Show all options
         </label>
       </div>
+
+      {onOpenBidder && (tender.bidders || []).length > 0 && (
+        <ul className="tw-quick-bidders" aria-label="Bidders">
+          {tender.bidders.map(b => {
+            const team = teamProgress(tender.positions || [], tender.people || [], b.id);
+            const missing = bidderSteps(tender, b, docs, forms).gaps.length;
+            const result = b.status && b.status !== 'Preparing' ? b.status : null;
+            return (
+              <li key={b.id}>
+                <button type="button" className="tw-quick-name" onClick={() => onOpenBidder(b, 'team')}>{b.display_name}</button>
+                <span className="tw-hint">
+                  {team.needed ? `Team ${team.filled} of ${team.needed}` : `${team.people} proposed`}
+                  {' · '}{result || (missing ? `${missing} missing` : 'Ready to download')}
+                </span>
+                <Btn className="btn btn-secondary btn-sm" onClick={() => onOpenBidder(b, 'team')}>Team</Btn>
+                <Btn className="btn btn-secondary btn-sm" onClick={() => onOpenBidder(b, 'letters')}>Letters</Btn>
+                <Btn className="btn btn-secondary btn-sm" onClick={() => onOpenBidder(b, 'submit')}>Download</Btn>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </>
   );
 }

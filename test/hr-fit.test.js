@@ -281,7 +281,7 @@ describe('a notice covering more than one trade', () => {
 
   it('can state the same post for every trade at once', () => {
     expect(view).toMatch(/const addToEveryTrade = \(title\) =>/);
-    expect(view).toMatch(/selectedOccupations\.map\(o => \(\{ \.\.\.emptyPosition\('Trainer'\), occupation_id: o\.id, title \}\)\)/);
+    expect(view).toMatch(/selectedOccupations\.map\(o => filled\('Trainer', \{ occupation_id: o\.id, title \}\)\)/);
   });
 
   it('does not delete a requirement whose trade was unticked', () => {
@@ -292,10 +292,11 @@ describe('a notice covering more than one trade', () => {
   });
 
   it('narrows the pool to that trade when the slot is filled', () => {
-    const block = view.slice(view.indexOf('if (targetPosition) {'), view.indexOf('if (!wanted.length) return available;'));
-    expect(block).toMatch(/targetPosition\.occupation_id/);
+    expect(view).toMatch(/fitForPost\(p, targetPosition, positions, allOccupations\)/);
+    const block = read('src/components/tenders/suggest.js');
+    expect(block).toMatch(/post\.occupation_id/);
     // By trade and level for the role (main trainer one level up); see trainer-level.test.js.
-    expect(block).toMatch(/fitsTrainerLevel\(p, occ, allOccupations, post\.title\)/);
+    expect(block).toMatch(/fitsTrainerLevel\(person, occ, allOccupations, p\.title\)/);
     // A co-trainer post also accepts whoever meets the main trainer post of the same trade.
     expect(block).toMatch(/isMainTrainerRole\(x\.title\)/);
   });

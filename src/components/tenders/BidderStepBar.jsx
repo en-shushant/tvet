@@ -1,10 +1,12 @@
 import { Stepper } from '../ui/kit.jsx';
 
-/** The nine steps of a bidder's page, in three stages the way people think of the work. */
+/** A bidder's page: three stages of work, and the settings that rarely change. */
 export const BIDDER_STAGES = [
   { id: 'team', label: 'Team and CVs', keys: ['team', 'cvs'] },
-  { id: 'forms', label: 'Forms and letters', keys: ['details', 'cover', 'annex', 'letters', 'doc'] },
-  { id: 'review', label: 'Print and submit', keys: ['review', 'submit'] },
+  { id: 'forms', label: 'Forms and letters', keys: ['letters', 'doc'] },
+  { id: 'review', label: 'Download', keys: ['submit'] },
+  // Filled from the firm's own record; opened only to change something for this bid.
+  { id: 'settings', label: 'Bid settings', keys: ['details', 'cover', 'annex'] },
 ];
 
 /**
@@ -22,7 +24,7 @@ export function groupBidderSteps(steps, current) {
       ...g, steps: mine, current: g.keys.includes(current),
       done: required.length > 0 && !open.length,
       locked: mine.length > 0 && mine.every(s => s.locked),
-      sum: g.id === 'review' ? (() => { const sub = mine.find(s => s.key === 'submit'); return sub?.locked ? sub.lockedWhy : (sub?.summary || ''); })() : fix ? `${fix} to fix` : 'All clear',
+      sum: g.id === 'review' ? (mine[0]?.summary || '') : fix ? `${fix} to fix` : g.id === 'settings' ? 'From the firm' : 'All clear',
       target: target?.key,
     };
   });

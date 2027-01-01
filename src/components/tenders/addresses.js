@@ -29,11 +29,11 @@ export const BIDDER_STEPS = [
   { key: 'annex', slug: 'annex', label: 'Annex design' },
   { key: 'letters', slug: 'letters', label: 'Letters' },
   { key: 'doc', slug: 'eoi-rfp', label: 'EOI / RFP' },
-  { key: 'review', slug: 'review', label: 'Review' },
-  { key: 'submit', slug: 'submit', label: 'Download and submit' },
+  { key: 'submit', slug: 'submit', label: 'Download' },
 ];
-const OLD_PART_STEP = { forms: 'letters', cvs: 'cvs', 'eoi-rfp': 'doc', doc: 'doc', pack: 'review' };
+const OLD_PART_STEP = { forms: 'letters', cvs: 'cvs', 'eoi-rfp': 'doc', doc: 'doc', pack: 'submit', review: 'submit' };
 export const tabFromSlug = (seg, sub) => {
+  if (seg === 'review') return 'submit';
   const hit = BIDDER_STEPS.find(s => s.slug === seg || s.key === seg);
   if (hit) return hit.key;
   if (seg === 'settings') return 'details';

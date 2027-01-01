@@ -8,6 +8,7 @@ import { Btn } from '../md.jsx';
 import FirmGapsPanel from './FirmGapsPanel.jsx';
 import DashboardWork from './DashboardWork.jsx';
 import TodoList from './dashboard/TodoList.jsx';
+import TaskStart from './dashboard/TaskStart.jsx';
 import FyRangeSelect from './ui/FyRangeSelect.jsx';
 import { useFyRange, useDurationRange } from '../utils/fyRange.js';
 import { fileStatus, expiryText } from '../utils/fileStatus.js';
@@ -204,6 +205,8 @@ function Dashboard({ institutes, isEditor, onNavigate }) {
         emphasis={(session?.fullName || session?.email || '').split(' ')[0] || 'there'}
         sub={`Registry overview · ${nd.npDate} (${nd.enDate})`}
       />
+
+      <TaskStart />
 
       {/* ── To do: what is waiting on you ── */}
       <TodoList files={fileDue} institutes={alertable} onNavigate={onNavigate}

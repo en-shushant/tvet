@@ -512,7 +512,7 @@ describe('an employer that is not in the client list yet', () => {
   it('is selected straight away, with the typed copy dropped', () => {
     // Keeping both would leave the bid reading as unlinked even though the
     // client now exists.
-    expect(view).toMatch(/client_id: created\.id, client_name_manual: ''/);
+    expect(view).toMatch(/fillFromClient\(f, created,.*client_name_manual: ''/);
   });
 
   it('becomes selectable at once rather than after a reload', () => {

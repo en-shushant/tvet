@@ -3,7 +3,8 @@ const peopleCache = require('../lib/peopleCache');
 const { pool } = require('../db/pool');
 const { sendStoredFile } = require('../lib/safeDownload');
 const { lookupNstbResult, LookupError, makeLimiter } = require('../lib/nstbResult');
-const { vocationalRuleFor, occupationAtLevel } = require('../lib/vocationalRules');
+const { linkRuleHolders } = require('../lib/ruleHolders');
+const { vocationalRuleFor, occupationAtLevel, backfillVocationalRules } = require('../lib/vocationalRules');
 const nstbLimit = makeLimiter();
 const { authenticate, requireHRAccess, requireAdmin, requireSuperAdmin } = require('../middleware/auth');
 
@@ -266,10 +267,23 @@ async function plugin(fastify, opts) {
         [name.trim(), kind || 'Academic', grant_scope || 'occupations',
          sector || null, (kind === 'Skill Test' || qual_level) ? (max_level || null) : null, notes || null, qual_level || null]);
       await saveRuleOccupations(client, rule.id, occupation_ids, occupation_levels, occupation_main_levels);
+      const linked = await linkRuleHolders(client, rule.id);
       await client.query('COMMIT');
-      return reply.code(201).send(rule);
+      return reply.code(201).send({ ...rule, linked });
     } catch (e) { await client.query('ROLLBACK'); throw e; }
     finally { client.release(); }
+  });
+
+  /**
+   * Rebuild who may train what. Eligibility is worked out on every read, so what can be out of
+   * date is which rule each qualification is linked to: this links them all again.
+   */
+  fastify.post('/rules/rebuild', { preHandler: requireAdmin }, async () => {
+    let linked = await backfillVocationalRules(pool);
+    const { rows } = await pool.query(
+      `SELECT id FROM hr_qualification_rules WHERE is_active AND kind IN ('Academic', 'TOT') ORDER BY id`);
+    for (const r of rows) linked += await linkRuleHolders(pool, r.id);
+    return { linked };
   });
 
   fastify.put('/rules/:id', { preHandler: requireAdmin }, async (request, reply) => {
@@ -285,8 +299,9 @@ async function plugin(fastify, opts) {
          sector || null, (kind === 'Skill Test' || qual_level) ? (max_level || null) : null, notes || null, request.params.id, qual_level || null]);
       if (!rows.length) { await client.query('ROLLBACK'); return reply.code(404).send({ error: 'Not found' }); }
       await saveRuleOccupations(client, request.params.id, occupation_ids, occupation_levels, occupation_main_levels);
+      const linked = await linkRuleHolders(client, rows[0].id);
       await client.query('COMMIT');
-      return rows[0];
+      return { ...rows[0], linked };
     } catch (e) { await client.query('ROLLBACK'); throw e; }
     finally { client.release(); }
   });

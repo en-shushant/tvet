@@ -179,7 +179,8 @@ function applyVars(body, vars) {
  */
 const BIDDER_FIRMS_SQL = `
   COALESCE((SELECT json_agg(json_build_object('institute_id', i.id, 'name', i.name,
-               'acronym', i.acronym, 'role', bf.role) ORDER BY bf.sort_order, i.name)
+               'acronym', i.acronym, 'role', bf.role,
+               'signatory', i.contact_person, 'designation', i.contact_designation) ORDER BY bf.sort_order, i.name)
               FROM tender_bidder_firms bf JOIN institutes i ON i.id = bf.institute_id
              WHERE bf.bidder_id = b.id), '[]')`;
 
@@ -330,6 +331,14 @@ async function plugin(fastify, opts) {
    *
    * Bids that are over cannot conflict with anything, so they are left out.
    */
+  /** What each post asked for the last time it was used, so a familiar post arrives with its requirements. */
+  fastify.get('/post-library', async () => (await pool.query(`
+    SELECT DISTINCT ON (lower(btrim(title)), occupation_id)
+           title, category, occupation_id, min_experience_years, required_training, education_options, task_role
+      FROM tender_positions
+     WHERE COALESCE(education_options, '[]'::jsonb) <> '[]'::jsonb OR min_experience_years IS NOT NULL OR btrim(COALESCE(required_training, '')) <> ''
+     ORDER BY lower(btrim(title)), occupation_id, id DESC`)).rows);
+
   fastify.get('/proposed-elsewhere', async (request) => {
     const { exclude_tender_id } = request.query;
     const params = [];

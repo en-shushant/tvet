@@ -54,6 +54,20 @@ export const noticeOf = (t) => {
   return out;
 };
 
+/**
+ * What the client's own record can fill on a notice. Only blanks, and values that
+ * came from the client picked before: anything typed from the notice is left alone.
+ */
+export function fillFromClient(form, next, prev) {
+  const out = { ...form, client_id: next?.id || '' };
+  for (const [field, from] of [['client_address', 'address'], ['office_address', 'address'], ['client_phone', 'phone'],
+    ['client_fax', 'fax'], ['client_email', 'email'], ['client_website', 'website'], ['letter_to_title', 'signatoryPosition']]) {
+    const now = String(form[field] || '').trim();
+    if (!now || (prev && now === String(prev[from] || '').trim())) out[field] = next?.[from] || '';
+  }
+  return out;
+}
+
 /** The three weights a Request for EOI states, and what they must come to. */
 export const WEIGHTS = [
   ['weight_qualification', 'Qualification %'],
@@ -76,6 +90,15 @@ export const COMMON_POSITIONS = {
 export const emptyPosition = (category, extra = {}) => ({ title: '', category, count: 1,
   min_education: '', min_experience_years: '', required_training: '', occupation_id: '', notes: '',
   ...extra });
+/** The requirements a post had last time, for the same title and trade (a trainer's are the trade's own). */
+export function lastUsed(library = [], category, { title, occupation_id: occ } = {}) {
+  const name = String(title || '').trim().toLowerCase();
+  const hit = name && library.find(p => String(p.title || '').trim().toLowerCase() === name
+    && (category === 'Trainer' ? String(p.occupation_id || '') === String(occ || '') : p.category !== 'Trainer'));
+  if (!hit) return {};
+  return { education_options: hit.education_options || [], min_experience_years: hit.min_experience_years ?? '',
+    required_training: hit.required_training || '', task_role: hit.task_role || '' };
+}
 export const isTrainer = (p) => (p.category || 'Key expert') === 'Trainer';
 
 /**

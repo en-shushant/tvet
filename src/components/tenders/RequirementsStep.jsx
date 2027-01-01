@@ -1,11 +1,13 @@
-import { useState, Fragment } from 'react';
+import { useState, Fragment, useEffect } from 'react';
+import { getSession } from '../../utils/auth.js';
+import { api } from '../../utils/api.js';
 import { ErrorBanner } from '../ui/Modal.jsx';
 import { Btn } from '../../md.jsx';
 import TradeAdder from './TradeAdder.jsx';
 import { GENERAL_LEVELS, VOCATIONAL_LEVELS, labelOfGeneral, labelOfVocational } from '../../constants/education.js';
 import { acceptedOf, describeAccepted, requiredTrainings, requiresTot } from '../../utils/hrFit.js';
 import { useProgress, ProgressNote } from './useProgress.jsx';
-import { COMMON_POSITIONS, CV_ROLES, emptyPosition, guessRole, isTrainer, totalNeeded } from './common.js';
+import { COMMON_POSITIONS, CV_ROLES, emptyPosition, guessRole, isTrainer, totalNeeded, lastUsed } from './common.js';
 import Select from '../ui/Select.jsx';
 
 /**
@@ -49,14 +51,27 @@ export default function RequirementsStep({ tender, occupations, variants = [], a
   const setTot = (i, on) => setPositions(ps => ps.map((p, n) => n === i ? { ...p, required_training: withTot(p, on) } : p));
   const allTrainersTot = trainersOf(positions).length > 0 && trainersOf(positions).every(requiresTot);
   const setAllTrainersTot = (on) => setPositions(ps => ps.map(p => isTrainer(p) ? { ...p, required_training: withTot(p, on) } : p));
-  const add = (category, extra) => setPositions(ps => [...ps, emptyPosition(category, extra)]);
+  // A post used before comes with what it asked for then; the notice is still checked against it.
+  const [library, setLibrary] = useState([]);
+  useEffect(() => {
+    let live = true;
+    api('GET', '/tenders/post-library', null, getSession()?.token).then(l => { if (live && Array.isArray(l)) setLibrary(l); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  const [reused, setReused] = useState(0);
+  const filled = (category, extra) => {
+    const past = lastUsed(library, category, extra);
+    if (Object.keys(past).length) setReused(n => n + 1);
+    return emptyPosition(category, { ...past, ...extra });
+  };
+  const add = (category, extra) => setPositions(ps => [...ps, filled(category, extra)]);
   // The wording posts: the standard list, plus any other post a firm wrote wording for.
   const libraryPosts = [...new Set(variants.map(v => String(v.position || '').split('|')[0].trim()).filter(Boolean))]
     .filter(n => !CV_ROLES.some(r => r.some(x => x.toLowerCase() === n.toLowerCase())));
   const roleNames = [...CV_ROLES.map(r => r[0]), ...libraryPosts];
   /** Give every trade on the notice the same post, in one go. */
   const addToEveryTrade = (title) => setPositions(ps => [...ps,
-    ...selectedOccupations.map(o => ({ ...emptyPosition('Trainer'), occupation_id: o.id, title }))]);
+    ...selectedOccupations.map(o => filled('Trainer', { occupation_id: o.id, title }))]);
 
   function trainersOf(ps) { return ps.filter(isTrainer); }
   const indexed = positions.map((p, i) => ({ p, i }));
@@ -231,6 +246,8 @@ export default function RequirementsStep({ tender, occupations, variants = [], a
           </div>
         ))}
       </section>
+
+      {reused > 0 && <p className="tw-hint" role="status">Requirements were filled from the last time these posts were used. Check them against this notice.</p>}
 
       {footer({
         primary: (

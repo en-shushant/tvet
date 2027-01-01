@@ -630,7 +630,8 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
             </div>
           )}
           <ErrorBanner msg={err} onDismiss={() => setErr('')} />
-          {step === 0 && saved && <ChecklistHome tender={tender} steps={steps} onOpen={go} advanced={advanced} onAdvanced={setAdvanced} problems={submitProblems(forms, reqs)} />}
+          {step === 0 && saved && <ChecklistHome tender={tender} steps={steps} onOpen={go} advanced={advanced} onAdvanced={setAdvanced} problems={submitProblems(forms, reqs)} docs={docs} forms={forms}
+            onOpenBidder={onOpenBidder ? (b, tab) => onOpenBidder(tender.id, bidderSlugs(bidders).get(b.id), tab) : null} />}
           {step === 0 && saved && <TenderFiles tender={tender} token={token} canWrite={canWrite} />}
           {step === 1 && (
             <NoticeStep key="notice" tender={tender} clients={clients}
@@ -694,7 +695,7 @@ export default function TenderWorkspace({ tenderId, startAt, bidderKey = null, b
  */
 /** The primary button names what the next step lets you do, not just where it is. */
 const NEXT_STEP = { requirements: 'Add what it asks for', bidders: 'Choose the bidders', team: 'Fill the team', submit: 'Prepare and download' };
-const NEXT_BIDDER = { cover: 'Choose the cover page', annex: 'Design the annexes', letters: 'Prepare the letters', team: 'Fill the team', cvs: 'Prepare the CVs', doc: 'Build the EOI / RFP', review: 'Review before download', submit: 'Download the pack' };
+const NEXT_BIDDER = { cover: 'Choose the cover page', annex: 'Design the annexes', letters: 'Prepare the letters', team: 'Fill the team', cvs: 'Prepare the CVs', doc: 'Build the EOI / RFP', submit: 'Download the pack', details: 'Bid settings' };
 
 export function railSteps(t) {
   const saved = !!t.id;

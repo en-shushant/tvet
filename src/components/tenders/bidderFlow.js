@@ -43,8 +43,7 @@ export const partsDone = (parts) => parts.filter(p => p.done).length;
  *   team     every required post filled
  *   cvs      each proposed person's CV saved
  *   doc      this stage's EOI or RFP saved
- *   review   no gaps in the steps above
- *   submit   the bidder marked Submitted (or any later result); locked while there are gaps
+ *   submit   download, with what is still missing; done once the bidder is marked Submitted
  */
 export const LETTER_FORM_KEYS = ['attorney', 'declaration', 'conduct'];
 
@@ -59,9 +58,12 @@ export function bidderSteps(tender, bidder, docs = [], forms = []) {
   const submitted = !!bidder.status && !['Preparing'].includes(bidder.status);
 
   const detailGaps = [];
+  // The firm's contact person signs unless this bid names someone else.
+  const signatory = String(set.signatory || firms[0]?.signatory || '').trim();
+  const designation = String(set.designation || firms[0]?.designation || '').trim();
   if (firms.length < 2) {
-    if (!String(set.signatory || '').trim()) detailGaps.push('Signatory is not set');
-    if (!String(set.designation || '').trim()) detailGaps.push('Signatory’s designation is not set');
+    if (!signatory) detailGaps.push('Signatory is not set');
+    if (!designation) detailGaps.push('Signatory’s designation is not set');
   }
 
   const kinds = lettersFor(forms, firms);
@@ -74,14 +76,13 @@ export function bidderSteps(tender, bidder, docs = [], forms = []) {
   if (tp.needed && tp.filled < tp.needed) teamGaps.push(`${tp.needed - tp.filled} of ${tp.needed} posts have nobody`);
   else if (!tp.needed && !people) teamGaps.push('Nobody is on the team');
 
-  const cvSaved = mine('CV');
-  const cvGaps = people && cvSaved < people ? [`CVs saved for ${cvSaved} of ${people} people`] : [];
+  // CVs are built when the pack is downloaded, so nothing has to be saved first.
   const docGaps = mine(stage) ? [] : [`The ${stage} is not built and saved`];
 
   const steps = [
     { key: 'team', label: 'Team', gaps: teamGaps, summary: tp.needed ? `${tp.filled} of ${tp.needed} posts` : `${people} proposed` },
-    { key: 'cvs', label: 'CVs', gaps: cvGaps, summary: people ? `${Math.min(cvSaved, people)} of ${people} saved` : 'Nobody yet' },
-    { key: 'details', label: 'Bid details', gaps: detailGaps, summary: detailGaps.length ? 'Who signs' : (firms.length > 1 ? 'Each firm signs' : set.signatory) },
+    { key: 'cvs', label: 'CVs', optional: true, gaps: [], done: people > 0, summary: people ? `${people} ready` : 'Nobody yet' },
+    { key: 'details', label: 'Bid details', gaps: detailGaps, summary: detailGaps.length ? 'Who signs' : (firms.length > 1 ? 'Each firm signs' : signatory) },
     { key: 'cover', label: 'Cover page', optional: true, gaps: [], done: !!set.cover, summary: set.cover ? 'Chosen' : 'Optional' },
     { key: 'annex', label: 'Annex design', optional: true, gaps: [], done: !!bidder.separators?.theme, summary: bidder.separators?.theme ? 'Saved' : 'Optional' },
     { key: 'letters', label: 'Letters', gaps: letterGaps, summary: kinds.length || letterGaps.length ? `${kinds.length - kinds.filter(k => !set.letters?.[k]).length} of ${kinds.length} approved` : 'None asked for' },
@@ -89,8 +90,8 @@ export function bidderSteps(tender, bidder, docs = [], forms = []) {
   ];
   for (const s of steps) if (s.done === undefined) s.done = !s.gaps.length;
   const gaps = steps.filter(s => !s.optional).flatMap(s => s.gaps.map(text => ({ step: s.key, label: s.label, text })));
-  steps.push({ key: 'review', label: 'Review', gaps: [], done: !gaps.length, summary: gaps.length ? `${gaps.length} to fix` : 'All clear' });
-  steps.push({ key: 'submit', label: 'Download and submit', gaps: [], done: submitted, locked: !!gaps.length, lockedWhy: `${gaps.length} to fix first`, summary: submitted ? bidder.status : 'Not submitted' });
+  // Downloading is never locked: what is missing is listed there, each with a way to fix it.
+  steps.push({ key: 'submit', label: 'Download', gaps: [], done: submitted, summary: submitted ? bidder.status : gaps.length ? `${gaps.length} missing` : 'Ready' });
   steps.gaps = gaps;
   void result;
   return steps;

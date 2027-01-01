@@ -104,7 +104,7 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
         const parts = bidderParts(tender, b, docs, forms);
         // Opens on the first part still to do, unless one was chosen (or is in the address).
         const firstOpen = parts.find(x => !x.done && (x.key !== 'forms' || packFigures(forms, []).formsOn > 0))?.key || 'pack';
-        const VIEW_PART = { letters: 'forms', cvs: 'cvs', doc: 'doc', cover: 'cover', annex: 'annex', review: 'review', submit: 'submit' };
+        const VIEW_PART = { letters: 'forms', cvs: 'cvs', doc: 'doc', cover: 'cover', annex: 'annex', submit: 'submit' };
         const here = view ? VIEW_PART[view] : (parts.some(x => x.key === part) ? part : firstOpen);
         const stageSaved = docs.some(d => d.bidder_id === b.id && d.kind === tender.stage);
         return (
@@ -232,29 +232,23 @@ export default function SubmitStep({ tender, token, busy, variants, advanced = f
               </>
             )}
 
-            {here === 'review' && (
+            {here === 'submit' && (
               <>
-                <h3 className="tw-section-title" style={{ margin: '4px 0 8px' }}>What is still missing for {b.display_name}</h3>
-                {gaps.length === 0
-                  ? <p className="tw-hint" style={{ margin: '4px 0 12px' }}>Nothing is missing. Everything this bid needs is ready: open Download and submit.</p>
-                  : (
-                    <ul className="lt-gaps" style={{ listStyle: 'none', margin: '0 0 12px', padding: 0 }}>
+                {gaps.length > 0 && (
+                  <section aria-label="Still missing" style={{ marginBottom: 16 }}>
+                    <h3 className="tw-section-title" style={{ margin: '4px 0 8px' }}>Still missing for {b.display_name}</h3>
+                    <ul className="lt-gaps" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
                       {gaps.map((g, i) => (
                         <li key={`${g.step}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: i ? '1px solid var(--border)' : 0 }}>
                           <span className="material-icons-round" aria-hidden="true" style={{ color: 'var(--amber)', fontSize: 18 }}>error_outline</span>
                           <span style={{ flex: 1 }}>{g.text}</span>
-                          <span className="tw-hint">{g.label}</span>
                           <Btn className="btn btn-secondary btn-sm" onClick={() => onStep?.(g.step)}>Fix →</Btn>
                         </li>
                       ))}
                     </ul>
-                  )}
+                  </section>
+                )}
                 {typeof firmCheck === 'function' ? firmCheck(b) : firmCheck}
-              </>
-            )}
-
-            {here === 'submit' && (
-              <>
                 <h3 className="tw-section-title" style={{ margin: '4px 0 8px' }}>Download</h3>
                 <div className="tw-doc">
                   <span className="tw-doc-name">Everything, one zip</span>

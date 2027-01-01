@@ -18,8 +18,8 @@ describe('bidder stages', () => {
     expect(g.find(x => x.id === 'forms').done).toBe(true);
   });
   it('ignores optional steps when judging a stage, and is locked only when every step is', () => {
-    const g = groupBidderSteps(mk({ cover: { optional: true, done: false }, annex: { optional: true, done: false }, review: { locked: true }, submit: { locked: true } }), 'details');
-    expect(g.find(x => x.id === 'forms').done).toBe(true);
+    const g = groupBidderSteps(mk({ cover: { optional: true, done: false }, annex: { optional: true, done: false }, submit: { locked: true } }), 'details');
+    expect(g.find(x => x.id === 'settings').done).toBe(true);
     expect(g.find(x => x.id === 'review').locked).toBe(true);
   });
 });

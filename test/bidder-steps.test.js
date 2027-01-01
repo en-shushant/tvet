@@ -9,7 +9,7 @@ const keys = (s) => s.map(x => x.key);
 
 describe('the steps of a bidder\'s page', () => {
   it('runs in the order the work is done', () => {
-    expect(keys(bidderSteps(tender(), bidder()))).toEqual(['team', 'cvs', 'details', 'cover', 'annex', 'letters', 'doc', 'review', 'submit']);
+    expect(keys(bidderSteps(tender(), bidder()))).toEqual(['team', 'cvs', 'details', 'cover', 'annex', 'letters', 'doc', 'submit']);
   });
   it('asks for the signatory of a single firm but not of a joint venture', () => {
     expect(bidderSteps(tender(), bidder()).gaps.some(g => g.step === 'details')).toBe(true);
@@ -23,17 +23,21 @@ describe('the steps of a bidder\'s page', () => {
     const done = bidderSteps(tender(), bidder({ settings: { letters: { poa: { body: 'x' } } } }), [], forms);
     expect(done.gaps.map(g => g.text)).not.toContain('Power of attorney is not approved');
   });
-  it('wants a saved CV for each person and the stage\'s document saved', () => {
+  it('wants the stage\'s document saved, but no saved CVs', () => {
     const t = tender({ people: [{ bidder_id: 7 }, { bidder_id: 7 }] });
     const docs = [{ bidder_id: 7, kind: 'CV' }, { bidder_id: 7, kind: 'EOI' }];
     const s = bidderSteps(t, bidder(), docs, []);
-    expect(s.gaps.find(g => g.step === 'cvs').text).toBe('CVs saved for 1 of 2 people');
+    expect(s.gaps.some(g => g.step === 'cvs')).toBe(false);
     expect(s.gaps.some(g => g.step === 'doc')).toBe(false);
   });
-  it('locks Download and submit until nothing is missing', () => {
+  it('never locks Download, and says how much is missing', () => {
     const s = bidderSteps(tender(), bidder());
-    expect(s.find(x => x.key === 'submit').locked).toBe(true);
-    expect(s.find(x => x.key === 'review').done).toBe(false);
+    expect(s.find(x => x.key === 'submit').locked).toBeFalsy();
+    expect(s.find(x => x.key === 'submit').summary).toBe(`${s.gaps.length} missing`);
+  });
+  it('takes the signatory from the firm when the bid names nobody', () => {
+    const own = bidder({ firms: [{ institute_id: 1, name: 'A', signatory: 'Ram', designation: 'MD' }] });
+    expect(bidderSteps(tender(), own).gaps.some(g => g.step === 'details')).toBe(false);
   });
   it('treats the cover page and annex design as optional', () => {
     const s = bidderSteps(tender(), bidder());
@@ -46,7 +50,8 @@ describe('addresses of the steps', () => {
     expect(tabFromSlug('settings')).toBe('details');
     expect(tabFromSlug('documents', 'forms')).toBe('letters');
     expect(tabFromSlug('documents', 'eoi-rfp')).toBe('doc');
-    expect(tabFromSlug('documents', 'pack')).toBe('review');
+    expect(tabFromSlug('documents', 'pack')).toBe('submit');
+    expect(tabFromSlug('review')).toBe('submit');
     expect(tabFromSlug(undefined)).toBe('team');
     expect(tabFromSlug('cover-page')).toBe('cover');
     expect(bidderStepSlug('doc')).toBe('eoi-rfp');

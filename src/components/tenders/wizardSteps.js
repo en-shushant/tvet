@@ -14,7 +14,7 @@ export const WIZARD = [
   { id: 'documents', label: 'Documents', tender: DOCS_STEP },
   { id: 'team', label: 'Team and CVs', stage: 'team' },
   { id: 'forms', label: 'Forms and letters', stage: 'forms' },
-  { id: 'review', label: 'Print and submit', stage: 'review' },
+  { id: 'review', label: 'Download', stage: 'review' },
 ];
 
 /**

@@ -206,10 +206,10 @@ describe('the summary above every step, and the saved EOI', () => {
       await mount();
       await click(buttons('Open')[0]);
       await openBidderDocs();
-      expect(window.location.pathname).toMatch(/^\/tenders\/1-skill-training-budhanilkantha\/bidders\/wltti\/details/);
+      expect(window.location.pathname).toMatch(/^\/tenders\/1-skill-training-budhanilkantha\/bidders\/wltti/);
       expect(container.querySelector('.k-stepper')).not.toBeNull();
       expect(container.querySelector('.tw-title').textContent).toBe('WLTTI');
-      expect([...container.querySelectorAll('.k-step-label')].map(x => x.textContent)).toEqual(['Team and CVs', 'Forms and letters', 'Print and submit']);
+      expect([...container.querySelectorAll('.k-step-label')].map(x => x.textContent)).toEqual(['Team and CVs', 'Forms and letters', 'Download', 'Bid settings']);
       expect(container.textContent).toContain('Generate all');
       await click(container.querySelector('.tw-back'));
       await click(container.querySelector('.tw-summary-head .tw-link'));   // away from the overview the summary is one line

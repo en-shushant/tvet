@@ -9,6 +9,7 @@ import { confirmDialog, toast } from './ui/Feedback.jsx';
 import { SECTORS, NSTB_LEVELS } from '../constants/data.js';
 import { PERSON_TYPES, BLANK_PERSON, initials, normaliseQual, topGeneral, topVocational } from './pool/common.js';
 import PersonEditor from './pool/PersonEditor.jsx';
+import QuickAdd from './pool/QuickAdd.jsx';
 import PersonProfile from './pool/PersonProfile.jsx';
 import CanTrain from './pool/CanTrain.jsx';
 import { experienceYears } from '../utils/hrFit.js';
@@ -290,11 +291,24 @@ function RulesTab({ rules, occupations, isAdmin, isSuperAdmin, onReload, token, 
       occupation_levels: form.grant_scope === 'occupations' ? form.occupation_levels : {},
       occupation_main_levels: form.grant_scope === 'occupations' ? form.occupation_main_levels : {},
     };
-    if (modal?.data?.id) await api('PUT', `/hr/rules/${modal.data.id}`, body, token);
-    else await api('POST', '/hr/rules', body, token);
+    const saved = modal?.data?.id ? await api('PUT', `/hr/rules/${modal.data.id}`, body, token)
+      : await api('POST', '/hr/rules', body, token);
     setModal(null);
     await onReload();
-    toast('Rule saved. Everyone holding this qualification is updated.');
+    toast(saved?.linked
+      ? `Rule saved. Everyone holding this qualification is updated, including ${saved.linked} record${saved.linked === 1 ? '' : 's'} not linked to it before.`
+      : 'Rule saved. Everyone holding this qualification is updated.');
+  };
+
+  const [rebuilding, setRebuilding] = useState(false);
+  const rebuild = async () => {
+    setRebuilding(true);
+    try {
+      const { linked } = await api('POST', '/hr/rules/rebuild', {}, token);
+      await onReload();
+      toast(linked ? `Rebuilt. ${linked} record${linked === 1 ? ' was' : 's were'} newly linked to a rule.` : 'Rebuilt. Everything was already up to date.');
+    } catch (e) { setErr(e.message || 'Could not rebuild.'); }
+    finally { setRebuilding(false); }
   };
 
   const remove = async (rule) => {
@@ -384,6 +398,8 @@ function RulesTab({ rules, occupations, isAdmin, isSuperAdmin, onReload, token, 
           What each qualification qualifies someone to train. Written once here, then applied to
           everyone who holds it — correcting a rule corrects every person at once.
         </div>
+        {isAdmin && <Btn className="btn btn-secondary btn-sm" disabled={rebuilding} onClick={rebuild}
+          title="Link every record to its rule again and reload who may train what"><span className="material-icons-round">refresh</span>{rebuilding ? 'Rebuilding…' : 'Refresh'}</Btn>}
         {isAdmin && <Btn className="btn btn-primary btn-sm" onClick={() => setModal({ type: 'add' })}><span className="material-icons-round">add</span>Add rule</Btn>}
       </div>
 
@@ -523,6 +539,7 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
   const parseRoute = () => {
     const parts = currentPath().split('/');
     if (parts[0] !== 'hr') return { kind: 'other' };
+    if (parts[1] === 'quick') return { kind: 'new', type: 'Trainer', quick: true };
     if (parts[1] === 'new') return { kind: 'new', type: parts[2] === 'support' ? 'Support Staff' : 'Trainer' };
     if (/^\d+$/.test(parts[1] || '')) return { kind: parts[2] === 'edit' ? 'edit' : 'profile', id: Number(parts[1]) };
     return { kind: 'list', tab: parts[1] === 'rules' ? 'rules' : 'people' };
@@ -550,7 +567,8 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
       }
       if (r.kind === 'new') {
         setProfile(null);
-        if (!stays) { editorUrl.current = window.location.pathname; setEditing({ ...BLANK_PERSON, person_type: r.type }); }
+        // Quick add and the full form are different screens, so moving between them opens the other.
+        if (!stays || !!cur.quick !== !!r.quick) { editorUrl.current = window.location.pathname; setEditing({ ...BLANK_PERSON, person_type: r.type, quick: !!r.quick }); }
         return;
       }
       let full = profileRef.current?.id === r.id ? profileRef.current : null;
@@ -710,6 +728,14 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
   /** A KPI tile doubles as a shortcut to the people behind its number. */
   const only = (patch) => { setFilters({ ...BLANK_FILTERS, ...patch }); setShowMore(true); };
 
+  if (editing?.quick) {
+    return (
+      <QuickAdd occupations={occupations} onSave={savePerson} onCancel={leaveEditor}
+        onDirtyChange={(d) => { dirtyRef.current = d; }}
+        onFullForm={() => { dirtyRef.current = false; hrReplace('hr/new'); }} />
+    );
+  }
+
   if (editing) {
     return (
       <PersonEditor key={editing.id || `new-${editing.person_type}`} person={editing.id ? editing : null} newType={editing.person_type} rules={rules}
@@ -744,6 +770,8 @@ function TrainerPool({ isAdmin, isSuperAdmin, initialView, onViewHandled }) {
           ? (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {/* One button for each kind, so the role is already chosen when the form opens. */}
+              <Btn className="btn btn-secondary btn-sm" onClick={() => hrPush('hr/quick')}>
+                <span className="material-icons-round">bolt</span>Quick add</Btn>
               <Btn className="btn btn-primary btn-sm" onClick={() => hrPush('hr/new')}>
                 <span className="material-icons-round">add</span>Add trainer</Btn>
               <Btn className="btn btn-secondary btn-sm" onClick={() => hrPush('hr/new/support')}>
