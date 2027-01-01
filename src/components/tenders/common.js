@@ -163,6 +163,8 @@ export const CV_ROLES = [
   ['Monitoring Officer', 'M&E Officer', 'Monitoring and Evaluation Officer'],
   ['Monitoring and Placement Officer', 'M&E and Placement Officer', 'Placement and Monitoring Officer'],
   ['Training Coordinator', 'Training Manager', 'Project Coordinator'],
+  ['Assistant Training Coordinator', 'Assistant Coordinator', 'Training Coordinator Assistant', 'Assistant Training Manager'],
+  ['Database Operator', 'Data Entry Operator', 'Computer Operator', 'Database Assistant', 'MIS Assistant', 'MIS Operator'],
   ['Admin Officer', 'Administrative Officer', 'Administration Officer'],
   ['Finance Officer', 'Accountant', 'Account Officer', 'Accounts Officer'],
   ['Admin and Finance Officer', 'Administration and Finance Officer', 'Finance and Admin Officer'],

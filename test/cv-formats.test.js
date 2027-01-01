@@ -124,9 +124,9 @@ describe('events a job can claim', async () => {
 describe('starter wording for every post', () => {
   const { POSTS, POST_SEED, toDuty } = require('../backend/lib/cvWordingPosts.js');
   const { SEED } = require('../backend/lib/cvWording.js');
-  it('covers the eleven posts, with unique labels', () => {
+  it('covers every post, with unique labels', () => {
     expect(new Set(SEED.map(v => v.label)).size).toBe(SEED.length);
-    expect(POSTS.length).toBe(10);
+    expect(POSTS.length).toBe(12);
   });
   it('never puts a post’s whole list in one variation, and the variations differ', () => {
     for (const p of POSTS) {
