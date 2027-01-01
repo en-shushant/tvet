@@ -2,7 +2,7 @@ import { adequacyBlock } from './adequacy.js';
 import { signDateText } from './cvDate.js';
 import {
   Document, Packer, Table, TableRow, TableCell, Paragraph, TextRun,
-  WidthType, VerticalAlign, BorderStyle, AlignmentType, ShadingType, TabStopType, LeaderType, Header,
+  WidthType, VerticalAlign, BorderStyle, AlignmentType, ShadingType, TabStopType, LeaderType, Header, TableLayoutType,
 } from 'docx';
 import { saveAs } from 'file-saver';
 import { esc } from './helpers.js';
@@ -169,33 +169,34 @@ function buildPrintHTML(pack, { letters = true, only = '' } = {}) {
   return `<!DOCTYPE html><html><head><meta charset="UTF-8">
 <title>${esc(tender.title || 'Curriculum Vitae')}</title>
 <style>
-  @page { size: A4; margin: 16mm; }
+  @page { size: A4; margin: 14mm 15mm; }
   :root { color-scheme: light; }
-  body { font-family: ${cvFontStack(tender.font)}; font-size: ${px(12)}; color: #000; background: #fff; margin: 0; }
-  h2 { font-size: ${px(13)}; text-align: center; margin: 0 0 12px; text-transform: none; }
-  h3 { font-size: ${px(11.5)}; margin: 14px 0 5px; background: #eee; padding: 3px 6px; }
+  body { font-family: ${cvFontStack(tender.font)}; font-size: ${px(13.5)}; line-height: 1.15; color: #000; background: #fff; margin: 0; }
+  h2 { font-size: ${px(13)}; text-align: center; margin: 0 0 6px; text-transform: none; }
+  h3 { font-size: ${px(11.5)}; margin: 7px 0 3px; background: #eee; padding: 2px 6px; }
   h3 .num { display: inline-block; min-width: 22px; }
-  table { border-collapse: collapse; width: 100%; table-layout: fixed; margin-bottom: 4px; }
-  th, td { border: 1px solid #000; padding: 4px 6px; vertical-align: top; font-size: ${px(11.5)};
+  table { border-collapse: collapse; width: 100%; table-layout: fixed; margin-bottom: 2px; }
+  th, td { border: 1px solid #000; padding: 2px 5px; vertical-align: top; font-size: ${px(13.5)};
            word-wrap: break-word; overflow-wrap: break-word; }
   th { background: #eee; text-align: left; font-weight: bold; }
-  ul { margin: 4px 0 4px 16px; padding: 0; }
-  li, p { font-size: ${px(11.5)}; margin: 3px 0; }
+  ul { margin: 0 0 0 14px; padding: 0; }
+  li, p { font-size: ${px(13.5)}; margin: 0; }
+  td p { margin: 0; }
   .muted { color: #555; font-style: italic; }
-  .sign { display: flex; gap: 24px; align-items: flex-end; margin: 26px 0 2px; }
+  .sign { display: flex; gap: 24px; align-items: flex-end; margin: 16px 0 1px; }
   .sign-line { flex: 1; border-bottom: 1px solid #000; height: 28px; }
   .sign-date { white-space: nowrap; }
-  .sign-note { font-size: ${px(9.5)}; font-style: italic; color: #333; margin-top: 2px; }
+  .sign-note { font-size: ${px(12)}; font-style: italic; color: #333; margin-top: 2px; }
   .cv { page-break-inside: auto; }
   .cert-block { break-inside: avoid; }
   @page letter { size: A4; margin: 0; }
   .xl { page: letter; }
   ${LETTER_CSS}
   .cv-sub { text-align: center; font-size: ${px(10.5)}; margin: -8px 0 12px; }
-  .lbl { font-weight: bold; margin: 12px 0 2px; }
-  .hint { font-size: ${px(9.5)}; font-style: italic; color: #333; margin: 0 0 4px; }
+  .lbl { font-weight: bold; margin: 6px 0 2px; }
+  .hint { font-size: ${px(12)}; font-style: italic; color: #333; margin: 0 0 4px; }
   ol.cert { margin: 4px 0 4px 18px; padding: 0; }
-  .tail p { margin: 4px 0; }
+  .tail p { margin: 1px 0; }
   @media print { body { margin: 0; } }
 </style></head><body>${body}</body></html>`;
 }
@@ -204,23 +205,23 @@ function buildPrintHTML(pack, { letters = true, only = '' } = {}) {
 
 const BORDER = { style: BorderStyle.SINGLE, size: 4, color: '000000' };
 const ALL_BORDERS = { top: BORDER, bottom: BORDER, left: BORDER, right: BORDER };
-const CELL_MARGIN = { top: 60, bottom: 60, left: 100, right: 100 };
+const CELL_MARGIN = { top: 15, bottom: 15, left: 80, right: 80 };
 /** Paragraph shape inside a table cell: a small gap after each line, and a bullet that sits close to the text
  *  (the default bullet indents 1.27cm, which eats a third of a narrow column). */
 const inCell = (l) => /^[•\-*]/.test(l)
-  ? { bullet: { level: 0 }, indent: { left: 227, hanging: 227 }, spacing: { after: 30 } }
-  : { spacing: { after: 30 } };
+  ? { bullet: { level: 0 }, indent: { left: 227, hanging: 227 }, spacing: { after: 0 } }
+  : { spacing: { after: 0 } };
 
 const cell = (text, opts = {}) => new TableCell({
   borders: ALL_BORDERS, margins: CELL_MARGIN, verticalAlign: VerticalAlign.TOP,
   shading: opts.fill ? { fill: opts.fill, type: ShadingType.CLEAR, color: 'auto' } : undefined,
-  width: opts.width ? { size: opts.width, type: WidthType.PERCENTAGE } : undefined,
+  width: opts.width ? { size: Math.round(PAGE_TEXT_WIDTH * opts.width / 100), type: WidthType.DXA } : undefined,
   children: lines(text).length
     ? lines(text).map(l => new Paragraph({
-        children: [new TextRun({ text: l.replace(/^[•\-*]\s*/, ''), bold: !!opts.bold, size: sz(17) })],
+        children: [new TextRun({ text: l.replace(/^[•\-*]\s*/, ''), bold: !!opts.bold, size: sz(20) })],
         ...inCell(l),
       }))
-    : [new Paragraph({ children: [new TextRun({ text: String(text ?? '') || '—', bold: !!opts.bold, size: sz(17) })] })],
+    : [new Paragraph({ children: [new TextRun({ text: String(text ?? '') || '—', bold: !!opts.bold, size: sz(20) })] })],
 });
 
 const docxTable = (headers, rows) => new Table({
@@ -237,15 +238,15 @@ const docxTable = (headers, rows) => new Table({
 const heading = (n, text, keep = {}) => new Paragraph({
   ...keep,
   children: [new TextRun({ text: `${n}.  ${text}`, bold: true, size: sz(20) })],
-  spacing: { before: 200, after: 80 }, shading: { fill: 'EEEEEE', type: ShadingType.CLEAR, color: 'auto' },
+  spacing: { before: 80, after: 30 }, shading: { fill: 'EEEEEE', type: ShadingType.CLEAR, color: 'auto' },
 });
 const prose = (text) => lines(text).length
   ? lines(text).map(l => new Paragraph({
-      children: [new TextRun({ text: l.replace(/^[•\-*]\s*/, ''), size: sz(19) })],
+      children: [new TextRun({ text: l.replace(/^[•\-*]\s*/, ''), size: sz(20) })],
       bullet: /^[•\-*]/.test(l) ? { level: 0 } : undefined,
-      spacing: { after: 40 },
+      spacing: { after: 0 },
     }))
-  : [new Paragraph({ children: [new TextRun({ text: 'Not recorded.', italics: true, size: sz(19) })] })];
+  : [new Paragraph({ children: [new TextRun({ text: 'Not recorded.', italics: true, size: sz(20) })] })];
 
 function cvChildren(cv, tender, index) {
   const p = cv.person;
@@ -257,7 +258,7 @@ function cvChildren(cv, tender, index) {
       text: `Curriculum Vitae (CV) for Proposed ${p.person_type === 'Support Staff' ? 'Support' : 'Professional'} Staff`,
       bold: true, size: sz(24),
     })],
-    alignment: AlignmentType.CENTER, spacing: { after: 160 },
+    alignment: AlignmentType.CENTER, spacing: { after: 80 },
   }));
   out.push(docxTable(null, personalRows(cv, tender).map(([k, v]) => [k, v])));
 
@@ -298,21 +299,21 @@ function cvChildren(cv, tender, index) {
     : prose('')[0]);
 
   out.push(heading('VII', LABELS.certification, KEEP));
-  out.push(new Paragraph({ ...KEEP, children: [new TextRun({ text: CERTIFY, size: sz(19) })], alignment: AlignmentType.JUSTIFIED, spacing: { after: 400 } }));
+  out.push(new Paragraph({ ...KEEP, children: [new TextRun({ text: CERTIFY, size: sz(20) })], alignment: AlignmentType.JUSTIFIED, spacing: { after: 280 } }));
   out.push(new Paragraph({
     ...KEEP,
-    children: [new TextRun({ text: `_______________________          _______________________          Date: ${signDateText(dateText)}`, size: sz(19) })],
+    children: [new TextRun({ text: `_______________________          _______________________          Date: ${signDateText(dateText)}`, size: sz(20) })],
   }));
   out.push(new Paragraph({
     ...KEEP,
     children: [new TextRun({
       text: '[Signature of staff member and authorised representative of the consultant]   [Day/Month/Year]',
-      italics: true, size: sz(16), color: '333333',
+      italics: true, size: sz(18), color: '333333',
     })], spacing: { after: 120 },
   }));
-  out.push(new Paragraph({ ...KEEP, children: [new TextRun({ text: `Full name of staff member: ${p.full_name}`, size: sz(19) })] }));
+  out.push(new Paragraph({ ...KEEP, children: [new TextRun({ text: `Full name of staff member: ${p.full_name}`, size: sz(20) })] }));
   out.push(new Paragraph({ children: [new TextRun({
-    text: `Full name of authorised representative: ${tender.authorized_rep || tender.institute_contact || ''}`, size: sz(19) })] }));
+    text: `Full name of authorised representative: ${tender.authorized_rep || tender.institute_contact || ''}`, size: sz(20) })] }));
   return out;
 }
 
@@ -342,7 +343,7 @@ async function downloadDOCX(pack, { letters = true, capture = false, only = '', 
         ...(only === 'letters' ? [] : [cvSection(format === 'eoi_form5' ? cvChildren(cv, tender, 0) : modelChildren(cvModel(format, cv, tender), 0))]),
         ...(letters || only === 'letters' ? (cv.letters || []).map(l => letterSection(l, cv.person, images.get(l.firm?.id), date)) : []),
       ])
-    : [cvSection([new Paragraph({ children: [new TextRun({ text: 'Nobody has been proposed on this tender yet.', size: sz(19) })] })])];
+    : [cvSection([new Paragraph({ children: [new TextRun({ text: 'Nobody has been proposed on this tender yet.', size: sz(20) })] })])];
   const doc = new Document({
     styles: { default: { document: { run: { font: tender.font || 'Times New Roman', size: sz(22) } } } },
     sections,
@@ -507,7 +508,7 @@ function modelHTML(m, index) {
   return `
   <section class="cv"${index > 0 ? ' style="page-break-before: always;"' : ''}>
     <h2>${esc(m.title)}</h2>
-    ${htmlTable(null, m.kv.map(([k, v]) => [`<strong>${esc(k)}</strong>`, esc(v)]))}
+    <table><colgroup>${KV_COLUMNS.map(w => `<col style="width:${w}%"/>`).join('')}</colgroup><tbody>${m.kv.map(([k, v]) => `<tr><td><strong>${esc(k)}</strong></td><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
     ${m.blocks.map(block).join('')}
     <div class="cert-block">
     <p class="lbl">Certification:</p>
@@ -524,14 +525,26 @@ function modelHTML(m, index) {
 /* Word */
 const proseCell = (c, width) => new TableCell({
   borders: ALL_BORDERS, margins: CELL_MARGIN, verticalAlign: VerticalAlign.TOP,
-  width: width ? { size: width, type: WidthType.PERCENTAGE } : undefined,
+  width: width ? { size: Math.round(PAGE_TEXT_WIDTH * width / 100), type: WidthType.DXA } : undefined,
   children: (lines(c.prose).length ? lines(c.prose) : ['—']).map(l => new Paragraph({
-    children: [new TextRun({ text: l.replace(/^[•\-*]\s*/, ''), size: sz(17) })],
+    children: [new TextRun({ text: l.replace(/^[•\-*]\s*/, ''), size: sz(20) })],
     ...inCell(l),
   })),
 });
 const anyCell = (c, width, opts = {}) => (c && typeof c === 'object' && 'prose' in c ? proseCell(c, width) : cell(String(c ?? ''), { ...opts, width }));
-const run = (text, o = {}) => new TextRun({ text, size: sz(19), ...o });
+const run = (text, o = {}) => new TextRun({ text, size: sz(20), ...o });
+/** Column widths in twips for percentage widths, so every viewer lays a table out the same. */
+const columns = (pct) => pct.map(w => Math.round(PAGE_TEXT_WIDTH * w / 100));
+
+/** A table at the full text width whose columns stay at these shares, whatever they hold. */
+const fixed = (pct) => ({ width: { size: PAGE_TEXT_WIDTH, type: WidthType.DXA }, columnWidths: columns(pct), layout: TableLayoutType.FIXED });
+
+/** The personal details, one to a row. */
+const KV_COLUMNS = [32, 68];
+const kvTable = (kv) => new Table({
+  ...fixed(KV_COLUMNS),
+  rows: kv.map(([k, v]) => new TableRow({ children: [cell(k, { bold: true, width: KV_COLUMNS[0] }), cell(v, { width: KV_COLUMNS[1] })] })),
+});
 /** CV page margins in twips (15 mm top and bottom, 17 mm at the sides), so a CV does not run a few lines over. */
 const CV_MARGIN = { x: 964, y: 850 };
 /** The text width those leave on A4, and where the signature line stops to leave room for the date. */
@@ -543,24 +556,23 @@ const KEEP = { keepNext: true, keepLines: true };
 function modelChildren(m, index) {
   const out = [];
   if (index > 0) out.push(new Paragraph({ children: [], pageBreakBefore: true }));
-  out.push(new Paragraph({ children: [run(m.title, { bold: true, size: sz(24) })], alignment: AlignmentType.CENTER, spacing: { after: 160 } }));
-  out.push(new Table({ width: { size: 100, type: WidthType.PERCENTAGE },
-    rows: m.kv.map(([k, v]) => new TableRow({ children: [cell(k, { bold: true, width: 35 }), cell(v, { width: 65 })] })) }));
+  out.push(new Paragraph({ children: [run(m.title, { bold: true, size: sz(24) })], alignment: AlignmentType.CENTER, spacing: { after: 80 } }));
+  out.push(kvTable(m.kv));
   for (const b of m.blocks) {
-    out.push(new Paragraph({ children: [run(b.label, { bold: true })], spacing: { before: 200, after: 60 } }));
+    out.push(new Paragraph({ children: [run(b.label, { bold: true })], spacing: { before: 80, after: 30 } }));
     if (b.table) {
-      out.push(b.table.rows.length ? new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [
+      out.push(b.table.rows.length ? new Table({ ...fixed(b.table.widths), rows: [
         new TableRow({ tableHeader: true, children: b.table.headers.map((h, i) => cell(h, { bold: true, fill: 'EEEEEE', width: b.table.widths[i] })) }),
         ...b.table.rows.map(r => new TableRow({ children: r.map((c, i) => anyCell(c, b.table.widths[i])) })),
       ] }) : new Paragraph({ children: [run('Not recorded.', { italics: true })] }));
     } else if (b.lines) {
-      (b.lines.length ? b.lines : ['Not recorded.']).forEach(l => out.push(new Paragraph({ children: [run(l)], spacing: { after: 40 } })));
+      (b.lines.length ? b.lines : ['Not recorded.']).forEach(l => out.push(new Paragraph({ children: [run(l)], spacing: { after: 0 } })));
     } else {
       out.push(new Paragraph({ children: [run(b.text)] }));
     }
   }
-  out.push(new Paragraph({ ...KEEP, children: [run('Certification:', { bold: true })], spacing: { before: 240, after: 60 } }));
-  out.push(new Paragraph({ ...KEEP, children: [run(m.certIntro)], alignment: AlignmentType.JUSTIFIED, spacing: { after: 80 } }));
+  out.push(new Paragraph({ ...KEEP, children: [run('Certification:', { bold: true })], spacing: { before: 100, after: 30 } }));
+  out.push(new Paragraph({ ...KEEP, children: [run(m.certIntro)], alignment: AlignmentType.JUSTIFIED, spacing: { after: 30 } }));
   (m.certList || []).forEach((c, i) => out.push(new Paragraph({
       ...KEEP,
     children: [run(`(${['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii'][i]}) ${c}`)], indent: { left: 360 }, alignment: AlignmentType.JUSTIFIED, spacing: { after: 40 } })));
@@ -570,10 +582,10 @@ function modelChildren(m, index) {
     out.push(new Paragraph({
       ...KEEP,
       tabStops: [{ type: TabStopType.LEFT, position: SIGN_LINE_END, leader: LeaderType.UNDERSCORE }, { type: TabStopType.RIGHT, position: PAGE_TEXT_WIDTH }],
-      children: [run('\t'), run(`\t${m.dateText ? 'Date:' : r.right} ${signDateText(m.dateText)}`)], spacing: { before: 400 } }));
-    out.push(new Paragraph({ ...KEEP, children: [run(r.left, { italics: true, size: sz(16), color: '333333' })] }));
+      children: [run('\t'), run(`\t${m.dateText ? 'Date:' : r.right} ${signDateText(m.dateText)}`)], spacing: { before: 320 } }));
+    out.push(new Paragraph({ ...KEEP, children: [run(r.left, { italics: true, size: sz(18), color: '333333' })] }));
   }
-  m.tail.forEach(([k, v], i) => out.push(new Paragraph({ keepNext: i < m.tail.length - 1, keepLines: true, children: [run(`${k}: ${v || '______________________'}`)], spacing: { before: 120 } })));
+  m.tail.forEach(([k, v], i) => out.push(new Paragraph({ keepNext: i < m.tail.length - 1, keepLines: true, children: [run(`${k}: ${v || '______________________'}`)], spacing: { before: 30 } })));
   return out;
 }
 
