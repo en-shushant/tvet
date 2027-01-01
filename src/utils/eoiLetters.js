@@ -8,6 +8,7 @@
  */
 
 /** How a firm's letters look. A firm picks one; the lead firm's applies to a joint letter. */
+import { clientNameLines } from './clientName.js';
 import { adToBS, BS_MONTHS_EN } from '../constants/nepali.js';
 export const FIRM_FORMATS = {
   letterhead: { label: 'Letterhead, sans-serif', font: 'Arial', size: 11, dateStyle: 'long', toItalic: false, toComma: false, subjectColor: '2E8B57', subjectCenter: true },
@@ -136,7 +137,7 @@ export function draftLetter(kind, tender = {}, firms = []) {
         subject: 'Self-Declaration for Non Conflict of Interest',
         body: [
           `On behalf of ${who}, we respectfully submit this self-declaration to confirm our commitment to maintaining the highest standards of integrity, transparency and regulatory compliance for the ${t}${notice}.`,
-          `- Non-conflict of interest: ${who} declares that there are no conflicts of interest related to our work with ${tender.client_full_name || 'the Client'} or its associated projects. We are dedicated to impartiality in all professional engagements.\n- Absence from suspension or sanction lists: neither ${who}, nor any member of our executive team or relevant stakeholders, is included on any national or international suspension, sanction or debarment list.`,
+          `- Non-conflict of interest: ${who} declares that there are no conflicts of interest related to our work with ${clientNameLines(tender.client_name_lines).join(', ') || tender.client_full_name || 'the Client'} or its associated projects. We are dedicated to impartiality in all professional engagements.\n- Absence from suspension or sanction lists: neither ${who}, nor any member of our executive team or relevant stakeholders, is included on any national or international suspension, sanction or debarment list.`,
           `We affirm that the statements made in this declaration are true and accurate to the best of our knowledge, and will provide any additional information necessary to support this declaration if required.`,
         ].join('\n\n'),
       };
@@ -191,13 +192,14 @@ const clean = (v) => String(v || '').trim();
 /** The recipient as three editable parts: who, which office, and where. */
 export function addresseeParts(tender = {}) {
   return [clean(tender.letter_to_title) || 'The Project Director',
-    clean(tender.letter_to_office) || clean(tender.client_full_name) || clean(tender.client_name_manual),
+    clean(tender.letter_to_office) || clientNameLines(tender.client_name_lines).join('\n') || clean(tender.client_full_name) || clean(tender.client_name_manual),
     clean(tender.office_address)];
 }
 /** The recipient block, lines in order. A letter may carry its own (`to`), which replaces the notice's. */
 export function addressee(tender = {}, own = null) {
   const mine = Array.isArray(own) ? own.map(clean).filter(Boolean) : [];
-  return mine.length ? mine : addresseeParts(tender).filter(Boolean);
+  // A part may hold several lines (the client's name), each printed on its own.
+  return (mine.length ? mine : addresseeParts(tender)).flatMap(p => p.split('\n')).map(clean).filter(Boolean);
 }
 /** The signers with any names or designations typed for this letter laid over them, by position. */
 export function withSignerEdits(signers = [], edits = null) {

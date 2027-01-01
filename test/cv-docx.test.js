@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Paragraph } from 'docx';
 import JSZip from 'jszip';
-import { cvModel, modelChildren, downloadDOCX } from '../src/reports/cv.jsx';
+import { cvModel, modelChildren, downloadDOCX, dobText, yearsText } from '../src/reports/cv.jsx';
 import { templateBlocks, letterModel } from '../src/reports/expLetter.js';
 
 const cv = { person: { full_name: 'A', person_type: 'Trainer', gender: 'Female' }, education: [], experience: [], languages: [], trainings: [] };
@@ -32,5 +32,12 @@ describe('CV pack wording and layout', () => {
     const sections = xml.match(/<w:sectPr[\s\S]*?<\/w:sectPr>/g);
     expect(sections).toHaveLength(4);
     for (const s of sections) expect(s).toContain('w:headerReference');
+  });
+
+  it('names the calendar of a birth date and leaves the joining date out of years with the firm', () => {
+    expect(dobText('2045/12/21')).toBe('2045/12/21 (BS)');
+    expect(dobText('1988-04-03')).toBe('1988-04-03 (AD)');
+    expect(dobText('')).toBe('');
+    expect(yearsText('8 years (since 2075/08/22)')).toBe('8 years');
   });
 });

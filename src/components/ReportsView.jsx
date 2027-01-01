@@ -1,3 +1,4 @@
+import { clientNameLines } from '../utils/clientName.js';
 import { go } from '../utils/route.js';
 import { useState, useEffect, useMemo } from 'react';
 import { getSession } from '../utils/auth.js';
@@ -292,7 +293,7 @@ function ReportsView({ institutes, clients, embedded = false, onBackToTender }) 
             reference: t.reference_no, stage: t.stage, portal: t.submission_portal,
             occupationAliases: t.occupation_aliases || {}, trades: t.trades || [],
             submissionDate: t.submission_date, submissionTime: t.submission_time,
-            clientId: t.client_id ?? null, clientManual: t.client_name_manual || '',
+            clientId: t.client_id ?? null, clientManual: t.client_name_manual || '', clientNameLines: clientNameLines(t.client_name_lines),
             clientAddress: t.client_address || '', clientPhone: t.client_phone || '', clientFax: t.client_fax || '', clientEmail: t.client_email || '',
             keyExperts: keyExpertsFrom(pack),
           });
@@ -697,6 +698,7 @@ function ReportsView({ institutes, clients, embedded = false, onBackToTender }) 
       client: { ...(c ? { fullName: c.fullName, address: c.address, phone: c.phone, fax: c.fax, email: c.email, logo: clientLogoOf(c), gon: !!c.useGonLogo }
                      : { fullName: tenderReport.clientManual || '' }),
                 // What this notice prints wins over the client's record.
+                ...(tenderReport.clientNameLines?.length ? { nameLines: tenderReport.clientNameLines, fullName: tenderReport.clientNameLines.join(', ') } : {}),
                 ...(tenderReport.clientAddress ? { address: tenderReport.clientAddress } : {}),
                 ...(tenderReport.clientPhone ? { phone: tenderReport.clientPhone } : {}),
                 ...(tenderReport.clientFax ? { fax: tenderReport.clientFax } : {}),

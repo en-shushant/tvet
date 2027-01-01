@@ -45,6 +45,8 @@ const TENDER_FIELDS = [
   'exclude_restricted',
   // Whom the bidders' letters are addressed to: the position, and the office if it is not the client's name.
   'letter_to_title', 'letter_to_office',
+  // The client's name as the notice prints it, one to four lines.
+  'client_name_lines',
   // The client's address and contacts as this notice prints them, for the EOI's letter of application.
   'client_address', 'client_phone', 'client_fax', 'client_email',
 ];
@@ -60,6 +62,7 @@ const tenderValues = (b) => TENDER_FIELDS.map(f =>
     : ['weight_qualification', 'weight_experience', 'weight_capacity', 'minimum_score'].includes(f)
       ? numOrNull(b[f])
     : f === 'short_name' ? (String(b.short_name || '').trim().slice(0, 40) || null)
+    : f === 'client_name_lines' ? (String(b.client_name_lines || '').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 4).join('\n') || null)
     : f === 'cv_format' ? (CV_FORMATS.includes(b.cv_format) ? b.cv_format : null)
     : (b[f] ?? null));
 
@@ -1294,8 +1297,8 @@ async function plugin(fastify, opts) {
         `INSERT INTO tenders (title, client_id, client_name_manual, fy,
            stage, status, authorized_rep, notes, parent_tender_id, created_by,
            project_name, method, office_address, funding_agency, submission_portal,
-           client_website, association_allowed, short_name)
-         VALUES ($1,$2,$3,$4,$5,'Preparing',$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+           client_website, association_allowed, short_name, client_name_lines)
+         VALUES ($1,$2,$3,$4,$5,'Preparing',$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
          RETURNING *`,
         [request.body?.title?.trim() || from.title, from.client_id, from.client_name_manual,
          request.body?.fy || from.fy, stage,
@@ -1304,7 +1307,7 @@ async function plugin(fastify, opts) {
          // notice — its reference, dates, weights and pass mark — does not:
          // the RFP is scored separately and a copied weight would look correct.
          from.project_name, from.method, from.office_address, from.funding_agency,
-         from.submission_portal, from.client_website, from.association_allowed, from.short_name]);
+         from.submission_portal, from.client_website, from.association_allowed, from.short_name, from.client_name_lines]);
 
       await client.query(
         `INSERT INTO tender_occupations (tender_id, occupation_id, client_name, sort_order)
@@ -1501,7 +1504,7 @@ async function plugin(fastify, opts) {
       const person = byId.get(tp.person_id);
       if (!person) return null;
       const vars = {
-        firm: tender.institute_name || '', client: tender.client_name_manual || '',
+        firm: tender.institute_name || '', client: String(tender.client_name_lines || '').split('\n').join(', ') || tender.client_name_manual || '',
         position: tp.proposed_position || person.designation || '',
         staffName: person.full_name,
         // The post's trade, else what their NSTB certificate or profession says.

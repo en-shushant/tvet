@@ -26,7 +26,9 @@ export function clientLinesOf(tenderClient = {}, override) {
   const own = linesOf(override);
   if (own.length) return own;
   const c = tenderClient || {};
-  return [c.gon && 'Government of Nepal', c.fullName, c.address,
+  const name = c.nameLines?.length ? c.nameLines : [c.fullName];
+  const gon = c.gon && !/government of nepal/i.test(name[0] || '') && 'Government of Nepal';
+  return [gon, ...name, c.address,
     [c.phone && `Tel: ${c.phone}`, c.email && `Email: ${c.email}`].filter(Boolean).join(', ')].filter(Boolean);
 }
 
@@ -60,7 +62,7 @@ export function coverModel(firms = [], opts = {}) {
     refLabel: refLabel(kind),
     reference: clean(t.reference),
     extras: linesOf(c.lines).length ? linesOf(c.lines) : (c.trades === false ? [] : tradeLines(t.trades)),
-    client: { lines: clientLinesOf(t.client, c.clientLines), crest: assets.crest || t.client?.logo || '' },
+    client: { lines: clientLinesOf(t.client, c.clientLines), heads: Math.max(3, (t.client?.nameLines?.length || 0) + (t.client?.gon ? 1 : 0)), crest: assets.crest || t.client?.logo || '' },
     by: {
       name: clean(t.applicant) || (isJv ? `${names.join(' – ')} JV` : names[0] || ''),
       tagline: theme.tagline,
@@ -224,7 +226,7 @@ export function coverHTML(m) {
   const L = th.layout;
   if (MODERN_LAYOUTS.includes(L)) return modernHTML(m);
   const crest = m.client.crest ? `<img class="cv-crest" src="${esc(m.client.crest)}" alt="">` : '';
-  const clientLines = m.client.lines.map((l, i) => P(l, i > 2 ? 'sm' : '')).join('');
+  const clientLines = m.client.lines.map((l, i) => P(l, i >= m.client.heads ? 'sm' : '')).join('');
 
   const head = `<header class="cv-head">
       <div class="cv-kind">${esc(m.kind)}</div>
@@ -351,7 +353,7 @@ export function coverDocx(D, m, assets = {}) {
   const clientBlock = () => {
     const rows = [];
     if (assets.crest) rows.push(new Paragraph({ alignment: C, spacing: { after: 80 }, children: [pic(assets.crest, 100, 100, 'Crest')] }));
-    m.client.lines.forEach((l, i) => rows.push(para(l, { bold: i < 3, size: i < 3 ? 28 : 24 })));
+    m.client.lines.forEach((l, i) => rows.push(para(l, { bold: i < m.client.heads, size: i < m.client.heads ? 28 : 24 })));
     return rows;
   };
 

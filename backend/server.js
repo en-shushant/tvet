@@ -784,6 +784,7 @@ async function runMigrations() {
     `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS exclude_restricted BOOLEAN NOT NULL DEFAULT FALSE`,
     `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS letter_to_title TEXT`,
     `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS letter_to_office TEXT`,
+    `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS client_name_lines TEXT`,
     `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS client_address TEXT`,
     `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS client_phone TEXT`,
     `ALTER TABLE tenders ADD COLUMN IF NOT EXISTS client_fax TEXT`,

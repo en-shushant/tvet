@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { limitClientName } from '../../utils/clientName.js';
 import { tenderPath } from './addresses.js';
 import { useProgress, ProgressNote } from './useProgress.jsx';
 import Modal, { ErrorBanner } from '../ui/Modal.jsx';
@@ -115,6 +116,14 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
           </div>
         </div>
       )}
+
+      <div className="form-group">
+        <label className="tw-hint" htmlFor="tw-client-lines">Client’s name as printed on the cover and letters (1 to 4 lines)</label>
+        <textarea id="tw-client-lines" className="tw-in" rows={4} style={{ width: '100%', boxSizing: 'border-box', resize: 'vertical' }}
+          value={form.client_name_lines || ''}
+          placeholder={'Empty = the client’s name, on one line\ne.g. Ministry of Youth and Sports\nNational Youth Council'}
+          onChange={e => set('client_name_lines', limitClientName(e.target.value))} />
+      </div>
 
       <div className="tw-grid-3">
         <div className="form-group">

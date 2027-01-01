@@ -45,6 +45,15 @@ const period = (e) => {
   return [from, to].filter(Boolean).join(' to ') || '—';
 };
 
+/** A birth date with its calendar named: years from 2010 on are Bikram Sambat, since nobody born in AD 2010 is staff. */
+export const dobText = (d) => {
+  const t = String(d ?? '').trim();
+  const y = /^(\d{4})[-/]/.exec(t);
+  return y ? `${t} (${Number(y[1]) >= 2010 ? 'BS' : 'AD'})` : t;
+};
+/** "8 years", without the joining date the pool or bid record adds in brackets. */
+export const yearsText = (v) => String(v ?? '').replace(/\s*\(since[^)]*\)/i, '').trim();
+
 /** The personal-details table, in the form's own row order. */
 function personalRows(cv, tender) {
   const p = cv.person;
@@ -55,8 +64,8 @@ function personalRows(cv, tender) {
     ...(p.phone ? [['Contact (Mobile Number)', p.phone]] : []),
     ...(p.email ? [['Email', p.email]] : []),
     ['Profession', p.profession || cv.occupation_name || '—'],
-    ['Date of Birth', p.date_of_birth || '—'],
-    ['Years with Consultant/Entity', p.years_with_entity || '—'],
+    ['Date of Birth', dobText(p.date_of_birth) || '—'],
+    ['Years with Consultant/Entity', yearsText(p.years_with_entity) || '—'],
     ['Nationality', p.nationality || 'Nepali'],
     ['Membership in Professional Societies', p.professional_memberships || 'N/A'],
   ];
@@ -416,7 +425,7 @@ function cvModelCore(format, cv, tender) {
     return {
       title: 'Curriculum Vitae (CV)',
       kv: [['Position Title and No.', dash(cv.proposed_position)], ['Name of Firm', firm],
-        ['Name of Expert', p.full_name], ['Date of Birth', dash(p.date_of_birth)], ['Citizenship', dash(p.nationality || 'Nepali')]],
+        ['Name of Expert', p.full_name], ['Date of Birth', dash(dobText(p.date_of_birth))], ['Citizenship', dash(p.nationality || 'Nepali')]],
       blocks: [
         { label: 'Education:', lines: educationOf(cv).map(q => [q.title, q.institute, q.year].filter(Boolean).join(', ')) },
         { label: 'Employment record relevant to the assignment:', table: {
@@ -450,7 +459,7 @@ function cvModelCore(format, cv, tender) {
     return {
       title: 'Curriculum Vitae (CV)',
       kv: [['Position Title', dash(cv.proposed_position)], ['Name of Firm', firm], ['Name of Staff', p.full_name],
-        ['Date of Birth', dash(p.date_of_birth)], ['Citizenship Number', dash(p.citizenship_no)], ['Permanent Address', dash(p.permanent_address)]],
+        ['Date of Birth', dash(dobText(p.date_of_birth))], ['Citizenship Number', dash(p.citizenship_no)], ['Permanent Address', dash(p.permanent_address)]],
       blocks: [
         { label: 'Education:', table: { headers: ['Degree', 'Major Subjects', 'Educational Institutions', 'Passed out year'], widths: [28, 24, 32, 16],
           rows: educationOf(cv).map(q => [q.title, dash(q.major), dash(q.institute), dash(q.year)]) } },
@@ -470,8 +479,8 @@ function cvModelCore(format, cv, tender) {
   return {
     title: `Curriculum Vitae (CV) for Proposed ${p.person_type === 'Support Staff' ? 'Support' : 'Professional'} Staff`,
     kv: [['Proposed Position', dash(cv.proposed_position)], ['Name of Training Provider', firm], ['Name of Staff', p.full_name],
-      ['Phone/Mobile No. of Staff', dash(p.phone)], ['Date of Birth', dash(p.date_of_birth)],
-      ['Years with TP', dash(p.years_with_entity)], ['Nationality', dash(p.nationality || 'Nepali')],
+      ['Phone/Mobile No. of Staff', dash(p.phone)], ['Date of Birth', dash(dobText(p.date_of_birth))],
+      ['Years with TP', dash(yearsText(p.years_with_entity))], ['Nationality', dash(p.nationality || 'Nepali')],
       ['Membership in Professional Societies', p.professional_memberships || 'N/A']],
     blocks: [
       { label: 'Education:', table: { headers: ['Qualification', 'Institute/School/College', 'Year of Completion'], widths: [38, 44, 18],
