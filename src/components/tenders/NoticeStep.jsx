@@ -21,6 +21,9 @@ function DateHint({ value }) {
       : <div role="alert" className="tw-hint" style={{ margin: '2px 0 0', color: 'var(--error)' }}>Could not read this date. Try 17-03-2026.</div>;
 }
 
+/** The shared date field, keeping its 24-character limit without the "0 / 24" counter under the box. */
+const dateField = (value, setValue) => ({ ...noticeDateField(value, v => setValue(v.slice(0, 24))), maxLength: -1 });
+
 /** What sits behind "More from the notice" — counted so a fold is never silent. */
 const MORE_FIELDS = ['project_name', 'office_address', 'funding_agency', 'method', 'published_date',
   'document_deadline', 'submission_portal', 'client_website', 'weight_qualification',
@@ -43,6 +46,9 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
   const [newClient, setNewClient] = useState(null);
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
   const isNew = !tender?.id;
+  // One address serves the cover and the letters. A second box shows only for a tender saved with two different ones.
+  const [twoAddresses] = useState(() => !!(tender.client_address && tender.office_address && tender.client_address !== tender.office_address));
+  const setAddress = (v) => setForm(f => ({ ...f, client_address: v, ...(twoAddresses ? {} : { office_address: v }) }));
 
   // Only checked once at least one weight is entered — a blank notice section
   // is not a notice that scores everything at zero.
@@ -108,7 +114,7 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
 
       <div className="tw-grid-3">
         <div className="form-group">
-          <MdTextField label="Submission deadline" {...noticeDateField(form.submission_date, v => set('submission_date', v))}
+          <MdTextField label="Submission deadline" {...dateField(form.submission_date, v => set('submission_date', v))}
             onBlur={e => set('submission_date', normaliseDateText(e.target.value))} placeholder="e.g. 17-03-2026" />
           <DateHint value={form.submission_date} />
           <div className="tw-hint">As the notice prints it; nothing is converted.</div>
@@ -139,140 +145,138 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
             how many are filled tells someone reopening a bid that there is
             something in here worth checking. */}
         <summary>More details{moreFilled ? ` · ${moreFilled} filled` : ''}</summary>
-      <div className="form-group">
-        <MdTextField label="Short name for the web address" value={form.short_name || ''} maxLength={40}
-          onChange={e => set('short_name', e.target.value)}
-          placeholder="e.g. Assistant Tailor, Budhanilkantha" />
-        <div className="tw-hint" style={{ marginTop: 10 }}>
-          Address: {tenderPath({ id: form.id || 'N', short_name: form.short_name, title: form.title })}/notice (empty = from the title)
-        </div>
-      </div>
-
-      <div className="tw-grid-2">
-        <div className="form-group">
-          <MdSelect label="Your fiscal year" value={form.fy || ''} onChange={e => set('fy', e.target.value)}>
-            <MdOption value="">— Not set —</MdOption>
-            {FISCAL_YEARS.map(f => <MdOption key={f} value={f}>{f}</MdOption>)}
-          </MdSelect>
-        </div>
-      </div>
-      <div className="form-group">
-        <div className="tw-section-head"><h3 className="tw-section-title">Client’s address and contacts</h3></div>
-        <div className="tw-grid-2">
-          <MdTextField label="Full address of client" value={form.client_address || ''} onChange={e => set('client_address', e.target.value)} />
-          <MdTextField label="Telephone no." value={form.client_phone || ''} onChange={e => set('client_phone', e.target.value)} />
-          <MdTextField label="Fax no." value={form.client_fax || ''} onChange={e => set('client_fax', e.target.value)} />
-          <MdTextField label="Email address" value={form.client_email || ''} onChange={e => set('client_email', e.target.value)} />
-        </div>
-        <div className="tw-hint" style={{ marginTop: 4 }}>
-          Printed under “To” in the EOI’s letter of application. Empty = taken from the client’s record.
-        </div>
-      </div>
-
-      <div className="form-group">
-        <div className="tw-section-head"><h3 className="tw-section-title">Letters are addressed to</h3></div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          <MdTextField label="Position" value={form.letter_to_title || ''} placeholder="The Project Director"
-            onChange={e => set('letter_to_title', e.target.value)} />
-          <MdTextField label="Office" value={form.letter_to_office || ''} placeholder="Empty = the client’s name"
-            onChange={e => set('letter_to_office', e.target.value)} />
-        </div>
-        <div className="tw-hint" style={{ marginTop: 4 }}>
-          Taken from the notice (“Project Director”, “Chief Executive Officer”, “Chief”…). The power of attorney, declarations and ethics letters use it, with the office address below it.
-        </div>
-      </div>
-
-      <div className="form-group">
-        <MdSelect label="CV format asked for" value={form.cv_format || ''} onChange={e => set('cv_format', e.target.value)}>
-          <MdOption value="">{form.stage === 'RFP' ? '— PPMO RFP (default for an RFP) —' : '— PPMO EOI Form 3 (default for an EOI) —'}</MdOption>
-          {CV_FORMATS.map(f => <MdOption key={f.id} value={f.id}>{f.label}</MdOption>)}
-        </MdSelect>
-        <div className="tw-hint" style={{ marginTop: 4 }}>
-          Every bidder’s CVs on this stage use this format. The wording comes from each bidding firm (a joint venture uses its lead’s).
-        </div>
-      </div>
-
-        <div className="form-group">
-          <MdTextField label="Project name" value={form.project_name || ''}
-            onChange={e => set('project_name', e.target.value)}
-            placeholder="Often the same as the title — copy it as the notice prints it" />
-        </div>
-        <div className="tw-grid-2">
-          <div className="form-group">
-            <MdTextField label="Office address" value={form.office_address || ''}
-              onChange={e => set('office_address', e.target.value)} placeholder="e.g. Budhanilkantha, Kathmandu" />
-          </div>
-          <div className="form-group">
+        <div className="tw-section-head"><h3 className="tw-section-title">Project</h3></div>
+        <div className="tw-fields">
+          <div>
             <MdTextField label="Funding agency" value={form.funding_agency || ''}
-              onChange={e => set('funding_agency', e.target.value)} placeholder="e.g. Internal Resources" />
+              onChange={e => set('funding_agency', e.target.value)}
+              placeholder="e.g. Internal Resources" />
           </div>
-          <div className="form-group">
+          <div>
             <MdSelect label="Method of consulting service" value={form.method || 'National'}
               onChange={e => set('method', e.target.value)}>
               {METHODS.map(m => <MdOption key={m} value={m}>{m}</MdOption>)}
             </MdSelect>
           </div>
-          <div className="form-group">
-            <MdTextField label="Notice date" {...noticeDateField(form.published_date, v => set('published_date', v))}
+          <div>
+            <MdSelect label="Your fiscal year" value={form.fy || ''} onChange={e => set('fy', e.target.value)}>
+              <MdOption value="">— Not set —</MdOption>
+              {FISCAL_YEARS.map(f => <MdOption key={f} value={f}>{f}</MdOption>)}
+            </MdSelect>
+          </div>
+          <div>
+            <MdSelect label="CV format asked for" value={form.cv_format || ''} onChange={e => set('cv_format', e.target.value)}>
+              <MdOption value="">{form.stage === 'RFP' ? '— PPMO RFP (default for an RFP) —' : '— PPMO EOI Form 3 (default for an EOI) —'}</MdOption>
+              {CV_FORMATS.map(f => <MdOption key={f.id} value={f.id}>{f.label}</MdOption>)}
+            </MdSelect>
+          </div>
+        </div>
+        <div className="tw-section-head"><h3 className="tw-section-title">Dates and submission</h3></div>
+        <div className="tw-fields">
+          <div>
+            <MdTextField label="Notice date" {...dateField(form.published_date, v => set('published_date', v))}
               onBlur={e => set('published_date', normaliseDateText(e.target.value))} placeholder="e.g. 26-02-2026" />
-          <DateHint value={form.published_date} />
+            <DateHint value={form.published_date} />
           </div>
-          <div className="form-group">
-            <MdTextField label="Documents obtainable until" {...noticeDateField(form.document_deadline, v => set('document_deadline', v))}
+          <div>
+            <MdTextField label="Documents obtainable until" {...dateField(form.document_deadline, v => set('document_deadline', v))}
               onBlur={e => set('document_deadline', normaliseDateText(e.target.value))} placeholder="e.g. 17-03-2026 12:00" />
-          <DateHint value={form.document_deadline} />
+            <DateHint value={form.document_deadline} />
           </div>
-          <div className="form-group">
+          <div>
             <MdTextField label="Submitted through" value={form.submission_portal || ''}
               onChange={e => set('submission_portal', e.target.value)} />
           </div>
-          <div className="form-group">
-            <MdTextField label="Client website" value={form.client_website || ''}
-              onChange={e => set('client_website', e.target.value)} placeholder="e.g. www.budhanilkanthamun.gov.np" />
+        </div>
+        <div className="tw-section-head"><h3 className="tw-section-title">Client’s address and contacts</h3></div>
+        <div className="tw-fields">
+          <div className={twoAddresses ? undefined : 'tw-span'}>
+            <MdTextField label="Client’s address" value={form.client_address || form.office_address || ''}
+              onChange={e => setAddress(e.target.value)} placeholder="e.g. Budhanilkantha, Kathmandu" />
           </div>
-          <div className="form-group" style={{ display: 'flex', alignItems: 'center' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-              <input type="checkbox" checked={form.association_allowed !== false}
-                style={{ width: 16, height: 16 }}
-                onChange={e => set('association_allowed', e.target.checked)} />
-              <span style={{ fontSize:13 }}>Consultants may associate (joint ventures allowed)</span>
-            </label>
-          </div>
-          {getSession()?.role === 'superadmin' && (
-            <div className="form-group" style={{ display: 'flex', alignItems: 'center' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-                <input type="checkbox" checked={!form.exclude_restricted}
-                  style={{ width: 16, height: 16 }}
-                  onChange={e => set('exclude_restricted', !e.target.checked)} />
-                <span style={{ fontSize:13 }}>Include superadmin-only assignments in this bid’s reports</span>
-              </label>
+          {twoAddresses && (
+            <div>
+              <MdTextField label="Office address on letters" value={form.office_address || ''}
+                onChange={e => set('office_address', e.target.value)} />
             </div>
           )}
+          <div>
+            <MdTextField label="Telephone no." value={form.client_phone || ''}
+              onChange={e => set('client_phone', e.target.value)} />
+          </div>
+          <div>
+            <MdTextField label="Fax no." value={form.client_fax || ''}
+              onChange={e => set('client_fax', e.target.value)} />
+          </div>
+          <div>
+            <MdTextField label="Email address" value={form.client_email || ''}
+              onChange={e => set('client_email', e.target.value)} />
+          </div>
+          <div>
+            <MdTextField label="Client website" value={form.client_website || ''}
+              onChange={e => set('client_website', e.target.value)}
+              placeholder="e.g. www.budhanilkanthamun.gov.np" />
+          </div>
+          <div className="tw-hint tw-span">Empty address and contacts are taken from the client’s record.</div>
         </div>
-
-        <div className="tw-section-head" style={{ marginTop: 6 }}>
-          <h3 className="tw-section-title">How it will be scored</h3>
+        <div className="tw-section-head"><h3 className="tw-section-title">Letters are addressed to</h3></div>
+        <div className="tw-fields">
+          <div>
+            <MdTextField label="Position" value={form.letter_to_title || ''}
+              onChange={e => set('letter_to_title', e.target.value)}
+              placeholder="The Project Director" />
+          </div>
+          <div>
+            <MdTextField label="Office" value={form.letter_to_office || ''}
+              onChange={e => set('letter_to_office', e.target.value)}
+              placeholder="Empty = the client’s name" />
+          </div>
+          <div className="tw-hint tw-span">The position as the notice words it, used on the power of attorney, declarations and ethics letters.</div>
+        </div>
+        <div className="tw-section-head"><h3 className="tw-section-title">How it will be scored</h3>
           <span className="tw-hint">Leave blank if the notice does not say.</span>
         </div>
-        <div className="tw-grid-2">
+        <div className="tw-fields">
           {WEIGHTS.map(([key, label]) => (
-            <div className="form-group" key={key}>
+            <div key={key}>
               <MdTextField label={label} value={form[key] ?? ''}
                 onChange={e => set(key, e.target.value)} placeholder="e.g. 40" />
             </div>
           ))}
-          <div className="form-group">
+          <div>
             <MdTextField label="Minimum score to pass" value={form.minimum_score ?? ''}
               onChange={e => set('minimum_score', e.target.value)} placeholder="e.g. 60" />
           </div>
         </div>
         {weightTotal !== null && weightTotal !== 100 && (
-          <div className="tw-warn" style={{ marginBottom: 10 }}>
+          <div className="tw-warn" style={{ marginTop: 10 }}>
             The three weights come to {weightTotal}%, not 100% — worth checking against the notice.
           </div>
         )}
-        <div className="form-group">
-          <MdTextField label="Notes" value={form.notes || ''} onChange={e => set('notes', e.target.value)} />
+        <div className="tw-section-head"><h3 className="tw-section-title">Other</h3></div>
+        <div className="tw-fields">
+          <div className="tw-span">
+            <MdTextField label="Short name for the web address" value={form.short_name || ''}
+              onChange={e => set('short_name', e.target.value.slice(0, 40))}
+              placeholder="e.g. Assistant Tailor, Budhanilkantha" />
+            <div className="tw-hint">
+              Address: {tenderPath({ id: form.id || 'N', short_name: form.short_name, title: form.title })}/notice (empty = from the title)
+            </div>
+          </div>
+          <div className="tw-span">
+            <MdTextField label="Notes" value={form.notes || ''}
+              onChange={e => set('notes', e.target.value)} />
+          </div>
+          <label className="tw-span tw-check">
+            <input type="checkbox" checked={form.association_allowed !== false} onChange={e => set('association_allowed', e.target.checked)} />
+            <span>Consultants may associate (joint ventures allowed)</span>
+          </label>
+          {getSession()?.role === 'superadmin' && (
+          <label className="tw-span tw-check">
+            <input type="checkbox" checked={!form.exclude_restricted} onChange={e => set('exclude_restricted', !e.target.checked)} />
+            <span>Include superadmin-only assignments in this bid’s reports</span>
+          </label>
+          )}
         </div>
       </details>
 

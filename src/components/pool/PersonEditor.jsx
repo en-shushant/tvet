@@ -185,19 +185,13 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
   };
 
   const jump = (key) => refs[key]?.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  const rail = [
-    { key: 'personal', label: 'Personal', sum: form.full_name.trim() || 'Name and identity' },
-    { key: 'education', label: 'Education',
-      sum: general.length || vocational.length
-        ? [general.length && `${general.length} general`, vocational.length && `${vocational.length} vocational`].filter(Boolean).join(' · ')
-        : 'Degrees and NSTB certificates' },
-    { key: 'training', label: 'Training & TOT',
-      sum: trainings.length ? `${trainings.length} recorded` : 'Short courses and TOT' },
-    { key: 'experience', label: 'Experience',
-      sum: form.experience.length ? `${form.experience.length} position${form.experience.length === 1 ? '' : 's'}` : 'Where they have worked' },
-    { key: 'cv', label: 'For the CV', sum: 'Profession, languages' },
-    { key: 'trades', label: 'Exceptions',
-      sum: form.occupation_overrides.length ? `${form.occupation_overrides.length} set` : 'Only when the rules are wrong' },
+  const sections = [
+    { key: 'personal', label: 'Personal' },
+    { key: 'education', label: 'Education', count: general.length + vocational.length },
+    { key: 'training', label: 'Training & TOT', count: trainings.length },
+    { key: 'experience', label: 'Experience', count: form.experience.length },
+    { key: 'cv', label: 'For the CV' },
+    { key: 'trades', label: 'Exceptions', count: form.occupation_overrides.length },
   ];
 
   // Institutes already on other records, plus any typed on this form's other rows (not the row being typed in,
@@ -222,18 +216,14 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
       </div>
 
       <div className="tw">
-        <ol className="tw-rail" aria-label="Sections">
-          {rail.map((s, i) => (
-            <li key={s.key}>
-              <button type="button" className="tw-step" onClick={() => jump(s.key)}
-                aria-label={`${s.label}: ${s.sum}`}>
-                <span className="tw-step-n">{i + 1}</span>
-                <span className="tw-step-label">{s.label}</span>
-                <span className="tw-step-sum">{s.sum}</span>
-              </button>
-            </li>
+        {/* Links down one page, not steps: nothing has to be done in order. */}
+        <nav className="tw-chips pf-jump" aria-label="Sections">
+          {sections.map(x => (
+            <button key={x.key} type="button" className="tw-chip" onClick={() => jump(x.key)}>
+              {x.label}{x.count ? ` · ${x.count}` : ''}
+            </button>
           ))}
-        </ol>
+        </nav>
 
         <div className="tw-panel">
           <ErrorBanner msg={err} onDismiss={() => setErr('')} />
@@ -308,16 +298,10 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
               <Field label="Permanent address">
                 <input className="tw-in" value={form.permanent_address || ''} onChange={e => set('permanent_address', e.target.value)} />
               </Field>
-              {tempDifferent ? (
+              {tempDifferent && (
                 <Field label="Temporary address">
                   <input className="tw-in" value={form.temporary_address || ''} autoFocus
                     onChange={e => set('temporary_address', e.target.value)} />
-                </Field>
-              ) : (
-                <Field label="Temporary address" group>
-                  <div className="tw-in pf-mirror" aria-live="polite">
-                    {form.permanent_address?.trim() || <span className="pf-hint">Same as permanent</span>}
-                  </div>
                 </Field>
               )}
             </div>
@@ -391,9 +375,7 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
                           onChange={v => setRow('qualifications', i, 'board', v)} />
                       </Field>
                       {isBasicEducation(q) ? (
-                        <Field label="Qualifies them to train" hint="SLC and +2 do not qualify anyone to train. With only these, they can be support staff.">
-                          <input className="tw-in" value="Nothing" readOnly aria-readonly="true" />
-                        </Field>
+                        <p className="pf-hint pf-note">SLC and +2 do not qualify anyone to train. With only these, they can be support staff.</p>
                       ) : (
                       <Field label="Qualifies them to train" hint={ruleHint(q, 'Picked from the course name when it matches a rule.')}>
                         <Select className="tw-in" value={q.rule_id || ''}
@@ -521,7 +503,7 @@ export default function PersonEditor({ person, newType, rules, occupations, onSa
                           ))}
                         </div>
                       </Field>
-                      {[['start', 'Start date'], ['end', 'End date']].map(([k, lbl]) => (
+                      {[['start', 'Start date (AD)'], ['end', 'End date (AD)']].map(([k, lbl]) => (
                         <Field key={k} label={lbl}>
                           {/* English only, as printed on the certificate; the Nepali date is worked out and saved with it. An
                               older TOT that has only a Nepali date shows its English equivalent. Typed as digits: 20240205

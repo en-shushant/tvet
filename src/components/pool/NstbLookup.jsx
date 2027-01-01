@@ -59,6 +59,9 @@ export default function NstbLookup({ dob, onDob, occupations = [], personName, o
   const [addingTrade, setAddingTrade] = useState(null);   // row index
   const setRow = (i, patch) => setRows(rs => rs.map((r, k) => (k === i ? { ...r, ...patch } : r)));
   const dobOk = isBsDate(dob);
+  // The date of birth is already asked under Personal: ask again here only until it is complete.
+  const [dobFocus, setDobFocus] = useState(false);
+  const askDob = !dobOk || dobFocus;
 
   const already = (res) => existing.some(q =>
     (res.certificateNo && q.certificate_no === res.certificateNo)
@@ -102,13 +105,14 @@ export default function NstbLookup({ dob, onDob, occupations = [], personName, o
         </div>
       </div>
 
-      <div className="nstb-grid">
-        <label className="nstb-dob">
+      <div className={askDob ? 'nstb-grid' : 'nstb-grid nstb-grid-1'}>
+        {askDob && <label className="nstb-dob">
           <span className="nstb-label">Date of birth (BS)</span>
           <input className="tw-in" value={dob || ''} placeholder="2058/09/11" inputMode="numeric" maxLength={10}
-            onChange={e => onDob(maskBsDate(e.target.value))} aria-invalid={!!dob && !dobOk} />
+            onChange={e => onDob(maskBsDate(e.target.value))} aria-invalid={!!dob && !dobOk}
+            onFocus={() => setDobFocus(true)} onBlur={() => setDobFocus(false)} />
           {!!dob && !dobOk && <span className="nstb-err">Write it in full, e.g. 2058/09/11.</span>}
-        </label>
+        </label>}
 
         <div className="nstb-symbols">
           <span className="nstb-label">Symbol numbers</span>
