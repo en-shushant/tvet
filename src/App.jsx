@@ -665,7 +665,7 @@ function App() {
           })}
         </nav>
         <div className="sidebar-footer">
-          <div className="sb-brand-eco">App from <a href="https://shushant.is-a.dev" target="_blank" rel="noopener noreferrer">Shushant&rsquo;s App Ecosystem</a></div>
+          <div className="sb-brand-eco">App from <a href="https://github.com/en-vikram" target="_blank" rel="noopener noreferrer">Shushant&rsquo;s App Ecosystem</a></div>
           <div className="sb-user" data-tip={`${session.fullName||session.email} · ${session.role}`}>
             {session.photo
               ? <img src={session.photo} alt="" className="sb-avatar"/>
