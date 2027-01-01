@@ -4,7 +4,7 @@ const { pool } = require('../db/pool');
 const { sendStoredFile } = require('../lib/safeDownload');
 const { lookupNstbResult, LookupError, makeLimiter } = require('../lib/nstbResult');
 const { linkRuleHolders } = require('../lib/ruleHolders');
-const { vocationalRuleFor, occupationAtLevel, backfillVocationalRules } = require('../lib/vocationalRules');
+const { vocationalRuleFor, isStaleRule, occupationAtLevel, backfillVocationalRules } = require('../lib/vocationalRules');
 const nstbLimit = makeLimiter();
 const { authenticate, requireHRAccess, requireAdmin, requireSuperAdmin } = require('../middleware/auth');
 
@@ -495,15 +495,16 @@ async function plugin(fastify, opts) {
    * created, so every qualification anyone enters shows up under Qualification
    * rules, where its trades and levels are filled in once for everyone holding
    * it (short courses excluded: see below). A vocational certificate gets its trade-and-level rule. A row that
-   * names a rule already keeps it.
+   * names a rule already keeps it, unless it is an NSTB rule for another level or trade.
    */
   const AUTO_RULE_NOTE = 'Added from the trainer pool. Choose the trades (and levels) it qualifies someone to train.';
   const ruleFor = async (client, q) => {
     // SLC / SEE and +2 qualify nobody to train, so they never take a rule, and typing their course makes none.
     if (isBasicEducation(q)) return null;
-    if (q.rule_id) return q.rule_id;
-    const title = String(q.title || '').trim();
     const vocational = (q.kind || 'Academic') === 'Academic' && q.stream === 'Vocational';
+    // A certificate whose level or trade was corrected must not keep the old one's rule.
+    if (q.rule_id && !(vocational && await isStaleRule(client, q.rule_id, q.occupation_id, q.level))) return q.rule_id;
+    const title = String(q.title || '').trim();
     // A vocational certificate links to its trade-and-level rule (lib/vocationalRules.js).
     if (vocational) return vocationalRuleFor(client, q.occupation_id, q.level);
     if (!title) return null;

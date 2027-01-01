@@ -66,6 +66,28 @@ async function occupationAtLevel(client, occupationId, level) {
   return made.id;
 }
 
+/**
+ * An NSTB rule made for a trade and level stops applying when the certificate's
+ * level or trade is corrected. Matches such leftover links: q = the
+ * certificate, r = its rule, o = the certificate's trade. Rules written by hand
+ * are a choice and are never matched.
+ */
+const STALE_LINK = `r.auto_created AND r.kind = 'Skill Test'
+  AND (r.qual_level IS DISTINCT FROM q.level OR NOT EXISTS (
+    SELECT 1 FROM hr_rule_occupations ro JOIN occupations t ON t.id = ro.occupation_id
+     WHERE ro.rule_id = r.id AND lower(btrim(t.name)) = lower(btrim(o.name))))`;
+
+/** Whether this certificate's rule was made for another level or trade. */
+async function isStaleRule(db, ruleId, occupationId, level) {
+  if (!ruleId || !occupationId || !TOP[level]) return false;
+  const { rows } = await db.query(
+    `SELECT 1 FROM (SELECT $3::text AS level) q
+       JOIN hr_qualification_rules r ON r.id = $1
+       JOIN occupations o ON o.id = $2
+      WHERE ${STALE_LINK}`, [ruleId, occupationId, level]);
+  return rows.length > 0;
+}
+
 /** Link every vocational certificate saved before this existed. Idempotent. */
 async function backfillVocationalRules(pool) {
   // Certificates on a merged or deleted trade: onto the trade it was merged
@@ -126,6 +148,15 @@ async function backfillVocationalRules(pool) {
     } catch (e) { await client.query('ROLLBACK'); throw e; }
     finally { client.release(); }
   }
+  // Certificates still on the rule for the level or trade they had before.
+  const stale = await pool.query(`
+    UPDATE hr_qualifications SET rule_id = NULL
+     WHERE id IN (SELECT q.id FROM hr_qualifications q
+                    JOIN hr_qualification_rules r ON r.id = q.rule_id
+                    JOIN occupations o ON o.id = q.occupation_id
+                   WHERE q.stream = 'Vocational' AND q.level = ANY($1) AND ${STALE_LINK})`, [Object.keys(TOP)]);
+  if (stale.rowCount) console.log(`Relinking ${stale.rowCount} certificate(s) left on another level's or trade's rule`);
+
   const { rows } = await pool.query(
     `SELECT id, occupation_id, level FROM hr_qualifications
       WHERE rule_id IS NULL AND stream = 'Vocational' AND occupation_id IS NOT NULL AND level IS NOT NULL`);
@@ -143,4 +174,4 @@ async function backfillVocationalRules(pool) {
   return linked;
 }
 
-module.exports = { occupationAtLevel, vocationalRuleFor, backfillVocationalRules, levelsFor, ruleName };
+module.exports = { isStaleRule, occupationAtLevel, vocationalRuleFor, backfillVocationalRules, levelsFor, ruleName };
