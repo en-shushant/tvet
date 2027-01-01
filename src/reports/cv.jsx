@@ -379,9 +379,10 @@ export const CV_FORMATS = [
 ];
 const formatOf = (pack) => (CV_FORMATS.some(f => f.id === pack.format) ? pack.format : 'eoi_form5');
 
-/** Education as a CV lists it: highest and most recent first. */
+/** Education as a CV lists it: academic first, then vocational; each highest and most recent first. */
+const isVocational = (q) => (q.stream === 'Vocational' ? 1 : 0);
 export const educationDesc = (cv) => (cv.education || []).map((q, i) => ({ q, i }))
-  .sort((a, b) => (parseInt(b.q.passed_year, 10) || 0) - (parseInt(a.q.passed_year, 10) || 0) || a.i - b.i).map(x => x.q);
+  .sort((a, b) => isVocational(a.q) - isVocational(b.q) || (parseInt(b.q.passed_year, 10) || 0) - (parseInt(a.q.passed_year, 10) || 0) || a.i - b.i).map(x => x.q);
 
 const dash = (v) => (String(v ?? '').trim() ? String(v).trim() : '—');
 const joinLines = (...xs) => xs.filter(x => String(x ?? '').trim()).join('\n');

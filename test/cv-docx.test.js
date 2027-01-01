@@ -41,3 +41,12 @@ describe('CV pack wording and layout', () => {
     expect(yearsText('8 years (since 2075/08/22)')).toBe('8 years');
   });
 });
+
+describe('education order on a CV', () => {
+  it('lists academic before vocational, newest first within each', async () => {
+    const { educationDesc } = await import('../src/reports/cv.jsx');
+    const q = (title, stream, passed_year) => ({ title, stream, passed_year });
+    const out = educationDesc({ education: [q('Tailor L2', 'Vocational', '2079'), q('SLC', 'General', '2064'), q('Tailor L1', 'Vocational', '2075'), q('Bachelor', 'General', '2070')] });
+    expect(out.map(x => x.title)).toEqual(['Bachelor', 'SLC', 'Tailor L2', 'Tailor L1']);
+  });
+});
