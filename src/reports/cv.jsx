@@ -2,7 +2,7 @@ import { adequacyBlock } from './adequacy.js';
 import { signDateText } from './cvDate.js';
 import {
   Document, Packer, Table, TableRow, TableCell, Paragraph, TextRun,
-  WidthType, VerticalAlign, BorderStyle, AlignmentType, ShadingType, TabStopType, LeaderType,
+  WidthType, VerticalAlign, BorderStyle, AlignmentType, ShadingType, TabStopType, LeaderType, Header,
 } from 'docx';
 import { saveAs } from 'file-saver';
 import { esc } from './helpers.js';
@@ -133,7 +133,7 @@ function cvHTML(cv, tender, index) {
             esc(l.reading || '—'), esc(l.writing || '—')]))
       : '<p class="muted">Not recorded.</p>')}
 
-    ${section('VII', LABELS.certification, `
+    <div class="cert-block">${section('VII', LABELS.certification, `
       <p style="text-align:justify">${esc(CERTIFY)}</p>
       <div class="sign">
         <div class="sign-line"></div>
@@ -144,7 +144,7 @@ function cvHTML(cv, tender, index) {
         &nbsp;&nbsp;[Day/Month/Year]</p>
       <p>Full name of staff member: <strong>${esc(p.full_name)}</strong></p>
       <p>Full name of authorised representative: <strong>${
-        esc(tender.authorized_rep || tender.institute_contact || '')}</strong></p>`)}
+        esc(tender.authorized_rep || tender.institute_contact || '')}</strong></p>`)}</div>
   </section>`;
 }
 
@@ -187,6 +187,7 @@ function buildPrintHTML(pack, { letters = true, only = '' } = {}) {
   .sign-date { white-space: nowrap; }
   .sign-note { font-size: ${px(9.5)}; font-style: italic; color: #333; margin-top: 2px; }
   .cv { page-break-inside: auto; }
+  .cert-block { break-inside: avoid; }
   @page letter { size: A4; margin: 0; }
   .xl { page: letter; }
   ${LETTER_CSS}
@@ -233,7 +234,8 @@ const docxTable = (headers, rows) => new Table({
   ],
 });
 
-const heading = (n, text) => new Paragraph({
+const heading = (n, text, keep = {}) => new Paragraph({
+  ...keep,
   children: [new TextRun({ text: `${n}.  ${text}`, bold: true, size: sz(20) })],
   spacing: { before: 200, after: 80 }, shading: { fill: 'EEEEEE', type: ShadingType.CLEAR, color: 'auto' },
 });
@@ -295,18 +297,20 @@ function cvChildren(cv, tender, index) {
         cv.languages.map(l => [l.language, l.speaking || '—', l.reading || '—', l.writing || '—']))
     : prose('')[0]);
 
-  out.push(heading('VII', LABELS.certification));
-  out.push(new Paragraph({ children: [new TextRun({ text: CERTIFY, size: sz(19) })], alignment: AlignmentType.JUSTIFIED, spacing: { after: 400 } }));
+  out.push(heading('VII', LABELS.certification, KEEP));
+  out.push(new Paragraph({ ...KEEP, children: [new TextRun({ text: CERTIFY, size: sz(19) })], alignment: AlignmentType.JUSTIFIED, spacing: { after: 400 } }));
   out.push(new Paragraph({
+    ...KEEP,
     children: [new TextRun({ text: `_______________________          _______________________          Date: ${signDateText(dateText)}`, size: sz(19) })],
   }));
   out.push(new Paragraph({
+    ...KEEP,
     children: [new TextRun({
       text: '[Signature of staff member and authorised representative of the consultant]   [Day/Month/Year]',
       italics: true, size: sz(16), color: '333333',
     })], spacing: { after: 120 },
   }));
-  out.push(new Paragraph({ children: [new TextRun({ text: `Full name of staff member: ${p.full_name}`, size: sz(19) })] }));
+  out.push(new Paragraph({ ...KEEP, children: [new TextRun({ text: `Full name of staff member: ${p.full_name}`, size: sz(19) })] }));
   out.push(new Paragraph({ children: [new TextRun({
     text: `Full name of authorised representative: ${tender.authorized_rep || tender.institute_contact || ''}`, size: sz(19) })] }));
   return out;
@@ -326,7 +330,13 @@ async function downloadDOCX(pack, { letters = true, capture = false, only = '', 
       images.set(l.firm?.id, { letterhead, sign, stamp });
     }
   }
-  const cvSection = (children) => ({ properties: { page: { size: { width: 11906, height: 16838 } } }, children });
+  // Each CV section names its own empty header: a Word section without one takes the previous section's,
+  // which put a letter's letterhead behind the CV that followed it.
+  const cvSection = (children) => ({
+    properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: CV_MARGIN.y, bottom: CV_MARGIN.y, left: CV_MARGIN.x, right: CV_MARGIN.x } } },
+    headers: { default: new Header({ children: [new Paragraph({})] }) },
+    children,
+  });
   const sections = cvs.length
     ? cvs.flatMap((cv, i) => [
         ...(only === 'letters' ? [] : [cvSection(format === 'eoi_form5' ? cvChildren(cv, tender, 0) : modelChildren(cvModel(format, cv, tender), 0))]),
@@ -468,8 +478,8 @@ function cvModelCore(format, cv, tender) {
       { label: 'Employment Record:', table: { headers: ['Duration and Position', 'Employer', 'Major Tasks Performed'], widths: [18, 22, 60],
         rows: exp.map(e => [joinLines(period(e), e.position && `${e.position}${e.employment_type ? ` (${e.employment_type})` : ''}`),
           joinLines(dash(e.organisation), e.project_name && `Project: ${e.project_name}`, e.country), asProse(e.summary ?? e.description)]) } },
-      { label: 'Training:', table: { headers: ['Training', 'Institute', 'Duration and Date'], widths: [40, 34, 26],
-        rows: cv.trainings.map(q => [dash(q.title), dash(q.institution), trainingDuration(q)]) } },
+      ...(cv.trainings.length ? [{ label: 'Training:', table: { headers: ['Training', 'Institute', 'Duration and Date'], widths: [40, 34, 26],
+        rows: cv.trainings.map(q => [dash(q.title), dash(q.institution), trainingDuration(q)]) } }] : []),
     ],
     certIntro: 'I, the undersigned, certify that to the best of my knowledge and belief, these data correctly describe my qualifications, my experience, and me.',
     sign: [SIGN_ROW('[Signature of staff member and authorized representative of the consultant]', 'Date: [Day/Month/Year]')],
@@ -499,6 +509,7 @@ function modelHTML(m, index) {
     <h2>${esc(m.title)}</h2>
     ${htmlTable(null, m.kv.map(([k, v]) => [`<strong>${esc(k)}</strong>`, esc(v)]))}
     ${m.blocks.map(block).join('')}
+    <div class="cert-block">
     <p class="lbl">Certification:</p>
     <p style="text-align:justify">${esc(m.certIntro)}</p>
     ${m.certList ? `<ol class="cert" type="i" style="text-align:justify">${m.certList.map(c => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}
@@ -506,6 +517,7 @@ function modelHTML(m, index) {
     ${m.sign.map(r => `<div class="sign"><div class="sign-line"></div><div class="sign-date">${esc(m.dateText ? 'Date:' : r.right)} ${esc(signDateText(m.dateText))}</div></div>
       <p class="sign-note">${esc(r.left)}</p>`).join('')}
     <div class="tail">${m.tail.map(([k, v]) => `<p>${esc(k)}: <strong>${esc(v) || '______________________'}</strong></p>`).join('')}</div>
+    </div>
   </section>`;
 }
 
@@ -520,9 +532,13 @@ const proseCell = (c, width) => new TableCell({
 });
 const anyCell = (c, width, opts = {}) => (c && typeof c === 'object' && 'prose' in c ? proseCell(c, width) : cell(String(c ?? ''), { ...opts, width }));
 const run = (text, o = {}) => new TextRun({ text, size: sz(19), ...o });
-/** Text width of an A4 page with 1-inch margins, in twips, and where the signature line stops to leave room for the date. */
-const PAGE_TEXT_WIDTH = 9026;
-const SIGN_LINE_END = 6400;
+/** CV page margins in twips (15 mm top and bottom, 17 mm at the sides), so a CV does not run a few lines over. */
+const CV_MARGIN = { x: 964, y: 850 };
+/** The text width those leave on A4, and where the signature line stops to leave room for the date. */
+const PAGE_TEXT_WIDTH = 11906 - 2 * CV_MARGIN.x;
+const SIGN_LINE_END = PAGE_TEXT_WIDTH - 2600;
+/** Holds a paragraph on the same page as the next: the certification and signatures move over together or not at all. */
+const KEEP = { keepNext: true, keepLines: true };
 
 function modelChildren(m, index) {
   const out = [];
@@ -543,19 +559,21 @@ function modelChildren(m, index) {
       out.push(new Paragraph({ children: [run(b.text)] }));
     }
   }
-  out.push(new Paragraph({ children: [run('Certification:', { bold: true })], spacing: { before: 240, after: 60 } }));
-  out.push(new Paragraph({ children: [run(m.certIntro)], alignment: AlignmentType.JUSTIFIED, spacing: { after: 80 } }));
+  out.push(new Paragraph({ ...KEEP, children: [run('Certification:', { bold: true })], spacing: { before: 240, after: 60 } }));
+  out.push(new Paragraph({ ...KEEP, children: [run(m.certIntro)], alignment: AlignmentType.JUSTIFIED, spacing: { after: 80 } }));
   (m.certList || []).forEach((c, i) => out.push(new Paragraph({
+      ...KEEP,
     children: [run(`(${['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii'][i]}) ${c}`)], indent: { left: 360 }, alignment: AlignmentType.JUSTIFIED, spacing: { after: 40 } })));
-  if (m.certOutro) out.push(new Paragraph({ children: [run(m.certOutro)], alignment: AlignmentType.JUSTIFIED, spacing: { before: 80 } }));
+  if (m.certOutro) out.push(new Paragraph({ ...KEEP, children: [run(m.certOutro)], alignment: AlignmentType.JUSTIFIED, spacing: { before: 80 } }));
   for (const r of m.sign) {
     // The signature line runs from the left margin to the date, and the date ends at the right margin.
     out.push(new Paragraph({
+      ...KEEP,
       tabStops: [{ type: TabStopType.LEFT, position: SIGN_LINE_END, leader: LeaderType.UNDERSCORE }, { type: TabStopType.RIGHT, position: PAGE_TEXT_WIDTH }],
       children: [run('\t'), run(`\t${m.dateText ? 'Date:' : r.right} ${signDateText(m.dateText)}`)], spacing: { before: 400 } }));
-    out.push(new Paragraph({ children: [run(r.left, { italics: true, size: sz(16), color: '333333' })] }));
+    out.push(new Paragraph({ ...KEEP, children: [run(r.left, { italics: true, size: sz(16), color: '333333' })] }));
   }
-  m.tail.forEach(([k, v]) => out.push(new Paragraph({ children: [run(`${k}: ${v || '______________________'}`)], spacing: { before: 120 } })));
+  m.tail.forEach(([k, v], i) => out.push(new Paragraph({ keepNext: i < m.tail.length - 1, keepLines: true, children: [run(`${k}: ${v || '______________________'}`)], spacing: { before: 120 } })));
   return out;
 }
 

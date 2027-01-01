@@ -41,6 +41,9 @@ function pronouns(gender) {
   return { He: 'They', he: 'they', his: 'their', His: 'Their', him: 'them', has: 'have', is: 'are', was: 'were', s: '' };
 }
 
+/** Whether the post teaches a trade: a coordinator or operator has no occupation to be named in. */
+const isTeachingPost = (position) => !position || /train(er|ing of)|instructor|teacher|demonstrator/i.test(position);
+
 /**
  * The letter as runs: [[text, bold], …] per paragraph, plus the duty list.
  * Shared by print and Word so the two say the same words.
@@ -49,6 +52,7 @@ export function letterModel(letter, person) {
   const P = pronouns(person.gender);
   const firm = letter.firm || {};
   const trainer = person.person_type !== 'Support Staff';
+  const teaches = trainer && isTeachingPost(letter.position);
   const from = adMonthOf(letter.from_date);
   const to = adMonthOf(letter.to_date);
   const n = parseInt(letter.events_count, 10);
@@ -59,7 +63,7 @@ export function letterModel(letter, person) {
   const p1 = [['This letter is to formally acknowledge that '], [person.full_name, true],
     [letter.is_current ? ' has been employed with ' : ` ${P.was} employed with `], [firm.name || '', true],
     [` as ${/^[aeiou]/i.test(letter.position || '') ? 'an' : 'a'} ${letter.position || 'staff member'}`],
-    ...(occ && trainer ? [[' in '], [occ, true], [' Occupation']] : []),
+    ...(occ && teaches ? [[' in '], [occ, true], [' Occupation']] : []),
     ...(letter.is_current ? (from ? [[' since '], [from, true]] : [])
       : [[' from '], [from || '—', true], [' to '], [to || '—', true]]),
     ['.']];
@@ -134,7 +138,7 @@ function tokenValues(letter, person, P) {
     events: n > 0 ? `${n} training event${n === 1 ? '' : 's'}` : '', clients,
     trades: trades.length > 1 ? trades.slice(0, -1).join(', ') + ' and ' + trades[trades.length - 1] : (trades[0] || ''),
     has_been: letter.is_current ? 'has been' : P.was, include: letter.is_current ? 'include' : 'included',
-    in_occupation: letter.occupation && trainer ? ` in ${String(letter.occupation).trim()} Occupation` : '',
+    in_occupation: letter.occupation && trainer && isTeachingPost(letter.position) ? ` in ${String(letter.occupation).trim()} Occupation` : '',
     period_phrase: letter.is_current ? (from ? ` since ${from}` : '') : ` from ${from || '—'} to ${to || '—'}`,
     events_sentence: n > 0 ? ` ${P.He} ${P.has} ${trainer ? 'conducted' : 'supported'} ${n} training event${n === 1 ? '' : 's'}${clients ? ` under ${clients} projects` : ''}.` : '',
     he: P.he, He: P.He, his: P.his, His: P.His, him: P.him, has: P.has, is: P.is, was: P.was, s: P.s,
@@ -159,7 +163,12 @@ export function templateBlocks(template, letter, person, P, duties) {
   const vals = tokenValues(letter, person, P);
   const blocks = [];
   for (const raw of String(template).split(/\n\s*\n/).map(b => b.trim()).filter(Boolean)) {
-    if (raw === '{duties}') { if (duties.length) blocks.push({ bullets: duties.map(d => [[d]]) }); continue; }
+    if (raw === '{duties}') {
+      if (duties.length) blocks.push({ bullets: duties.map(d => [[d]]) });
+      // No duties on record: drop the line that was introducing them ("Her duties include:").
+      else if (/:\s*$/.test(blocks[blocks.length - 1]?.runs?.map(r => r[0]).join('') || '')) blocks.pop();
+      continue;
+    }
     const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
     const bullets = lines.filter(l => l.startsWith('- ')).map(l => templateRuns(l.slice(2), vals));
     const head = lines.filter(l => !l.startsWith('- ')).join(' ');
@@ -313,7 +322,7 @@ export function letterSection(letter, person, images = {}, dateStr = letterDate(
       type: images.letterhead.type, data: images.letterhead.data, transformation: { width: 794, height: 1123 },
       floating: { horizontalPosition: { relative: HorizontalPositionRelativeFrom.PAGE, offset: 0 },
                   verticalPosition: { relative: VerticalPositionRelativeFrom.PAGE, offset: 0 },
-                  behindDocument: true, wrap: { type: TextWrappingType.NONE } } })] })] }) } : undefined,
+                  behindDocument: true, wrap: { type: TextWrappingType.NONE } } })] })] }) } : { default: new Header({ children: [new Paragraph({})] }) },
     children,
   };
 }
