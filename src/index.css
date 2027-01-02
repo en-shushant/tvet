@@ -4187,3 +4187,16 @@ md-filled-button.xs, md-filled-tonal-button.xs, md-outlined-button.xs, md-text-b
 .tw-quick-name { min-width: 160px; min-height: 36px; padding: 0; border: 0; background: none; color: var(--primary); font: 600 14px var(--font); text-align: left; cursor: pointer; }
 .tw-quick-name:hover { text-decoration: underline; }
 .tw-quick-bidders .tw-hint { flex: 1; min-width: 180px; margin: 0; }
+
+/* ---------- Actions look like actions: nothing waits for a hover, and nothing is too small to see. ---------- */
+.tw-link { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 12px; border: 1px solid var(--border2); border-radius: 8px; background: var(--surface); font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--brand-strong); text-decoration: none; }
+.tw-link:hover:not(:disabled) { text-decoration: none; background: var(--brand-softer); border-color: var(--brand); }
+.tw-link:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.tw-link:disabled { opacity: .5; cursor: not-allowed; }
+.tw-link-danger { color: var(--error); }
+.tw-link-danger:hover:not(:disabled) { color: var(--error); background: var(--error-light); border-color: var(--error); }
+.jx .jx-actions { opacity: 1; gap: 6px; }
+.jx .jx-icon { width: 32px; height: 32px; border: 1px solid var(--jx-hair); background: #fff; color: var(--jx-ink); }
+.jx .jx-icon:hover { border-color: var(--jx-strong); }
+.btn-sm { height: 34px; padding: 0 14px; }
+.btn-xs { height: 30px; padding: 0 11px; font-size: 13px; }
