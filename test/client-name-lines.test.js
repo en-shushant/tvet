@@ -20,3 +20,17 @@ describe('a client name on up to four lines', () => {
       .toEqual(['Government of Nepal', 'Ministry of Youth and Sports', 'National Youth Council', 'Bhaktapur']);
   });
 });
+
+describe('lines above and below the client’s name', () => {
+  it('prints them in order and leaves out the empty ones', () => {
+    expect(addressee({ letter_to_title: 'Chief', letter_top_1: 'Office of the Board', letter_top_2: ' ', client_full_name: 'NSTB', letter_bottom_2: 'Testing Section', office_address: 'Bhaktapur' }))
+      .toEqual(['Chief', 'Office of the Board', 'NSTB', 'Testing Section', 'Bhaktapur']);
+  });
+});
+
+describe('extra lines on the cover', () => {
+  it('puts them around the client’s name', () => {
+    expect(clientLinesOf({ fullName: 'NSTB', topLines: ['Government of Nepal'], bottomLines: ['Testing Section'], gon: true, address: 'Bhaktapur' }))
+      .toEqual(['Government of Nepal', 'NSTB', 'Testing Section', 'Bhaktapur']);
+  });
+});

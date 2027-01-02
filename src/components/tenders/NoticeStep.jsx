@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { limitClientName } from '../../utils/clientName.js';
+import { addressee } from '../../utils/eoiLetters.js';
 import { tenderPath } from './addresses.js';
 import { useProgress, ProgressNote } from './useProgress.jsx';
 import Modal, { ErrorBanner } from '../ui/Modal.jsx';
@@ -29,7 +30,8 @@ const dateField = (value, setValue) => ({ ...noticeDateField(value, v => setValu
 const MORE_FIELDS = ['project_name', 'office_address', 'funding_agency', 'method', 'published_date',
   'document_deadline', 'submission_portal', 'client_website', 'weight_qualification',
   'weight_experience', 'weight_capacity', 'minimum_score', 'notes',
-  'short_name', 'fy', 'client_address', 'client_phone', 'client_fax', 'client_email', 'letter_to_title', 'letter_to_office', 'cv_format'];
+  'short_name', 'fy', 'client_address', 'client_phone', 'client_fax', 'client_email', 'letter_to_title', 'letter_to_office',
+  'letter_top_1', 'letter_top_2', 'letter_bottom_1', 'letter_bottom_2', 'cv_format'];
 
 /**
  * Step 1 — the notice.
@@ -153,11 +155,18 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
           : 'Invited without an EOI round of yours.'}</span>}
       </div>
 
-      <details className="tw-more">
+      <details className="tw-more tw-more-main">
         {/* Folded to keep the first screen short, but never silently: saying
             how many are filled tells someone reopening a bid that there is
             something in here worth checking. */}
-        <summary>More details{moreFilled ? ` · ${moreFilled} filled` : ''}</summary>
+        <summary>
+          <span className="material-icons-round" aria-hidden="true">tune</span>
+          <span className="tw-more-text">
+            <strong>More details{moreFilled ? ` · ${moreFilled} filled` : ''}</strong>
+            <span>Letter address, dates, client contacts, scoring</span>
+          </span>
+          <span className="material-icons-round tw-more-chevron" aria-hidden="true">expand_more</span>
+        </summary>
         <div className="tw-section-head"><h3 className="tw-section-title">Project</h3></div>
         <div className="tw-fields">
           <div>
@@ -233,18 +242,25 @@ export default function NoticeStep({ tender, clients, onSave, onSaveProgress, on
           <div className="tw-hint tw-span">Empty address and contacts are taken from the client’s record.</div>
         </div>
         <div className="tw-section-head"><h3 className="tw-section-title">Letters are addressed to</h3></div>
-        <div className="tw-fields">
-          <div>
-            <MdTextField label="Position" value={form.letter_to_title || ''}
-              onChange={e => set('letter_to_title', e.target.value)}
-              placeholder="The Project Director" />
+        <div className="tw-address">
+          <div className="tw-address-fields">
+            {[['letter_to_title', 'Position', 'The Project Director'],
+              ['letter_top_1', 'Top line 1'],
+              ['letter_top_2', 'Top line 2'],
+              ['letter_to_office', 'Client name', 'Empty = the client’s name'],
+              ['letter_bottom_1', 'Bottom line 1'],
+              ['letter_bottom_2', 'Bottom line 2']].map(([key, label, ph]) => (
+              <MdTextField key={key} label={label} value={form[key] || ''}
+                onChange={e => set(key, e.target.value)} placeholder={ph} />
+            ))}
+            <div className="tw-hint">Used on the letters; the four extra lines also print on the cover. Empty lines are left out.</div>
           </div>
-          <div>
-            <MdTextField label="Office" value={form.letter_to_office || ''}
-              onChange={e => set('letter_to_office', e.target.value)}
-              placeholder="Empty = the client’s name" />
+          <div className="tw-address-preview" role="group" aria-label="How letters will be addressed">
+            <div className="tw-hint">Preview</div>
+            <div>To,</div>
+            {addressee({ ...form, client_full_name: clients.find(c => String(c.id) === String(form.client_id))?.fullName || form.client_full_name }, [])
+              .map((line, i) => <div key={i}>{line}</div>)}
           </div>
-          <div className="tw-hint tw-span">The position as the notice words it, used on the power of attorney, declarations and ethics letters.</div>
         </div>
         <div className="tw-section-head"><h3 className="tw-section-title">How it will be scored</h3>
           <span className="tw-hint">Leave blank if the notice does not say.</span>

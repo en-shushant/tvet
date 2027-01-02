@@ -45,6 +45,8 @@ const TENDER_FIELDS = [
   'exclude_restricted',
   // Whom the bidders' letters are addressed to: the position, and the office if it is not the client's name.
   'letter_to_title', 'letter_to_office',
+  // Extra lines above and below the client's name in that address.
+  'letter_top_1', 'letter_top_2', 'letter_bottom_1', 'letter_bottom_2',
   // The client's name as the notice prints it, one to four lines.
   'client_name_lines',
   // The client's address and contacts as this notice prints them, for the EOI's letter of application.
@@ -545,7 +547,7 @@ async function plugin(fastify, opts) {
              proposed_position, detailed_tasks, key_qualifications,
              tasks_variant_id, quals_variant_id, sort_order, position_id, adequacy, adequacy_variant_id,
              joining_date, joined_institute_id, firm_experience, joining_clients, joining_events)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)
            ON CONFLICT DO NOTHING`,
           [tenderId, p.bidder_id || scope || null, p.person_id, p.occupation_id || null,
            p.proposed_position || null, p.detailed_tasks || null, p.key_qualifications || null,
@@ -1297,7 +1299,8 @@ async function plugin(fastify, opts) {
         `INSERT INTO tenders (title, client_id, client_name_manual, fy,
            stage, status, authorized_rep, notes, parent_tender_id, created_by,
            project_name, method, office_address, funding_agency, submission_portal,
-           client_website, association_allowed, short_name, client_name_lines)
+           client_website, association_allowed, short_name, client_name_lines,
+           letter_top_1, letter_top_2, letter_bottom_1, letter_bottom_2)
          VALUES ($1,$2,$3,$4,$5,'Preparing',$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
          RETURNING *`,
         [request.body?.title?.trim() || from.title, from.client_id, from.client_name_manual,
@@ -1307,7 +1310,8 @@ async function plugin(fastify, opts) {
          // notice — its reference, dates, weights and pass mark — does not:
          // the RFP is scored separately and a copied weight would look correct.
          from.project_name, from.method, from.office_address, from.funding_agency,
-         from.submission_portal, from.client_website, from.association_allowed, from.short_name, from.client_name_lines]);
+         from.submission_portal, from.client_website, from.association_allowed, from.short_name, from.client_name_lines,
+         from.letter_top_1, from.letter_top_2, from.letter_bottom_1, from.letter_bottom_2]);
 
       await client.query(
         `INSERT INTO tender_occupations (tender_id, occupation_id, client_name, sort_order)

@@ -27,8 +27,9 @@ export function clientLinesOf(tenderClient = {}, override) {
   if (own.length) return own;
   const c = tenderClient || {};
   const name = c.nameLines?.length ? c.nameLines : [c.fullName];
-  const gon = c.gon && !/government of nepal/i.test(name[0] || '') && 'Government of Nepal';
-  return [gon, ...name, c.address,
+  const top = linesOf(c.topLines), bottom = linesOf(c.bottomLines);
+  const gon = c.gon && !/government of nepal/i.test([...top, name[0]].join(' ')) && 'Government of Nepal';
+  return [gon, ...top, ...name, ...bottom, c.address,
     [c.phone && `Tel: ${c.phone}`, c.email && `Email: ${c.email}`].filter(Boolean).join(', ')].filter(Boolean);
 }
 
@@ -62,7 +63,7 @@ export function coverModel(firms = [], opts = {}) {
     refLabel: refLabel(kind),
     reference: clean(t.reference),
     extras: linesOf(c.lines).length ? linesOf(c.lines) : (c.trades === false ? [] : tradeLines(t.trades)),
-    client: { lines: clientLinesOf(t.client, c.clientLines), heads: Math.max(3, (t.client?.nameLines?.length || 0) + (t.client?.gon ? 1 : 0)), crest: assets.crest || t.client?.logo || '' },
+    client: { lines: clientLinesOf(t.client, c.clientLines), heads: Math.max(3, linesOf(t.client?.topLines).length + (t.client?.nameLines?.length || 0) + (t.client?.gon ? 1 : 0)), crest: assets.crest || t.client?.logo || '' },
     by: {
       name: clean(t.applicant) || (isJv ? `${names.join(' – ')} JV` : names[0] || ''),
       tagline: theme.tagline,

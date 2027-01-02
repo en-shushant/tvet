@@ -1,4 +1,4 @@
-import { limitClientName } from '../../utils/clientName.js';
+import { limitClientName, MAX_OFFICE_LINES } from '../../utils/clientName.js';
 import { useEffect, useMemo, useState } from 'react';
 import { saveAs } from 'file-saver';
 import { Btn } from '../../md.jsx';
@@ -295,8 +295,8 @@ function LetterDetails({ t, setT, tender, kind, firms, date, dateBS, disabled })
       <div style={{ display: 'grid', gap: 8, margin: '8px 0' }}>
         {field('To: name or title', to[0], v => setTo(0, v), 'The Project Director')}
         <label style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-          <span className="lt-label">To: client or office (up to 4 lines)</span>
-          <textarea className="tw-in" rows={Math.max(1, String(to[1] || '').split('\n').length)} style={{ width: '100%', resize: 'vertical' }} value={to[1] || ''} placeholder="Client name" disabled={disabled} onChange={e => setTo(1, limitClientName(e.target.value))} aria-label="To: client or office" />
+          <span className="lt-label">To: client or office (one line each)</span>
+          <textarea className="tw-in" rows={Math.max(1, String(to[1] || '').split('\n').length)} style={{ width: '100%', resize: 'vertical' }} value={to[1] || ''} placeholder="Client name" disabled={disabled} onChange={e => setTo(1, limitClientName(e.target.value, MAX_OFFICE_LINES))} aria-label="To: client or office" />
         </label>
         {field('To: address', to[2], v => setTo(2, v), 'Office address')}
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>

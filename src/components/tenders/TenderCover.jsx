@@ -32,7 +32,7 @@ export default function TenderCover({ tender, bidder, token, canWrite }) {
       setView({
         title: t.title || tender.title, applicant: t.institute_name || bidder.display_name, reference: t.reference_no, stage: t.stage || tender.stage,
         submissionDate: t.submission_date, submissionTime: t.submission_time, trades: t.trades || [],
-        client: { fullName: clientNameLines(t.client_name_lines).join(', ') || c?.fullName || t.client_name_manual || '', nameLines: clientNameLines(t.client_name_lines), gon: !!c?.useGonLogo, address: t.client_address || c?.address || '', phone: t.client_phone || c?.phone || '',
+        client: { fullName: clientNameLines(t.client_name_lines).join(', ') || c?.fullName || t.client_name_manual || '', nameLines: clientNameLines(t.client_name_lines), topLines: [t.letter_top_1, t.letter_top_2].filter(Boolean), bottomLines: [t.letter_bottom_1, t.letter_bottom_2].filter(Boolean), gon: !!c?.useGonLogo, address: t.client_address || c?.address || '', phone: t.client_phone || c?.phone || '',
                   fax: t.client_fax || c?.fax || '', email: t.client_email || c?.email || '', logo },
       });
       setFirms(list.map(inst => ({ inst, exps: [] })));

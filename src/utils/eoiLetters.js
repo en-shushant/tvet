@@ -192,7 +192,9 @@ const clean = (v) => String(v || '').trim();
 /** The recipient as three editable parts: who, which office, and where. */
 export function addresseeParts(tender = {}) {
   return [clean(tender.letter_to_title) || 'The Project Director',
-    clean(tender.letter_to_office) || clientNameLines(tender.client_name_lines).join('\n') || clean(tender.client_full_name) || clean(tender.client_name_manual),
+    [tender.letter_top_1, tender.letter_top_2,
+      clean(tender.letter_to_office) || clientNameLines(tender.client_name_lines).join('\n') || clean(tender.client_full_name) || clean(tender.client_name_manual),
+      tender.letter_bottom_1, tender.letter_bottom_2].map(clean).filter(Boolean).join('\n'),
     clean(tender.office_address)];
 }
 /** The recipient block, lines in order. A letter may carry its own (`to`), which replaces the notice's. */

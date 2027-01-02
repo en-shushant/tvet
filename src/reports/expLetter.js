@@ -31,7 +31,7 @@ export function adMonthOf(bs) {
 }
 
 export const letterDate = (d = new Date()) =>
-  `${String(d.getDate()).padStart(2, '0')} ${MONTHS[d.getMonth()].toUpperCase()} ${d.getFullYear()}`;
+  `${String(d.getDate()).padStart(2, '0')} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 
 /** Pronouns that agree with their verbs; neutral when gender is not recorded. */
 function pronouns(gender) {
